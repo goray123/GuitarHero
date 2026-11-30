@@ -20,8 +20,9 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private PlayerHealth health;
     private PlayerMovement movement;
     private Image dashCooldown;
+    private Image equippedPick;
     private RectTransform hpShade;
-    private readonly RectTransform[] rhythmShades = new RectTransform[4];
+    [SerializeField, HideInInspector] private RectTransform[] rhythmShades = new RectTransform[4];
 
     private void Awake()
     {
@@ -32,10 +33,16 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
 
     private void OnEnable()
     {
-        if (hudRoot == null) Build();
+        if (hudRoot == null || hpShade == null || equippedPick == null || rhythmShades[0] == null)
+        {
+            if (hudRoot != null) Destroy(hudRoot);
+            Build();
+        }
         hudRoot.SetActive(true);
         rhythm.Changed += RefreshRhythm;
         health.HealthChanged += RefreshHealth;
+        EffectorEquipment.Changed += RefreshEquipment;
+        RefreshEquipment();
         RefreshRhythm();
         RefreshHealth();
         RefreshDash();
@@ -53,6 +60,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     {
         rhythm.Changed -= RefreshRhythm;
         health.HealthChanged -= RefreshHealth;
+        EffectorEquipment.Changed -= RefreshEquipment;
         if (hudRoot != null) hudRoot.SetActive(false);
     }
 
@@ -78,6 +86,14 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         rect.anchorMin = rect.pivot = Vector2.zero;
         rect.anchorMax = new Vector2(1f / screenWidthDivisor, 1f / screenHeightDivisor);
         rect.offsetMin = rect.offsetMax = screenOffset;
+
+        equippedPick = CreateImage("Equipped Effector", rect);
+        equippedPick.sprite = EffectorEquipment.EchoIcon;
+        equippedPick.preserveAspect = true;
+        equippedPick.rectTransform.anchorMin = equippedPick.rectTransform.anchorMax = new Vector2(1f, .5f);
+        equippedPick.rectTransform.pivot = new Vector2(0f, .5f);
+        equippedPick.rectTransform.anchoredPosition = new Vector2(16f, 0f);
+        equippedPick.rectTransform.sizeDelta = new Vector2(90f, 90f);
 
         var icon = CreateImage("Dash", rect);
         icon.sprite = dashIcon;
@@ -129,6 +145,11 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     }
 
     private void RefreshHealth() => ShowCharge(hpShade, health.CurrentHealth / health.MaxHealth);
+
+    private void RefreshEquipment()
+    {
+        if (equippedPick != null) equippedPick.enabled = EffectorEquipment.HasEchoPick;
+    }
 
     private void RefreshRhythm()
     {

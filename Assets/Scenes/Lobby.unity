@@ -213,6 +213,10 @@ MonoBehaviour:
   interactionName: "\uC774\uD399\uD130 \uAD50\uCCB4"
   sceneToLoad: 
   allowUpArrow: 0
+  opensEffectorMenu: 1
+  allowEKey: 0
+  interactionPadding: 0.35
+  keyPromptOffset: {x: -1.03, y: 0.9}
 --- !u!1 &163120163
 GameObject:
   m_ObjectHideFlags: 0
@@ -338,6 +342,10 @@ MonoBehaviour:
   interactionName: "\uC5F0\uC8FC \uC2A4\uD0AC \uAD50\uCCB4"
   sceneToLoad: 
   allowUpArrow: 0
+  opensEffectorMenu: 0
+  allowEKey: 0
+  interactionPadding: 0.35
+  keyPromptOffset: {x: 0.98, y: 0.9}
 --- !u!1 &397763537
 GameObject:
   m_ObjectHideFlags: 0
@@ -1087,7 +1095,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LobbyInteraction
   interactionName: "\uC758\uB8B0 \uAC8C\uC2DC\uD310"
   sceneToLoad: Boss01_Arena
-  allowUpArrow: 1
+  allowUpArrow: 0
+  opensEffectorMenu: 0
+  allowEKey: 1
+  interactionPadding: 0.35
+  keyPromptOffset: {x: -1.1, y: 0.94}
 --- !u!1 &1992657420
 GameObject:
   m_ObjectHideFlags: 0

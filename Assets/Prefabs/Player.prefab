@@ -209,6 +209,7 @@ GameObject:
   - component: {fileID: 900100043}
   - component: {fileID: 6699514772750210337}
   - component: {fileID: 3856986658317362937}
+  - component: {fileID: 900300001}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -216,6 +217,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &900300001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192302248440939473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ca5eba14c7844a3b1c4aac2f2f8d4ab, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerEffector
+  effectorOn: 0
+  echoDelay: 0.25
+  damageMultiplier: 0.25
+  echoColor: {r: 0.15, g: 0.5, b: 1, a: 0.5}
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!4 &7965959627824337527
 Transform:
   m_ObjectHideFlags: 0

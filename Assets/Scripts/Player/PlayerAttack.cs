@@ -125,6 +125,15 @@ public class PlayerAttack : MonoBehaviour
     private static readonly float[] SwingEnds = { 15f / 21f, 11f / 15f, 20f / 24f };
 
     public bool IsAttacking => isAttacking;
+    // 잔상은 공격 시작 시 고정한 피해 배율과 타격 번호를 사용.
+    public int AttackSequence { get; private set; }
+    public bool IsDamageActive => isDamageActive;
+    public int CurrentComboStep => comboStep;
+    public float CurrentDamage => (verticalAttackDirection > 0f ? upperAttackDamage :
+        verticalAttackDirection < 0f ? downAttackDamage :
+        comboStep == 1 ? attack1Damage : comboStep == 2 ? attack2Damage : attack3Damage) * attackDamageMultiplier;
+    public Vector2 CurrentHitDirection => verticalAttackDirection != 0f ? Vector2.up * verticalAttackDirection :
+        isDiveAttack ? Vector2.down : spriteRenderer != null && spriteRenderer.flipX ? Vector2.left : Vector2.right;
     public bool IsBasicComboAttack => isAttacking && (comboStep == 1 || comboStep == 2);
     public float CurrentAttackSpeedMultiplier => attackSpeedMultiplier;
     public float CurrentAttackDamageMultiplier => attackDamageMultiplier;
@@ -379,6 +388,7 @@ public class PlayerAttack : MonoBehaviour
 
     private void StartAttack(float currentTime, float direction)
     {
+        AttackSequence++;
         hitTargets.Clear();
         waitingForLanding = false;
         thirdActiveStarted = false;

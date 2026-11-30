@@ -10,19 +10,39 @@ public class LobbyInteraction : MonoBehaviour
     [SerializeField] private string sceneToLoad;
     [Tooltip("플레이어가 구역 안에서 위 방향키로 상호작용")]
     [SerializeField] private bool allowUpArrow;
+    [SerializeField] private bool opensEffectorMenu;
+    [SerializeField] private bool allowEKey;
+    [Tooltip("상호작용 구역 바깥에서도 E키를 사용할 수 있는 거리")]
+    [SerializeField, Min(0f)] private float interactionPadding = 0.35f;
+    [SerializeField] private Vector2 keyPromptOffset = new Vector2(-1.03f, 0.9f);
 
     private BoxCollider2D clickArea;
     private PlayerMovement player;
     private bool transitioning;
+    private GameObject keyPrompt;
+    public bool IsPlayerNearby => player != null && clickArea != null &&
+        clickArea.bounds.SqrDistance(player.transform.position) <= interactionPadding * interactionPadding;
 
     private void Awake()
     {
         clickArea = GetComponent<BoxCollider2D>();
         player = FindFirstObjectByType<PlayerMovement>();
+        if (opensEffectorMenu || allowEKey)
+            keyPrompt = LobbyKeyPrompt.Create(transform, keyPromptOffset);
     }
 
     private void Update()
     {
+        bool blocked = EffectorMenu.BlocksWorldInput;
+        bool nearby = (opensEffectorMenu || allowEKey) && IsPlayerNearby && !blocked && IsNearestInteraction();
+        if (keyPrompt != null) keyPrompt.SetActive(nearby);
+        if (blocked) return;
+        if (nearby && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            Interact();
+            if (keyPrompt != null) keyPrompt.SetActive(false);
+            return;
+        }
         if (allowUpArrow && Keyboard.current != null && Keyboard.current.upArrowKey.wasPressedThisFrame &&
             player != null && clickArea.OverlapPoint(player.transform.position))
         {
@@ -38,9 +58,27 @@ public class LobbyInteraction : MonoBehaviour
         if (clickArea.OverlapPoint(point)) Interact();
     }
 
+    private void OnDisable()
+    {
+        if (keyPrompt != null) keyPrompt.SetActive(false);
+    }
+
+    private bool IsNearestInteraction()
+    {
+        float distance = Mathf.Abs(player.transform.position.x - transform.position.x);
+        foreach (var other in FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.InstanceID))
+        {
+            if (other == this || !other.isActiveAndEnabled || !(other.opensEffectorMenu || other.allowEKey) || !other.IsPlayerNearby) continue;
+            float otherDistance = Mathf.Abs(player.transform.position.x - other.transform.position.x);
+            if (otherDistance < distance || (Mathf.Approximately(otherDistance, distance) && other.GetInstanceID() < GetInstanceID())) return false;
+        }
+        return true;
+    }
+
     public void Interact()
     {
-        if (transitioning) return;
+        if (transitioning || EffectorMenu.BlocksWorldInput) return;
+        if (opensEffectorMenu) { EffectorMenu.Show(); return; }
         Debug.Log($"[로비] {interactionName} 상호작용", this);
         if (string.IsNullOrEmpty(sceneToLoad)) return;
         if (!Application.CanStreamedLevelBeLoaded(sceneToLoad))
