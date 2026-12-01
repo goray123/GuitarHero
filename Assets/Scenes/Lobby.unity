@@ -214,6 +214,7 @@ MonoBehaviour:
   sceneToLoad: 
   allowUpArrow: 0
   opensEffectorMenu: 1
+  opensSkillMenu: 0
   allowEKey: 0
   interactionPadding: 0.35
   keyPromptOffset: {x: -1.03, y: 0.9}
@@ -343,6 +344,7 @@ MonoBehaviour:
   sceneToLoad: 
   allowUpArrow: 0
   opensEffectorMenu: 0
+  opensSkillMenu: 1
   allowEKey: 0
   interactionPadding: 0.35
   keyPromptOffset: {x: 0.98, y: 0.9}
@@ -704,6 +706,107 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 21.72, y: 1}
   m_EdgeRadius: 0
+--- !u!1001 &617678947
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5007414916662561112, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_Name
+      value: SkillMenu
+      objectReference: {fileID: 0}
+    - target: {fileID: 5007414916662561112, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6628398576212606871, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: adc914e221981ac448ed83fedbb097d2, type: 3}
 --- !u!1 &653061665
 GameObject:
   m_ObjectHideFlags: 0
@@ -1202,6 +1305,7 @@ MonoBehaviour:
   sceneToLoad: Boss01_Arena
   allowUpArrow: 0
   opensEffectorMenu: 0
+  opensSkillMenu: 0
   allowEKey: 1
   interactionPadding: 0.35
   keyPromptOffset: {x: -1.1, y: 0.94}
@@ -1306,3 +1410,4 @@ SceneRoots:
   - {fileID: 653061667}
   - {fileID: 397763539}
   - {fileID: 1612714635}
+  - {fileID: 617678947}

@@ -86,11 +86,14 @@ public static class GuitarSpinValidation
     private static async void RunChecks()
     {
         int exitCode = 0;
+        bool hadSkills = PlayerPrefs.HasKey(SkillEquipment.SaveKey);
+        int savedSkills = PlayerPrefs.GetInt(SkillEquipment.SaveKey);
         Keyboard keyboard = null;
         var previousBackground = InputSystem.settings.backgroundBehavior;
         var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
         try
         {
+            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 5);
             await NextFrame();
             Physics2D.simulationMode = SimulationMode2D.Script;
             // 헤드리스 에디터에는 포커스를 줄 Game View가 없다.
@@ -272,6 +275,9 @@ public static class GuitarSpinValidation
         catch (Exception exception) { Results.Add("FAIL: " + exception); exitCode = 1; }
         finally
         {
+            if (hadSkills) PlayerPrefs.SetInt(SkillEquipment.SaveKey, savedSkills);
+            else PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
+            PlayerPrefs.Save();
             if (keyboard != null) InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = previousBackground;
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;

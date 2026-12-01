@@ -123,6 +123,7 @@ public class PlayerChordStrike : MonoBehaviour
 
     private void RequestSkill(bool useDownward)
     {
+        if (!SkillEquipment.IsEquipped(useDownward ? SkillEquipment.AirShot : SkillEquipment.ChordStrike)) return;
         // 시전 중 누른 키는 저장하지 않음
         if (BlocksActions || (guitarSpin != null && guitarSpin.BlocksActions) ||
             Time.time < (useDownward ? nextDownwardUseTime : nextUseTime) ||
@@ -140,7 +141,8 @@ public class PlayerChordStrike : MonoBehaviour
         if (requested)
         {
             requested = false;
-            if (currentTime < (downward ? nextDownwardUseTime : nextUseTime) ||
+            if (!SkillEquipment.IsEquipped(downward ? SkillEquipment.AirShot : SkillEquipment.ChordStrike) ||
+                currentTime < (downward ? nextDownwardUseTime : nextUseTime) ||
                 movement.IsSliding || (guitarSpin != null && guitarSpin.BlocksActions) ||
                 (attack != null && attack.IsAttacking)) return;
             active = true;

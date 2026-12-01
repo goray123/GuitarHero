@@ -11,6 +11,7 @@ public class LobbyInteraction : MonoBehaviour
     [Tooltip("플레이어가 구역 안에서 위 방향키로 상호작용")]
     [SerializeField] private bool allowUpArrow;
     [SerializeField] private bool opensEffectorMenu;
+    [SerializeField] private bool opensSkillMenu;
     [SerializeField] private bool allowEKey;
     [Tooltip("상호작용 구역 바깥에서도 E키를 사용할 수 있는 거리")]
     [SerializeField, Min(0f)] private float interactionPadding = 0.35f;
@@ -27,14 +28,14 @@ public class LobbyInteraction : MonoBehaviour
     {
         clickArea = GetComponent<BoxCollider2D>();
         player = FindFirstObjectByType<PlayerMovement>();
-        if (opensEffectorMenu || allowEKey)
+        if (opensEffectorMenu || opensSkillMenu || allowEKey)
             keyPrompt = LobbyKeyPrompt.Create(transform, keyPromptOffset);
     }
 
     private void Update()
     {
         bool blocked = EffectorMenu.BlocksWorldInput;
-        bool nearby = (opensEffectorMenu || allowEKey) && IsPlayerNearby && !blocked && IsNearestInteraction();
+        bool nearby = (opensEffectorMenu || opensSkillMenu || allowEKey) && IsPlayerNearby && !blocked && IsNearestInteraction();
         if (keyPrompt != null) keyPrompt.SetActive(nearby);
         if (blocked) return;
         if (nearby && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
@@ -68,7 +69,7 @@ public class LobbyInteraction : MonoBehaviour
         float distance = Mathf.Abs(player.transform.position.x - transform.position.x);
         foreach (var other in FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.InstanceID))
         {
-            if (other == this || !other.isActiveAndEnabled || !(other.opensEffectorMenu || other.allowEKey) || !other.IsPlayerNearby) continue;
+            if (other == this || !other.isActiveAndEnabled || !(other.opensEffectorMenu || other.opensSkillMenu || other.allowEKey) || !other.IsPlayerNearby) continue;
             float otherDistance = Mathf.Abs(player.transform.position.x - other.transform.position.x);
             if (otherDistance < distance || (Mathf.Approximately(otherDistance, distance) && other.GetInstanceID() < GetInstanceID())) return false;
         }
@@ -78,6 +79,7 @@ public class LobbyInteraction : MonoBehaviour
     public void Interact()
     {
         if (transitioning || EffectorMenu.BlocksWorldInput) return;
+        if (opensSkillMenu) { EffectorMenu.ShowSkills(); return; }
         if (opensEffectorMenu) { EffectorMenu.Show(); return; }
         Debug.Log($"[로비] {interactionName} 상호작용", this);
         if (string.IsNullOrEmpty(sceneToLoad)) return;

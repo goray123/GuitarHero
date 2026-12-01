@@ -15,6 +15,12 @@ public class EffectorMenu : MonoBehaviour
     [SerializeField] private UIImage equippedIcon;
     [SerializeField] private TMP_Text actionLabel, statusLabel;
     [SerializeField] private GameObject detail, selection;
+    [SerializeField] private bool isSkillMenu;
+    [SerializeField] private UIButton[] skillButtons, skillSlots;
+    [SerializeField] private UIImage[] skillSlotIcons;
+    [SerializeField] private TMP_Text[] skillSlotLabels;
+    [SerializeField] private TMP_Text skillTitle, skillDescription, skillCount;
+    private int selectedSkill;
     private static EffectorMenu instance;
     private static int closedFrame = -1;
     private readonly List<Behaviour> suspended = new List<Behaviour>();
@@ -24,27 +30,51 @@ public class EffectorMenu : MonoBehaviour
     private int openedFrame;
     private bool waitForERelease;
     public static bool IsOpen => instance != null;
+    public bool IsSkillMenu => isSkillMenu;
     public static bool BlocksWorldInput => IsOpen || closedFrame == Time.frameCount;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { instance = null; closedFrame = -1; }
 
-    public static void Show()
+    public static void Show() => ShowMenu(false);
+    public static void ShowSkills() => ShowMenu(true);
+
+    private static void ShowMenu(bool skills)
     {
         if (BlocksWorldInput) return;
-        var menu = FindFirstObjectByType<EffectorMenu>(FindObjectsInactive.Include);
-        if (menu != null) { menu.gameObject.SetActive(true); return; }
-        var prefab = Resources.Load<EffectorMenu>("Effector/EffectorMenu");
+        foreach (var menu in FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (menu.isSkillMenu == skills) { menu.gameObject.SetActive(true); return; }
+        var prefab = Resources.Load<EffectorMenu>(skills ? "Skills/SkillMenu" : "Effector/EffectorMenu");
         if (prefab != null) Instantiate(prefab);
     }
 
     private void Awake()
     {
-        pickButton.onClick.AddListener(SelectEcho);
-        equippedButton.onClick.AddListener(() => Focus(equippedButton));
+        if (isSkillMenu)
+        {
+            for (int i = 0; i < skillButtons.Length; i++)
+            {
+                int skill = i;
+                skillButtons[i].onClick.AddListener(() => SelectSkill(skill));
+                TrackFocus(skillButtons[i]);
+            }
+            for (int i = 0; i < skillSlots.Length; i++)
+            {
+                int slot = i;
+                skillSlots[i].onClick.AddListener(() => InspectSlot(slot));
+                TrackFocus(skillSlots[i]);
+            }
+        }
+        else
+        {
+            pickButton.onClick.AddListener(SelectEcho);
+            equippedButton.onClick.AddListener(() => Focus(equippedButton));
+            TrackFocus(pickButton);
+            TrackFocus(equippedButton);
+        }
         equipButton.onClick.AddListener(ToggleEquip);
         closeButton.onClick.AddListener(Close);
-        foreach (var button in new[] { pickButton, equippedButton, equipButton, closeButton })
+        foreach (var button in new[] { equipButton, closeButton })
             TrackFocus(button);
     }
 
@@ -57,6 +87,7 @@ public class EffectorMenu : MonoBehaviour
             ownedEventSystem = new GameObject("EffectorEventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         previousSelection = EventSystem.current.currentSelectedGameObject;
         EffectorEquipment.Changed += Refresh;
+        if (isSkillMenu) SkillEquipment.Changed += Refresh;
         var player = FindFirstObjectByType<PlayerMovement>();
         if (player != null)
         {
@@ -71,7 +102,8 @@ public class EffectorMenu : MonoBehaviour
         Time.timeScale = 0f;
         hasPause = true;
         Refresh();
-        SelectEcho();
+        if (isSkillMenu) SelectSkill(0);
+        else SelectEcho();
     }
 
     private void Suspend(Behaviour behaviour)
@@ -118,6 +150,17 @@ public class EffectorMenu : MonoBehaviour
 
     private void ShowFocus(UIButton button)
     {
+        if (isSkillMenu)
+        {
+            int skill = System.Array.IndexOf(skillButtons, button);
+            int slot = System.Array.IndexOf(skillSlots, button);
+            if (slot >= 0) skill = SkillEquipment.AtSlot(slot);
+            if (skill >= 0 && selectedSkill != skill)
+            {
+                selectedSkill = skill;
+                Refresh();
+            }
+        }
         var rect = (RectTransform)selection.transform;
         rect.SetParent(button.transform, false);
         rect.anchorMin = Vector2.zero;
@@ -134,14 +177,25 @@ public class EffectorMenu : MonoBehaviour
 
     public void ToggleEquip()
     {
+        if (isSkillMenu)
+        {
+            if (SkillEquipment.IsEquipped(selectedSkill)) SkillEquipment.Unequip(selectedSkill);
+            else SkillEquipment.TryEquip(selectedSkill);
+            return;
+        }
         if (EffectorEquipment.HasEchoPick) EffectorEquipment.Unequip();
         else EffectorEquipment.EquipEcho();
     }
 
-    public void Unequip() => EffectorEquipment.Unequip();
+    public void Unequip()
+    {
+        if (isSkillMenu) SkillEquipment.Unequip(selectedSkill);
+        else EffectorEquipment.Unequip();
+    }
 
     private void Refresh()
     {
+        if (isSkillMenu) { RefreshSkills(); return; }
         bool equipped = EffectorEquipment.HasEchoPick;
         equippedIcon.enabled = equipped;
         equippedButton.interactable = equipped;
@@ -153,6 +207,56 @@ public class EffectorMenu : MonoBehaviour
         Navigate(closeButton, null, equipped ? equippedButton : pickButton, null, equipButton);
         if (!equipped && EventSystem.current.currentSelectedGameObject == equippedButton.gameObject)
             Focus(pickButton);
+    }
+
+    private void SelectSkill(int skill)
+    {
+        selectedSkill = skill;
+        Refresh();
+        Focus(skillButtons[skill]);
+    }
+
+    private void InspectSlot(int slot)
+    {
+        int skill = SkillEquipment.AtSlot(slot);
+        if (skill < 0) return;
+        selectedSkill = skill;
+        Refresh();
+        Focus(skillSlots[slot]);
+    }
+
+    private void RefreshSkills()
+    {
+        int focusedSlot = EventSystem.current == null ? -1 :
+            System.Array.FindIndex(skillSlots, button => button.gameObject == EventSystem.current.currentSelectedGameObject);
+        int count = SkillEquipment.EquippedCount;
+        skillCount.text = $"장착 스킬 {count} / {SkillEquipment.Capacity}";
+        skillTitle.text = SkillEquipment.Name(selectedSkill);
+        skillDescription.text = $"사용 키  {SkillEquipment.Key(selectedSkill)}\n\n{SkillEquipment.Description(selectedSkill)}";
+        bool equipped = SkillEquipment.IsEquipped(selectedSkill);
+        bool full = !equipped && count >= SkillEquipment.Capacity;
+        actionLabel.text = equipped ? "해제" : full ? "슬롯 가득 참" : "장착";
+        // 가득 찬 버튼도 포커스를 유지해 방향키로 목록에 돌아갈 수 있게 합니다.
+        equipButton.interactable = true;
+        for (int slot = 0; slot < skillSlots.Length; slot++)
+        {
+            int skill = SkillEquipment.AtSlot(slot);
+            skillSlots[slot].interactable = skill >= 0;
+            skillSlotIcons[slot].enabled = skill >= 0;
+            skillSlotIcons[slot].sprite = skill >= 0 ? SkillEquipment.Icon(skill) : null;
+            skillSlotLabels[slot].text = skill >= 0 ? $"{SkillEquipment.Name(skill)}\n{SkillEquipment.Key(skill)} · 장착 중" : "장착된 스킬 없음";
+            Navigate(skillSlots[slot], closeButton, skillButtons[Mathf.Max(0, skill)],
+                slot > 0 ? skillSlots[slot - 1] : null,
+                slot + 1 < count ? skillSlots[slot + 1] : equipButton);
+        }
+        var upper = count > 0 ? skillSlots[0] : closeButton;
+        for (int i = 0; i < skillButtons.Length; i++)
+            Navigate(skillButtons[i], upper, null, i > 0 ? skillButtons[i - 1] : null,
+                i + 1 < skillButtons.Length ? skillButtons[i + 1] : equipButton);
+        Navigate(equipButton, upper, null, skillButtons[selectedSkill], null);
+        Navigate(closeButton, null, upper == closeButton ? skillButtons[0] : upper, null, equipButton);
+        if (focusedSlot >= 0 && SkillEquipment.AtSlot(focusedSlot) != selectedSkill)
+            Focus(skillButtons[selectedSkill]);
     }
 
     private static void Navigate(UIButton button, Selectable up, Selectable down, Selectable left, Selectable right)
@@ -169,6 +273,7 @@ public class EffectorMenu : MonoBehaviour
     private void OnDisable()
     {
         EffectorEquipment.Changed -= Refresh;
+        if (isSkillMenu) SkillEquipment.Changed -= Refresh;
         if (hasPause)
         {
             Time.timeScale = previousScale;
@@ -184,6 +289,63 @@ public class EffectorMenu : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    public void BuildSkillLayout(Sprite[] icons, TMP_FontAsset uiFont, Sprite roundedPanel)
+    {
+        BuildLayout(icons[0], uiFont, roundedPanel);
+        isSkillMenu = true;
+        transform.Find("ScreenTitle").GetComponent<TMP_Text>().text = "연주 스킬 교체";
+        skillCount = Label("SkillCount", transform, new Rect(56, 116, 520, 48), "장착 스킬 2 / 2", 30);
+        skillCount.alignment = TextAlignmentOptions.MidlineLeft;
+        skillTitle = detail.transform.Find("Title").GetComponent<TMP_Text>();
+        skillTitle.fontSize = 52;
+        skillTitle.enableAutoSizing = true;
+        skillTitle.fontSizeMin = 38;
+        skillTitle.fontSizeMax = 52;
+        skillDescription = detail.transform.Find("Description").GetComponent<TMP_Text>();
+        skillButtons = new UIButton[SkillEquipment.SkillCount];
+        skillSlots = new UIButton[SkillEquipment.Capacity];
+        skillSlotIcons = new UIImage[SkillEquipment.Capacity];
+        skillSlotLabels = new TMP_Text[SkillEquipment.Capacity];
+        for (int i = 0; i < skillButtons.Length; i++)
+        {
+            var button = i == 0 ? pickButton : Instantiate(pickButton, pickButton.transform.parent);
+            button.name = "Skill_" + SkillEquipment.Key(i);
+            if (i > 0) DestroyImmediate(button.transform.Find("Selection").gameObject);
+            var icon = button.transform.Find("Icon").GetComponent<UIImage>();
+            icon.sprite = icons[i];
+            Place(icon.rectTransform, new Rect(18, 0, 156, 164));
+            var label = button.transform.Find("Name").GetComponent<TMP_Text>();
+            label.text = SkillEquipment.Name(i);
+            label.fontSize = 28;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 20;
+            label.fontSizeMax = 28;
+            var key = button.transform.Find("Key");
+            if (key == null) Label("Key", button.transform, new Rect(0, 140, 192, 32), SkillEquipment.Key(i), 24);
+            else key.GetComponent<TMP_Text>().text = SkillEquipment.Key(i);
+            skillButtons[i] = button;
+        }
+        for (int slot = 0; slot < skillSlots.Length; slot++)
+        {
+            var button = slot == 0 ? equippedButton : Instantiate(equippedButton, transform);
+            button.name = "EquippedSkill" + (slot + 1);
+            Place((RectTransform)button.transform, new Rect(56 + slot * 248, 172, 224, 270));
+            var icon = button.transform.Find("Icon").GetComponent<UIImage>();
+            Place(icon.rectTransform, new Rect(34, 8, 156, 164));
+            var label = button.transform.Find("EquippedState").GetComponent<TMP_Text>();
+            Place(label.rectTransform, new Rect(-12, 184, 248, 80));
+            label.fontSize = 28;
+            skillSlots[slot] = button;
+            skillSlotIcons[slot] = icon;
+            skillSlotLabels[slot] = label;
+            icon.sprite = icons[slot];
+            label.text = SkillEquipment.Name(slot) + "\n" + SkillEquipment.Key(slot) + " · 장착 중";
+        }
+        skillTitle.text = SkillEquipment.Name(0);
+        skillDescription.text = "사용 키  A\n\n" + SkillEquipment.Description(0);
+        actionLabel.text = "해제";
+    }
+
     // 에디터에서만 작성하며 실제 게임에서는 저장된 프리팹을 사용합니다.
     public void BuildLayout(Sprite icon, TMP_FontAsset uiFont, Sprite roundedPanel)
     {

@@ -882,8 +882,11 @@ public static class RhythmGaugeValidation
     private static async void CheckInPlayMode()
     {
         int exitCode = 0;
+        bool hadSkills = PlayerPrefs.HasKey(SkillEquipment.SaveKey);
+        int savedSkills = PlayerPrefs.GetInt(SkillEquipment.SaveKey);
         try
         {
+            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 3);
             await NextFrame();
             await NextFrame();
             var camera = new GameObject("Validation Camera", typeof(Camera), typeof(AudioListener));
@@ -927,6 +930,9 @@ public static class RhythmGaugeValidation
         }
         finally
         {
+            if (hadSkills) PlayerPrefs.SetInt(SkillEquipment.SaveKey, savedSkills);
+            else PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
+            PlayerPrefs.Save();
             if (Results.Exists(result => result.StartsWith("FAIL:"))) exitCode = 1;
             Time.timeScale = 1f;
             string report = string.Join("\n", Results);

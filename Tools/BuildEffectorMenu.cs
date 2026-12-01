@@ -1,5 +1,6 @@
 // unity command script run --project-path . -- --file Tools/BuildEffectorMenu.cs --entry BuildEffectorMenu.Run
 using System;
+using System.Linq;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -21,7 +22,8 @@ public static class BuildEffectorMenu
             PrefabUtility.SaveAsPrefabAsset(contents, path);
         }
         finally { PrefabUtility.UnloadPrefabContents(contents); }
-        var menu = UnityEngine.Object.FindFirstObjectByType<EffectorMenu>(FindObjectsInactive.Include);
+        var menu = UnityEngine.Object.FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .FirstOrDefault(x => !x.IsSkillMenu);
         if (menu == null)
             menu = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path), scene)).GetComponent<EffectorMenu>();
         menu.gameObject.name = "EffectorMenu";

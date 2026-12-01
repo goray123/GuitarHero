@@ -95,7 +95,8 @@ public class PlayerGuitarSpin : MonoBehaviour
     private void OnApplicationFocus(bool focused) { if (!focused) StopSpin(Time.time); }
     private void OnDamaged(AttackHit hit) { if (health.IsDead) StopSpin(Time.time); }
 
-    private bool CanBegin(float currentTime) => !BlocksActions && currentTime >= nextUseTime &&
+    private bool CanBegin(float currentTime) => SkillEquipment.IsEquipped(SkillEquipment.GuitarSpin) &&
+        !BlocksActions && currentTime >= nextUseTime &&
         Time.timeScale > 0f && movement.isActiveAndEnabled && movement.IsOnGround &&
         !movement.IsSliding && !movement.IsCrouching &&
         (health == null || !health.IsDead) && (attack == null || !attack.IsAttacking) &&
@@ -163,7 +164,7 @@ public class PlayerGuitarSpin : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!showCooldown) return;
+        if (!showCooldown || !SkillEquipment.IsEquipped(SkillEquipment.GuitarSpin)) return;
         if (statusStyle == null)
             statusStyle = new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
         string status = IsSpinning ? $"{Mathf.Max(0f, endTime - Time.time):F1}s  /  DR {damageReduction:P0}" :
