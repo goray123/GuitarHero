@@ -9,7 +9,7 @@ public static class EffectorEquipment
     public static string EquippedId => PlayerPrefs.GetString(SaveKey, "");
     public static bool HasEchoPick => EquippedId == EchoPickId;
     public static event Action Changed;
-    public static Sprite EchoIcon => Resources.Load<Sprite>("Effector/EchoPick");
+    public static Sprite EchoIcon => Resources.Load<Sprite>("Effector/DelayPedal");
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetEvents() => Changed = null;

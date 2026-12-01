@@ -17,12 +17,14 @@ animator
 answer
 anticipate
 app
+application
 apply
 approach
 area
 arena
 arm
 art
+artwork
 aseprite
 asset
 assetbundle
@@ -69,7 +71,9 @@ cast
 cecil
 ceil
 center
+charge
 check
+checks
 chord
 cinematic
 city
@@ -93,6 +97,7 @@ completed
 component
 compression
 config
+configure
 confirmed
 consume
 contact
@@ -107,7 +112,9 @@ damage
 damageable
 damaged
 danger
+dash
 dead
+deal
 decay
 deliver
 dependencies
@@ -156,6 +163,7 @@ feel
 fever
 field
 fields
+fill
 fills
 filter
 finite
@@ -174,6 +182,7 @@ follow
 followup
 font
 for
+fraction
 frame
 framework
 framing
@@ -224,10 +233,10 @@ initialize
 input
 inputsystem
 inspector
+int
 interact
 interaction
 interval
-inverse
 invoke
 invulnerable
 json
@@ -236,6 +245,7 @@ jump
 jumping
 key
 keyboard
+keys
 kick
 kind
 label
@@ -245,6 +255,7 @@ last
 late
 launch
 layer
+layout
 leap
 length
 life
@@ -260,6 +271,7 @@ locked
 low
 lowlevel
 main
+make
 manifest
 map
 marker
@@ -279,6 +291,8 @@ mode
 model
 modules
 mono
+motion
+move
 movement
 moving
 multiplayer
@@ -309,10 +323,10 @@ origin
 other
 outcome
 output
+overlap
 overlay
 overlays
 packages
-paint
 panel
 parallax
 parameters
@@ -342,6 +356,7 @@ prefab
 preparing
 present
 presentation
+pressed
 previous
 profile
 profiles
@@ -393,6 +408,7 @@ resting
 restore
 results
 resume
+reveal
 rhythm
 rider
 rigidbody
@@ -422,6 +438,7 @@ settings
 settled
 settling
 setup
+shade
 shader
 shadergraph
 shadow
@@ -432,15 +449,19 @@ should
 show
 shutter
 simulate
+size
 skill
 slam
 slide
 sliding
+slow
 snap
 source
 sparks
 spawn
 speed
+spin
+spinning
 sprite
 spriteshape
 stage
@@ -453,7 +474,6 @@ step
 stop
 stopped
 strength
-stretch
 strike
 style
 subsystems
@@ -483,6 +503,7 @@ total
 tracking
 trail
 training
+trajectory
 transform
 transition
 trigger
@@ -579,12 +600,14 @@ zombie
 문제해결해서
 미사일
 미사일이
+바닥에서
 발생하는
 백스텝
 보스가
 보스의
 보스패턴에
 부스터
+부스터돌진이
 부스트
 비주얼
 사이사이
@@ -592,6 +615,7 @@ zombie
 설계된게
 설명해줘
 쉐이크로
+스킬로
 스킬의
 시간과
 시스템
@@ -653,6 +677,7 @@ zombie
 프롬프트
 플레이
 플레이테스트
+피해져야해
 필요한
 필요할
 확인하고
