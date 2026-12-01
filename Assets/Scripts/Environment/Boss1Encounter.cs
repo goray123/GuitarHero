@@ -25,6 +25,7 @@ public class Boss1Encounter : MonoBehaviour
     public enum Phase { Approach, Entrance, Combat, Cleared }
     public Phase CurrentPhase { get; private set; }
 
+    private double combatStartedAt;
     private Vector2 approachCameraBounds;
     private Boss1EntrancePresentation presentation;
     private Behaviour[] combat, controls;
@@ -38,6 +39,7 @@ public class Boss1Encounter : MonoBehaviour
     {
         boss.gameObject.SetActive(false);
         SetGates(false);
+        boss.Defeated += OnBossDefeated;
         approachCameraBounds = cameraFollow.HorizontalBounds;
         presentation = GetComponent<Boss1EntrancePresentation>();
     }
@@ -46,14 +48,19 @@ public class Boss1Encounter : MonoBehaviour
     {
         if (CurrentPhase == Phase.Approach && player.transform.position.x >= triggerPoint.position.x)
             StartCoroutine(Enter());
-        else if (CurrentPhase == Phase.Combat && boss.IsDead)
-        {
-            CurrentPhase = Phase.Cleared;
-            SetGates(false);
-            cameraFollow.SetHorizontalBounds(approachCameraBounds.x, approachCameraBounds.y);
-        }
     }
 
+    private void OnBossDefeated()
+    {
+        if (CurrentPhase != Phase.Combat) return;
+        CurrentPhase = Phase.Cleared;
+        BossClearMenu.Show(Time.realtimeSinceStartupAsDouble - combatStartedAt);
+    }
+
+    private void OnDestroy()
+    {
+        if (boss != null) boss.Defeated -= OnBossDefeated;
+    }
     private IEnumerator Enter()
     {
         CurrentPhase = Phase.Entrance;
@@ -100,6 +107,7 @@ public class Boss1Encounter : MonoBehaviour
         Restore(combat, combatEnabled);
         controls = combat = null;
         seenEntrances.Add(boss.DisplayName);
+        combatStartedAt = Time.realtimeSinceStartupAsDouble;
         CurrentPhase = Phase.Combat;
         yield return presentation.FillHealthBar(healthFillDuration);
     }

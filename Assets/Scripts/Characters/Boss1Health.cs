@@ -26,6 +26,7 @@ public class Boss1Health : Damageable
     public string DisplayName => bossName;
     public Font NameFont => nameFont != null ? nameFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     public bool IsDead => CurrentHealth <= 0f;
+    public event System.Action Defeated;
     public bool IsPhaseTwo { get; private set; }
     public bool IsPhaseTransitionPending => phaseTransitionRequested;
 
@@ -131,6 +132,7 @@ public class Boss1Health : Damageable
             if (missiles != null) missiles.enabled = false;
             var rear = GetComponent<Boss1RearMissiles>();
             if (rear != null) rear.enabled = false;
+            Defeated?.Invoke();
         }
         else if (!IsPhaseTwo && CurrentHealth <= MaxHealth * 0.5f)
         {
