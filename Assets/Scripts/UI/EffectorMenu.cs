@@ -101,9 +101,10 @@ public class EffectorMenu : MonoBehaviour
         previousScale = Time.timeScale;
         Time.timeScale = 0f;
         hasPause = true;
+        selectedSkill = 0;
+        detail.SetActive(true);
         Refresh();
-        if (isSkillMenu) SelectSkill(0);
-        else SelectEcho();
+        Focus(isSkillMenu ? skillButtons[0] : pickButton);
     }
 
     private void Suspend(Behaviour behaviour)
@@ -172,7 +173,7 @@ public class EffectorMenu : MonoBehaviour
     public void SelectEcho()
     {
         detail.SetActive(true);
-        Focus(pickButton);
+        Focus(equipButton);
     }
 
     public void ToggleEquip()
@@ -213,7 +214,7 @@ public class EffectorMenu : MonoBehaviour
     {
         selectedSkill = skill;
         Refresh();
-        Focus(skillButtons[skill]);
+        Focus(equipButton);
     }
 
     private void InspectSlot(int slot)

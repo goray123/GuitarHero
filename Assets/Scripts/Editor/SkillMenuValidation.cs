@@ -139,8 +139,13 @@ public static class SkillMenuValidation
             Move(MoveDirection.Up);
             Check(EventSystem.current.currentSelectedGameObject.name == "Back", "Empty equipped slots are skipped");
             Move(MoveDirection.Down);
-            Move(MoveDirection.Right); Move(MoveDirection.Right); Move(MoveDirection.Right);
-            Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle", "Arrow keys reach action through three picks");
+            Move(MoveDirection.Right); Move(MoveDirection.Right);
+            Submit();
+            Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle", "Submitting an owned skill moves focus to the action button");
+            Check(SkillEquipment.EquippedCount == 0, "Selecting a skill does not equip it before confirmation");
+            Move(MoveDirection.Left);
+            Check(EventSystem.current.currentSelectedGameObject.name == "Skill_D", "Left returns to the skill chosen for confirmation");
+            Submit();
             Check(menu.transform.Find("Details/Title").GetComponent<TMP_Text>().text == "기타 스핀", "Focus updates skill details");
             Submit();
             Check(SkillEquipment.IsEquipped(2) && SkillEquipment.EquippedCount == 1, "Submit equips selected D skill");
@@ -184,6 +189,10 @@ public static class SkillMenuValidation
             EffectorMenu.Show();
             Check(effector.gameObject.activeSelf && !menu.gameObject.activeSelf, "Existing effector entry still opens its own menu");
             Check(EventSystem.current.currentSelectedGameObject.name == "Delay", "Existing effector focus remains intact");
+            bool hadEffector = EffectorEquipment.HasEchoPick;
+            Submit();
+            Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle" && EffectorEquipment.HasEchoPick == hadEffector,
+                "Selecting an owned effector moves to its action without changing equipment");
             effector.Close();
             Directory.CreateDirectory("Temp/SkillMenu");
             File.WriteAllText("Temp/SkillMenu/play-results.txt", "PASS: " + passed + " menu, equipment, navigation and combat checks.");

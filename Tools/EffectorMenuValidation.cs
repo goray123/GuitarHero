@@ -99,9 +99,9 @@ public static class EffectorMenuValidation
             Move(MoveDirection.Up);
             Check(EventSystem.current.currentSelectedGameObject.name == "Back", "Up skips an empty equipped slot");
             Move(MoveDirection.Down);
-            Move(MoveDirection.Right);
+            Submit();
             Check(EventSystem.current.currentSelectedGameObject == action.gameObject && outline.parent == action.transform,
-                "Right reaches equip button and moves the blue border");
+                "Selecting an inventory item reaches equip button and moves the blue border");
             Check(!EffectorEquipment.HasEchoPick, "Moving focus does not equip");
             Submit();
             Check(EffectorEquipment.HasEchoPick && equipped.interactable && actionLabel.text == "해제",
