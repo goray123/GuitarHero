@@ -8,6 +8,31 @@ using UnityEngine.SceneManagement;
 
 public static class BuildEffectorMenu
 {
+    public static string PlaceInLobby()
+    {
+        if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play mode before editing the scene.");
+        var scene = SceneManager.GetActiveScene();
+        if (scene.path != "Assets/Scenes/Lobby.unity") throw new Exception("Open the lobby scene first.");
+        const string path = "Assets/Resources/Effector/EffectorMenu.prefab";
+        var contents = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            contents.transform.Find("ScreenDimmer").GetComponent<UnityEngine.UI.Image>().color = new Color(0, 0, 0, .8f);
+            PrefabUtility.SaveAsPrefabAsset(contents, path);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(contents); }
+        var menu = UnityEngine.Object.FindFirstObjectByType<EffectorMenu>(FindObjectsInactive.Include);
+        if (menu == null)
+            menu = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path), scene)).GetComponent<EffectorMenu>();
+        menu.gameObject.name = "EffectorMenu";
+        menu.gameObject.SetActive(false);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(menu.gameObject);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Could not save the lobby scene.");
+        Selection.activeGameObject = menu.gameObject;
+        return "Saved inactive EffectorMenu in the lobby hierarchy, with 80% background opacity.";
+    }
+
     public static string Run()
     {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play mode before rebuilding the prefab.");

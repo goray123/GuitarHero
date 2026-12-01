@@ -72,6 +72,7 @@ public static class EffectorMenuValidation
         var player = Object.FindFirstObjectByType<PlayerMovement>();
         bool movementEnabled = player != null && player.enabled;
         EffectorMenu menu = null;
+        var sceneMenu = Object.FindFirstObjectByType<EffectorMenu>(FindObjectsInactive.Include);
         try
         {
             EffectorEquipment.Unequip();
@@ -80,6 +81,9 @@ public static class EffectorMenuValidation
             npc.Interact();
             menu = Object.FindFirstObjectByType<EffectorMenu>();
             Check(menu != null && EffectorMenu.BlocksWorldInput, "Lobby interaction opens the menu and blocks world input");
+            Check(menu == sceneMenu, "Opening reuses the menu saved in the lobby hierarchy");
+            Check(Mathf.Approximately(menu.transform.Find("ScreenDimmer").GetComponent<Image>().color.a, .8f),
+                "Background dimmer opacity is 80 percent");
             Check(Time.timeScale == 0 && (player == null || !player.enabled), "Menu pauses and suspends player controls");
             var grid = menu.GetComponentInChildren<GridLayoutGroup>();
             var item = grid.GetComponentInChildren<Button>();
@@ -123,6 +127,7 @@ public static class EffectorMenuValidation
             menu.Close();
             Check(!EffectorMenu.IsOpen && Mathf.Approximately(Time.timeScale, scale) &&
                 (player == null || player.enabled == movementEnabled), "Closing restores time and player control");
+            Check(menu != null && !menu.gameObject.activeSelf, "Closing keeps the inactive menu in the hierarchy");
             return "PASS: " + passed + " menu, focus, navigation, equipment, combat and close checks";
         }
         finally

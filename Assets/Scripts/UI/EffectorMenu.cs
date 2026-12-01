@@ -32,11 +32,23 @@ public class EffectorMenu : MonoBehaviour
     public static void Show()
     {
         if (BlocksWorldInput) return;
+        var menu = FindFirstObjectByType<EffectorMenu>(FindObjectsInactive.Include);
+        if (menu != null) { menu.gameObject.SetActive(true); return; }
         var prefab = Resources.Load<EffectorMenu>("Effector/EffectorMenu");
         if (prefab != null) Instantiate(prefab);
     }
 
     private void Awake()
+    {
+        pickButton.onClick.AddListener(SelectEcho);
+        equippedButton.onClick.AddListener(() => Focus(equippedButton));
+        equipButton.onClick.AddListener(ToggleEquip);
+        closeButton.onClick.AddListener(Close);
+        foreach (var button in new[] { pickButton, equippedButton, equipButton, closeButton })
+            TrackFocus(button);
+    }
+
+    private void OnEnable()
     {
         instance = this;
         openedFrame = Time.frameCount;
@@ -44,12 +56,6 @@ public class EffectorMenu : MonoBehaviour
         if (EventSystem.current == null)
             ownedEventSystem = new GameObject("EffectorEventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         previousSelection = EventSystem.current.currentSelectedGameObject;
-        pickButton.onClick.AddListener(SelectEcho);
-        equippedButton.onClick.AddListener(() => Focus(equippedButton));
-        equipButton.onClick.AddListener(ToggleEquip);
-        closeButton.onClick.AddListener(Close);
-        foreach (var button in new[] { pickButton, equippedButton, equipButton, closeButton })
-            TrackFocus(button);
         EffectorEquipment.Changed += Refresh;
         var player = FindFirstObjectByType<PlayerMovement>();
         if (player != null)
@@ -158,7 +164,7 @@ public class EffectorMenu : MonoBehaviour
         };
     }
 
-    public void Close() { gameObject.SetActive(false); Destroy(gameObject); }
+    public void Close() => gameObject.SetActive(false);
 
     private void OnDisable()
     {
@@ -174,6 +180,7 @@ public class EffectorMenu : MonoBehaviour
         if (ownedEventSystem != null) Destroy(ownedEventSystem);
         else if (EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(previousSelection != null && previousSelection.activeInHierarchy ? previousSelection : null);
+        ownedEventSystem = previousSelection = null;
     }
 
 #if UNITY_EDITOR
@@ -192,7 +199,7 @@ public class EffectorMenu : MonoBehaviour
 
         var dimmer = Image("ScreenDimmer", transform, new Rect(), null);
         Stretch(dimmer.rectTransform, Vector2.zero, Vector2.one);
-        dimmer.color = new Color(0, 0, 0, .62f);
+        dimmer.color = new Color(0, 0, 0, .8f);
         dimmer.raycastTarget = true;
         closeButton = Button("Back", transform, new Rect(16, 20, 76, 80));
         Label("Arrow", closeButton.transform, new Rect(0, 0, 76, 80), "<", 68);
