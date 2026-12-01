@@ -717,17 +717,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e3e70fc3a0f9c94bbbd1531b402ef77, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerGuitarSpinVisual
-  guitarSprite: {fileID: 21300000, guid: 517db7983081b3142822fad8f91ae9a0, type: 3}
   noteSprite: {fileID: 21300000, guid: 68c518520b0b4e1ea3d3aa4050d340d5, type: 3}
   spinFrames:
-  - {fileID: 4350282174675913376, guid: 91b3c484eabc3114985046a8696d25e7, type: 3}
-  - {fileID: 7763497632931964430, guid: 91b3c484eabc3114985046a8696d25e7, type: 3}
-  - {fileID: 8087636220184929646, guid: 91b3c484eabc3114985046a8696d25e7, type: 3}
-  - {fileID: 8975697326830325784, guid: 91b3c484eabc3114985046a8696d25e7, type: 3}
+  - {fileID: 1471947454, guid: 95ab221a886fefe41b2489450d4f3a46, type: 3}
+  - {fileID: -338752922, guid: 95ab221a886fefe41b2489450d4f3a46, type: 3}
+  - {fileID: 875699778, guid: 95ab221a886fefe41b2489450d4f3a46, type: 3}
+  - {fileID: 1806943957, guid: 95ab221a886fefe41b2489450d4f3a46, type: 3}
   trailMaterial: {fileID: 2100000, guid: 79b2395e942268043b3f84483c49c138, type: 2}
   hitEffect: {fileID: 8982713638201100070, guid: f90ea5733602bb54eb63e768b924339d, type: 3}
   turnsPerSecond: 2.5
-  stormColor: {r: 0.55, g: 0.72, b: 1, a: 0.75}
+  stormColor: {r: 0.66, g: 0.72, b: 1, a: 0.78}
 --- !u!1 &1421525041279666300
 GameObject:
   m_ObjectHideFlags: 0
