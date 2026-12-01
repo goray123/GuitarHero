@@ -26,7 +26,6 @@ public class PlayerGuitarSpin : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float damageReduction = 0.3f;
     [Tooltip("회전 중 좌우 이동 속도 배율")]
     [SerializeField, Range(0f, 1f)] private float moveSpeedMultiplier = 0.4f;
-    [SerializeField] private bool showCooldown = true;
 
     private PlayerMovement movement;
     private PlayerAttack attack;
@@ -39,13 +38,14 @@ public class PlayerGuitarSpin : MonoBehaviour
     private InputAction firstSlotAction, secondSlotAction;
     private bool requested, active;
     private float endTime, nextHitTime, nextUseTime;
-    private GUIStyle statusStyle;
     private readonly List<Collider2D> overlaps = new List<Collider2D>(32);
     private readonly HashSet<Damageable> hitTargets = new HashSet<Damageable>();
 
     public event System.Action<Vector2, Vector2> HitConfirmed;
     public bool IsSpinning => isActiveAndEnabled && active;
     public bool BlocksActions => isActiveAndEnabled && (requested || active);
+    public float CooldownRemaining => Mathf.Max(0f, nextUseTime - Time.time);
+    public float CooldownFraction => cooldownTime > 0f ? Mathf.Clamp01(CooldownRemaining / cooldownTime) : 0f;
     public float MoveSpeedMultiplier => Mathf.Clamp01(moveSpeedMultiplier);
     public float DamageTakenMultiplier => IsSpinning ? 1f - Mathf.Clamp01(damageReduction) : 1f;
     public float AttackRadius => Mathf.Max(0.1f, attackRadius);
@@ -177,15 +177,5 @@ public class PlayerGuitarSpin : MonoBehaviour
             rhythm?.RecordConfirmedDamage(RhythmHitKind.Skill, damage);
             HitConfirmed?.Invoke(point, direction);
         }
-    }
-
-    private void OnGUI()
-    {
-        if (!showCooldown || !SkillEquipment.IsEquipped(SkillEquipment.GuitarSpin)) return;
-        if (statusStyle == null)
-            statusStyle = new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-        string status = IsSpinning ? $"{Mathf.Max(0f, endTime - Time.time):F1}s  /  DR {damageReduction:P0}" :
-            Time.time < nextUseTime ? $"Cooldown {nextUseTime - Time.time:F1}s" : "Hold to spin";
-        GUI.Box(new Rect(Screen.width - 276f, 68f, 260f, 44f), $"[{SkillEquipment.Key(SkillEquipment.GuitarSpin)}] Guitar Spin: {status}", statusStyle);
     }
 }

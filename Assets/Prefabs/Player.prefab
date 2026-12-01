@@ -704,7 +704,6 @@ MonoBehaviour:
     m_Bits: 4294967295
   damageReduction: 0.3
   moveSpeedMultiplier: 0.4
-  showCooldown: 1
 --- !u!114 &3856986658317362937
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -71,6 +71,10 @@ public class PlayerChordStrike : MonoBehaviour
     private const float AimRecoveryTime = 0.1f;
 
     public bool BlocksActions => isActiveAndEnabled && (requested || active);
+    public float GetCooldownRemaining(bool useDownward) =>
+        Mathf.Max(0f, (useDownward ? nextDownwardUseTime : nextUseTime) - Time.time);
+    public float GetCooldownFraction(bool useDownward) =>
+        cooldownTime > 0f ? Mathf.Clamp01(GetCooldownRemaining(useDownward) / cooldownTime) : 0f;
 
     private void Awake()
     {

@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,8 +20,14 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private PlayerRhythmGauge rhythm;
     private PlayerHealth health;
     private PlayerMovement movement;
+    private PlayerChordStrike chordStrike;
+    private PlayerGuitarSpin guitarSpin;
     private Image dashCooldown;
     private Image equippedPick;
+    private readonly int[] equippedSkills = new int[SkillEquipment.Capacity];
+    private readonly Image[] skillIcons = new Image[SkillEquipment.Capacity];
+    private readonly Image[] skillCooldowns = new Image[SkillEquipment.Capacity];
+    private readonly TMP_Text[] skillTimers = new TMP_Text[SkillEquipment.Capacity];
     private RectTransform hpShade;
     [SerializeField, HideInInspector] private RectTransform[] rhythmShades = new RectTransform[4];
 
@@ -29,11 +36,13 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         rhythm = GetComponent<PlayerRhythmGauge>();
         health = GetComponent<PlayerHealth>();
         movement = GetComponent<PlayerMovement>();
+        chordStrike = GetComponent<PlayerChordStrike>();
+        guitarSpin = GetComponent<PlayerGuitarSpin>();
     }
 
     private void OnEnable()
     {
-        if (hudRoot == null || hpShade == null || equippedPick == null || rhythmShades[0] == null)
+        if (hudRoot == null || hpShade == null || equippedPick == null || rhythmShades[0] == null || skillIcons[0] == null)
         {
             if (hudRoot != null) Destroy(hudRoot);
             Build();
@@ -42,18 +51,37 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         rhythm.Changed += RefreshRhythm;
         health.HealthChanged += RefreshHealth;
         EffectorEquipment.Changed += RefreshEquipment;
+        SkillEquipment.Changed += RefreshEquipment;
         RefreshEquipment();
         RefreshRhythm();
         RefreshHealth();
-        RefreshDash();
     }
 
-    private void LateUpdate() => RefreshDash();
+    private void LateUpdate() => RefreshCooldowns();
 
-    private void RefreshDash()
+    private void RefreshCooldowns()
     {
         dashCooldown.color = new Color(0f, 0f, 0f, 1f - dashCooldownTransparency / 100f);
         dashCooldown.fillAmount = movement.SlideCooldownFraction;
+        for (int slot = 0; slot < equippedSkills.Length; slot++)
+        {
+            int skill = equippedSkills[slot];
+            float remaining = 0f, fraction = 0f;
+            if (skill == SkillEquipment.GuitarSpin && guitarSpin != null)
+            {
+                remaining = guitarSpin.CooldownRemaining;
+                fraction = guitarSpin.CooldownFraction;
+            }
+            else if ((skill == SkillEquipment.ChordStrike || skill == SkillEquipment.AirShot) && chordStrike != null)
+            {
+                bool downward = skill == SkillEquipment.AirShot;
+                remaining = chordStrike.GetCooldownRemaining(downward);
+                fraction = chordStrike.GetCooldownFraction(downward);
+            }
+            skillCooldowns[slot].fillAmount = fraction;
+            skillTimers[slot].enabled = remaining > 0f;
+            if (remaining > 0f) skillTimers[slot].SetText("{0:1}", Mathf.Ceil(remaining * 10f) / 10f);
+        }
     }
 
     private void OnDisable()
@@ -61,6 +89,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         rhythm.Changed -= RefreshRhythm;
         health.HealthChanged -= RefreshHealth;
         EffectorEquipment.Changed -= RefreshEquipment;
+        SkillEquipment.Changed -= RefreshEquipment;
         if (hudRoot != null) hudRoot.SetActive(false);
     }
 
@@ -109,6 +138,31 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         dashCooldown.fillClockwise = false;
         PlaceOnArtwork(dashCooldown.rectTransform, new RectInt(241, 40, 54, 54));
 
+        var font = Resources.Load<TMP_FontAsset>("Effector/EffectorFont");
+        for (int slot = 0; slot < skillIcons.Length; slot++)
+        {
+            int x = 320 + 75 * slot;
+            skillIcons[slot] = CreateImage("Skill " + SkillEquipment.SlotKey(slot), rect);
+            skillIcons[slot].preserveAspect = true;
+            PlaceOnArtwork(skillIcons[slot].rectTransform, new RectInt(x, 44, 46, 46));
+
+            var cooldown = CreateImage("Skill Cooldown " + SkillEquipment.SlotKey(slot), rect);
+            cooldown.sprite = cooldownPixel;
+            cooldown.color = new Color(0f, 0f, 0f, 0.75f);
+            cooldown.type = Image.Type.Filled;
+            cooldown.fillMethod = Image.FillMethod.Radial360;
+            cooldown.fillOrigin = (int)Image.Origin360.Top;
+            cooldown.fillClockwise = false;
+            PlaceOnArtwork(cooldown.rectTransform, new RectInt(x - 4, 40, 54, 54));
+            skillCooldowns[slot] = cooldown;
+
+            skillTimers[slot] = CreateLabel("Skill Timer " + SkillEquipment.SlotKey(slot), rect, font,
+                new RectInt(x, 44, 46, 46), 22f);
+            var key = CreateLabel("Skill Key " + SkillEquipment.SlotKey(slot), rect, font,
+                new RectInt(x + 34, 77, 12, 14), 14f);
+            key.text = SkillEquipment.SlotKey(slot);
+        }
+
         // Bounds of the illuminated pixels, in upper-left artwork coordinates.
         hpShade = CreateShade("HP", rect, new RectInt(193, 103, 300, 18));
         for (int i = 0; i < rhythmShades.Length; i++)
@@ -121,6 +175,21 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         image.transform.SetParent(parent, false);
         image.raycastTarget = false;
         return image;
+    }
+
+    private static TMP_Text CreateLabel(string name, Transform parent, TMP_FontAsset font, RectInt pixels, float size)
+    {
+        var label = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
+        label.transform.SetParent(parent, false);
+        label.font = font;
+        label.fontSize = size;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = Color.white;
+        label.outlineColor = Color.black;
+        label.outlineWidth = 0.25f;
+        label.raycastTarget = false;
+        PlaceOnArtwork(label.rectTransform, pixels);
+        return label;
     }
 
     private static RectTransform CreateShade(string name, Transform parent, RectInt pixels)
@@ -149,6 +218,13 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private void RefreshEquipment()
     {
         if (equippedPick != null) equippedPick.enabled = EffectorEquipment.HasEchoPick;
+        for (int slot = 0; slot < skillIcons.Length; slot++)
+        {
+            int skill = equippedSkills[slot] = SkillEquipment.AtSlot(slot);
+            skillIcons[slot].sprite = skill >= 0 ? SkillEquipment.Icon(skill) : null;
+            skillIcons[slot].enabled = skill >= 0;
+        }
+        RefreshCooldowns();
     }
 
     private void RefreshRhythm()

@@ -200,9 +200,11 @@ public static class SkillMenuValidation
             Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle" && EffectorEquipment.HasEchoPick == hadEffector,
                 "Selecting an owned effector moves to its action without changing equipment");
             effector.Close();
+            await NextFrame();
             InputSlots(player);
+            GuitarHud(player);
             Directory.CreateDirectory("Temp/SkillMenu");
-            File.WriteAllText("Temp/SkillMenu/play-results.txt", "PASS: " + passed + " menu, equipment, navigation and combat checks.");
+            File.WriteAllText("Temp/SkillMenu/play-results.txt", "PASS: " + passed + " menu, equipment, navigation, combat and guitar HUD checks.");
             Debug.Log("PASS: " + passed + " skill menu play checks.");
         }
         catch (Exception error) { Debug.LogException(error); exit = 1; }
@@ -214,6 +216,73 @@ public static class SkillMenuValidation
             PlayerPrefs.Save();
             if (Application.isBatchMode) EditorApplication.Exit(exit);
             else EditorApplication.isPlaying = false;
+        }
+    }
+
+    private static void GuitarHud(PlayerMovement player)
+    {
+        var ui = player.GetComponent<PlayerRhythmGaugeUI>();
+        var chord = player.GetComponent<PlayerChordStrike>();
+        var spin = player.GetComponent<PlayerGuitarSpin>();
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        var guitar = ((GameObject)typeof(PlayerRhythmGaugeUI).GetField("hudRoot", flags).GetValue(ui)).transform.Find("Guitar");
+        var chordTime = typeof(PlayerChordStrike).GetField("nextUseTime", flags);
+        var airTime = typeof(PlayerChordStrike).GetField("nextDownwardUseTime", flags);
+        var spinTime = typeof(PlayerGuitarSpin).GetField("nextUseTime", flags);
+        object oldChord = chordTime.GetValue(chord), oldAir = airTime.GetValue(chord), oldSpin = spinTime.GetValue(spin);
+        try
+        {
+            chordTime.SetValue(chord, Time.time + 4f);
+            airTime.SetValue(chord, Time.time + 1.5f);
+            spinTime.SetValue(spin, Time.time + 3f);
+            float[] fractions = { .8f, .3f, .5f };
+            string[] times = { "4.0", "1.5", "3.0" };
+            for (int first = 0; first < SkillEquipment.SkillCount; first++)
+                for (int second = 0; second < SkillEquipment.SkillCount; second++)
+                {
+                    if (first == second) continue;
+                    PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
+                    SkillEquipment.TryEquip(first);
+                    SkillEquipment.TryEquip(second);
+                    for (int slot = 0; slot < SkillEquipment.Capacity; slot++)
+                    {
+                        string key = SkillEquipment.SlotKey(slot);
+                        int skill = slot == 0 ? first : second;
+                        var icon = guitar.Find("Skill " + key).GetComponent<Image>();
+                        var cooldown = guitar.Find("Skill Cooldown " + key).GetComponent<Image>();
+                        var timer = guitar.Find("Skill Timer " + key).GetComponent<TMP_Text>();
+                        timer.ForceMeshUpdate();
+                        Check(icon.enabled && icon.sprite == SkillEquipment.Icon(skill), "Guitar " + key + " follows equipped skill " + skill);
+                        Check(Mathf.Abs(cooldown.fillAmount - fractions[skill]) < .001f, "Guitar cooldown follows skill rather than slot");
+                        Check(timer.enabled && timer.text == times[skill] && !timer.isTextOverflowing, "Guitar timer shows readable remaining seconds");
+                        Check(guitar.Find("Skill Key " + key).GetComponent<TMP_Text>().text == key, "Guitar slot shows its input key");
+                        Check(cooldown.type == Image.Type.Filled && cooldown.fillMethod == Image.FillMethod.Radial360 &&
+                            !cooldown.fillClockwise, "Cooldown reveals the icon clockwise");
+                        Check(icon.rectTransform.anchorMin.x > cooldown.rectTransform.anchorMin.x &&
+                            icon.rectTransform.anchorMax.x < cooldown.rectTransform.anchorMax.x, "Skill icon stays inside its guitar box");
+                    }
+                    SkillEquipment.Unequip(first);
+                    Check(guitar.Find("Skill A").GetComponent<Image>().sprite == SkillEquipment.Icon(second) &&
+                        !guitar.Find("Skill S").GetComponent<Image>().enabled &&
+                        !guitar.Find("Skill Timer S").GetComponent<TMP_Text>().enabled &&
+                        guitar.Find("Skill Cooldown S").GetComponent<Image>().fillAmount == 0f,
+                        "Unequipping moves the remaining skill to A and clears the empty S box");
+                    SkillEquipment.Unequip(second);
+                }
+            SkillEquipment.TryEquip(SkillEquipment.ChordStrike);
+            chordTime.SetValue(chord, Time.time - 1f);
+            Call(ui, "RefreshCooldowns");
+            Check(chord.GetCooldownRemaining(false) == 0f &&
+                guitar.Find("Skill Cooldown A").GetComponent<Image>().fillAmount == 0f &&
+                !guitar.Find("Skill Timer A").GetComponent<TMP_Text>().enabled,
+                "Cooldown completion fully reveals the icon and hides the timer");
+            Check(guitar.GetComponentsInChildren<Graphic>().All(x => !x.raycastTarget), "Guitar skills do not block gameplay input");
+        }
+        finally
+        {
+            chordTime.SetValue(chord, oldChord);
+            airTime.SetValue(chord, oldAir);
+            spinTime.SetValue(spin, oldSpin);
         }
     }
 
