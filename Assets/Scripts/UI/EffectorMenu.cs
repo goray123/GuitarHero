@@ -4,12 +4,25 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UIButton = UnityEngine.UI.Button;
 using UIImage = UnityEngine.UI.Image;
 
 public class EffectorMenu : MonoBehaviour
 {
+    [System.Serializable]
+    public class BossEntry
+    {
+        [Tooltip("목록과 설명에 표시할 보스 이름")] public string displayName;
+        [Tooltip("보스 이름 위에 표시할 이명")] public string subtitle;
+        [Tooltip("전투 장소 이름")] public string location;
+        [TextArea, Tooltip("보스 특징 설명")] public string description;
+        [Tooltip("목록과 상세에서 공유할 보스 초상")] public Sprite portrait;
+        [Tooltip("빌드 목록에 등록한 보스 씬 이름")] public string sceneName;
+        [Tooltip("해금에 필요한 보스 씬. 비워 두면 처음부터 도전 가능")] public string prerequisiteScene;
+    }
+
     [SerializeField] private TMP_FontAsset font;
     [SerializeField] private UIButton pickButton, equipButton, equippedButton, closeButton;
     [SerializeField] private UIImage equippedIcon;
@@ -20,6 +33,14 @@ public class EffectorMenu : MonoBehaviour
     [SerializeField] private UIImage[] skillSlotIcons;
     [SerializeField] private TMP_Text[] skillSlotLabels;
     [SerializeField] private TMP_Text skillTitle, skillDescription, skillCount;
+    [SerializeField] private bool isBossMenu;
+    [SerializeField] private BossEntry[] bosses;
+    [SerializeField] private UIButton[] bossButtons;
+    [SerializeField] private TMP_Text[] bossStates;
+    [SerializeField] private TMP_Text bossTitle, bossSubtitle, bossLocation, bossDescription;
+    [SerializeField] private UIImage bossPortrait;
+    private int selectedBoss, bossSelectedFrame;
+    private bool transitioning;
     private int selectedSkill;
     private static EffectorMenu instance;
     private static int closedFrame = -1;
@@ -31,6 +52,7 @@ public class EffectorMenu : MonoBehaviour
     private bool waitForERelease;
     public static bool IsOpen => instance != null;
     public bool IsSkillMenu => isSkillMenu;
+    public bool IsBossMenu => isBossMenu;
     public static bool BlocksWorldInput => IsOpen || closedFrame == Time.frameCount;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -38,19 +60,29 @@ public class EffectorMenu : MonoBehaviour
 
     public static void Show() => ShowMenu(false);
     public static void ShowSkills() => ShowMenu(true);
+    public static void ShowBosses() => ShowMenu(false, true);
 
-    private static void ShowMenu(bool skills)
+    private static void ShowMenu(bool skills, bool bossSelection = false)
     {
         if (BlocksWorldInput) return;
         foreach (var menu in FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            if (menu.isSkillMenu == skills) { menu.gameObject.SetActive(true); return; }
-        var prefab = Resources.Load<EffectorMenu>(skills ? "Skills/SkillMenu" : "Effector/EffectorMenu");
+            if (menu.isSkillMenu == skills && menu.isBossMenu == bossSelection) { menu.gameObject.SetActive(true); return; }
+        var prefab = Resources.Load<EffectorMenu>(bossSelection ? "UI/BossSelectionMenu" : skills ? "Skills/SkillMenu" : "Effector/EffectorMenu");
         if (prefab != null) Instantiate(prefab);
     }
 
     private void Awake()
     {
-        if (isSkillMenu)
+        if (isBossMenu)
+        {
+            for (int i = 0; i < bossButtons.Length; i++)
+            {
+                int boss = i;
+                bossButtons[i].onClick.AddListener(() => SelectBoss(boss));
+                TrackFocus(bossButtons[i]);
+            }
+        }
+        else if (isSkillMenu)
         {
             for (int i = 0; i < skillButtons.Length; i++)
             {
@@ -102,9 +134,12 @@ public class EffectorMenu : MonoBehaviour
         Time.timeScale = 0f;
         hasPause = true;
         selectedSkill = 0;
+        selectedBoss = 0;
+        bossSelectedFrame = openedFrame;
+        transitioning = false;
         detail.SetActive(true);
         Refresh();
-        Focus(isSkillMenu ? skillButtons[0] : pickButton);
+        Focus(isBossMenu ? bossButtons[0] : isSkillMenu ? skillButtons[0] : pickButton);
     }
 
     private void Suspend(Behaviour behaviour)
@@ -141,6 +176,12 @@ public class EffectorMenu : MonoBehaviour
         var pointed = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
         pointed.callback.AddListener(_ => { if (button.IsInteractable()) Focus(button); });
         trigger.triggers.Add(pointed);
+        if (isBossMenu)
+        {
+            var cancel = new EventTrigger.Entry { eventID = EventTriggerType.Cancel };
+            cancel.callback.AddListener(_ => Close());
+            trigger.triggers.Add(cancel);
+        }
     }
 
     private void Focus(UIButton button)
@@ -151,7 +192,16 @@ public class EffectorMenu : MonoBehaviour
 
     private void ShowFocus(UIButton button)
     {
-        if (isSkillMenu)
+        if (isBossMenu)
+        {
+            int boss = System.Array.IndexOf(bossButtons, button);
+            if (boss >= 0 && selectedBoss != boss)
+            {
+                selectedBoss = boss;
+                Refresh();
+            }
+        }
+        else if (isSkillMenu)
         {
             int skill = System.Array.IndexOf(skillButtons, button);
             int slot = System.Array.IndexOf(skillSlots, button);
@@ -178,6 +228,7 @@ public class EffectorMenu : MonoBehaviour
 
     public void ToggleEquip()
     {
+        if (isBossMenu) { ChallengeBoss(); return; }
         if (isSkillMenu)
         {
             if (SkillEquipment.IsEquipped(selectedSkill)) SkillEquipment.Unequip(selectedSkill);
@@ -196,6 +247,7 @@ public class EffectorMenu : MonoBehaviour
 
     private void Refresh()
     {
+        if (isBossMenu) { RefreshBosses(); return; }
         if (isSkillMenu) { RefreshSkills(); return; }
         bool equipped = EffectorEquipment.HasEchoPick;
         equippedIcon.enabled = equipped;
@@ -215,6 +267,65 @@ public class EffectorMenu : MonoBehaviour
         selectedSkill = skill;
         Refresh();
         Focus(equipButton);
+    }
+
+    private bool IsBossUnlocked(BossEntry boss) => string.IsNullOrEmpty(boss.prerequisiteScene) || BossProgress.IsCleared(boss.prerequisiteScene);
+
+    private void SelectBoss(int boss)
+    {
+        selectedBoss = boss;
+        bossSelectedFrame = Time.frameCount;
+        Refresh();
+        Focus(equipButton);
+    }
+
+    private void RefreshBosses()
+    {
+        var boss = bosses[selectedBoss];
+        bool unlocked = IsBossUnlocked(boss);
+        bossTitle.text = unlocked ? boss.displayName : "???";
+        bossSubtitle.text = unlocked ? boss.subtitle : "미확인 보스";
+        bossLocation.text = unlocked ? "전투 장소 · " + boss.location : "잠긴 의뢰";
+        bossPortrait.sprite = boss.portrait;
+        bossPortrait.color = unlocked ? Color.white : Color.black;
+        bossDescription.text = unlocked ? boss.description : UnlockDescription(boss);
+        actionLabel.text = unlocked ? "도전하기" : "잠김";
+        for (int i = 0; i < bosses.Length; i++)
+        {
+            bool available = IsBossUnlocked(bosses[i]);
+            bossStates[i].text = !available ? "잠김" : BossProgress.IsCleared(bosses[i].sceneName) ? "클리어" : "도전 가능";
+            bossButtons[i].transform.Find("Icon").GetComponent<UIImage>().color = available ? Color.white : Color.black;
+            bossButtons[i].transform.Find("Name").GetComponent<TMP_Text>().text = available ? bosses[i].displayName : "???";
+            Navigate(bossButtons[i], i >= 3 ? bossButtons[i - 3] : closeButton,
+                i + 3 < bosses.Length ? bossButtons[i + 3] : null,
+                i % 3 > 0 ? bossButtons[i - 1] : null,
+                i % 3 < 2 && i + 1 < bosses.Length ? bossButtons[i + 1] : equipButton);
+        }
+        Navigate(equipButton, closeButton, null, bossButtons[selectedBoss], null);
+        Navigate(closeButton, null, bossButtons[0], null, equipButton);
+        // 잠긴 항목도 설명과 해금 조건을 보고 목록으로 돌아갈 수 있게 합니다.
+        equipButton.interactable = true;
+    }
+
+    private string UnlockDescription(BossEntry boss)
+    {
+        var prerequisite = System.Array.Find(bosses, entry => entry.sceneName == boss.prerequisiteScene);
+        return prerequisite == null ? "앞선 의뢰를 클리어하면 해금됩니다." : prerequisite.displayName + " 클리어 시 해금됩니다.";
+    }
+
+    private void ChallengeBoss()
+    {
+        var boss = bosses[selectedBoss];
+        if (transitioning || Time.frameCount <= bossSelectedFrame || !IsBossUnlocked(boss)) return;
+        if (!Application.CanStreamedLevelBeLoaded(boss.sceneName))
+        {
+            bossDescription.text = "아직 도전할 수 없습니다.";
+            Debug.LogError("[보스 선택] 빌드 씬 목록에서 " + boss.sceneName + " 씬을 찾을 수 없습니다.", this);
+            return;
+        }
+        transitioning = true;
+        Close();
+        SceneManager.LoadScene(boss.sceneName, LoadSceneMode.Single);
     }
 
     private void InspectSlot(int slot)
@@ -292,6 +403,69 @@ public class EffectorMenu : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    public void BuildBossLayout(BossEntry[] entries, TMP_FontAsset uiFont, Sprite roundedPanel)
+    {
+        BuildLayout(entries[0].portrait, uiFont, roundedPanel);
+        isBossMenu = true;
+        bosses = entries;
+        DestroyImmediate(equippedButton.gameObject);
+        equippedButton = null;
+        equippedIcon = null;
+        statusLabel = null;
+        transform.Find("ScreenTitle").GetComponent<TMP_Text>().text = "보스 선택";
+        var caption = Label("BossListTitle", transform, new Rect(56, 140, 800, 48), "도전 의뢰", 32);
+        caption.alignment = TextAlignmentOptions.MidlineLeft;
+        var viewport = (RectTransform)transform.Find("InventoryViewport");
+        Stretch(viewport, new Vector2(.025f, .11f), new Vector2(.63f, .80f));
+        var grid = viewport.GetComponentInChildren<GridLayoutGroup>();
+        grid.constraintCount = 3;
+        grid.cellSize = new Vector2(360, 420);
+        grid.spacing = new Vector2(24, 28);
+        bossButtons = new UIButton[entries.Length];
+        bossStates = new TMP_Text[entries.Length];
+        for (int i = 0; i < entries.Length; i++)
+        {
+            var button = i == 0 ? pickButton : Instantiate(pickButton, grid.transform);
+            button.name = "Boss_" + i;
+            if (i > 0) DestroyImmediate(button.transform.Find("Selection").gameObject);
+            var icon = button.transform.Find("Icon").GetComponent<UIImage>();
+            icon.sprite = entries[i].portrait;
+            Place(icon.rectTransform, new Rect(20, 8, 320, 288));
+            var label = button.transform.Find("Name").GetComponent<TMP_Text>();
+            Place(label.rectTransform, new Rect(8, 300, 344, 72));
+            label.text = entries[i].displayName;
+            label.fontSize = label.fontSizeMax = 32;
+            label.fontSizeMin = 26;
+            label.enableAutoSizing = true;
+            bossButtons[i] = button;
+            bossStates[i] = i == 0 ? Label("State", button.transform, new Rect(8, 378, 344, 40), "도전 가능", 26)
+                : button.transform.Find("State").GetComponent<TMP_Text>();
+        }
+        Stretch((RectTransform)detail.transform, new Vector2(.65f, .145f), new Vector2(.985f, .90f));
+        bossSubtitle = Label("Subtitle", detail.transform, new Rect(40, 24, 560, 44), entries[0].subtitle, 28);
+        bossSubtitle.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(bossSubtitle.rectTransform, Vector2.up, Vector2.one, new Vector2(40, -68), new Vector2(-40, -24));
+        bossTitle = detail.transform.Find("Title").GetComponent<TMP_Text>();
+        bossTitle.text = entries[0].displayName;
+        bossTitle.fontSize = bossTitle.fontSizeMax = 50;
+        bossTitle.fontSizeMin = 38;
+        bossTitle.enableAutoSizing = true;
+        Stretch(bossTitle.rectTransform, Vector2.up, Vector2.one, new Vector2(40, -198), new Vector2(-40, -78));
+        bossPortrait = Image("Portrait", detail.transform, new Rect(), entries[0].portrait);
+        Stretch(bossPortrait.rectTransform, new Vector2(.08f, .34f), new Vector2(.92f, .73f));
+        bossLocation = Label("Location", detail.transform, new Rect(), "전투 장소 · " + entries[0].location, 28);
+        bossLocation.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(bossLocation.rectTransform, new Vector2(.06f, .26f), new Vector2(.94f, .32f));
+        bossDescription = detail.transform.Find("Description").GetComponent<TMP_Text>();
+        bossDescription.text = entries[0].description;
+        bossDescription.fontSize = 30;
+        bossDescription.lineSpacing = 5;
+        Stretch(bossDescription.rectTransform, new Vector2(.06f, .05f), new Vector2(.94f, .245f));
+        Stretch((RectTransform)equipButton.transform, new Vector2(.69f, .035f), new Vector2(.945f, .125f));
+        actionLabel.text = "도전하기";
+        Stretch(transform.Find("Controls").GetComponent<RectTransform>(), new Vector2(.025f, .015f), new Vector2(.63f, .065f));
+    }
+
     public void BuildSkillLayout(Sprite[] icons, TMP_FontAsset uiFont, Sprite roundedPanel)
     {
         BuildLayout(icons[0], uiFont, roundedPanel);

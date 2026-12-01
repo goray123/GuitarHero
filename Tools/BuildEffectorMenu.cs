@@ -23,7 +23,7 @@ public static class BuildEffectorMenu
         }
         finally { PrefabUtility.UnloadPrefabContents(contents); }
         var menu = UnityEngine.Object.FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-            .FirstOrDefault(x => !x.IsSkillMenu);
+            .FirstOrDefault(x => !x.IsSkillMenu && !x.IsBossMenu);
         if (menu == null)
             menu = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path), scene)).GetComponent<EffectorMenu>();
         menu.gameObject.name = "EffectorMenu";

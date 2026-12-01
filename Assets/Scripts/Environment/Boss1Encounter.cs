@@ -54,6 +54,7 @@ public class Boss1Encounter : MonoBehaviour
     {
         if (CurrentPhase != Phase.Combat) return;
         CurrentPhase = Phase.Cleared;
+        BossProgress.MarkCleared(gameObject.scene.name);
         BossClearMenu.Show(Time.realtimeSinceStartupAsDouble - combatStartedAt);
     }
 

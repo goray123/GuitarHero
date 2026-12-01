@@ -73,7 +73,7 @@ public static class EffectorMenuValidation
         bool movementEnabled = player != null && player.enabled;
         EffectorMenu menu = null;
         var sceneMenu = Object.FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-            .FirstOrDefault(x => !x.IsSkillMenu);
+            .FirstOrDefault(x => !x.IsSkillMenu && !x.IsBossMenu);
         try
         {
             EffectorEquipment.Unequip();

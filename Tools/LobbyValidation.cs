@@ -36,9 +36,12 @@ public static class LobbyValidation
             Check(zones[i].GetComponent<BoxCollider2D>().isTrigger &&
                 !string.IsNullOrEmpty(settings.FindProperty("interactionName").stringValue), "Clickable zone has a label and does not block movement");
             Check(settings.FindProperty("sceneToLoad").stringValue == (i == 1 ? "Boss01_Arena" : ""),
-                "Only the board loads the boss arena; NPCs only log");
-            Check(settings.FindProperty("allowUpArrow").boolValue == (i == 1),
-                "Only the board accepts nearby Up Arrow interaction");
+                "Only the board keeps the boss arena reference");
+            Check(settings.FindProperty("opensBossMenu").boolValue == (i == 1),
+                "Only the board opens boss selection");
+            Check(!settings.FindProperty("allowUpArrow").boolValue &&
+                (settings.FindProperty("allowEKey").boolValue || settings.FindProperty("opensSkillMenu").boolValue || settings.FindProperty("opensEffectorMenu").boolValue),
+                "Lobby interactions use nearby E and pointer input");
         }
         Check(EditorBuildSettings.scenes[0].path == "Assets/Scenes/Lobby.unity" &&
             EditorBuildSettings.scenes.Any(x => x.enabled && x.path == "Assets/Scenes/Boss01_Arena.unity"),
