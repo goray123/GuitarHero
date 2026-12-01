@@ -22,6 +22,11 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     [SerializeField, Range(0f, 0.25f)] private float auraPulseAmount = 0.06f;
     [SerializeField] private float auraHeightOffset = 0.15f;
     [SerializeField] private int auraSortingOrderOffset = 5;
+    [Header("Rhythm Aura Ghost")]
+    [SerializeField, Min(2)] private int ghostCount = 7;
+    [SerializeField, Range(0.02f, 0.25f)] private float ghostInterval = 0.04f;
+    [SerializeField, Range(0f, 1f)] private float ghostBaseAlpha = 0.58f;
+    [SerializeField, Range(0f, 1.5f)] private float ghostFade = 0.95f;
     [Header("Rhythm Screen Edge")]
     [SerializeField, Range(0f, 1f)] private float edgeBaseAlpha = 0.12f;
     [SerializeField, Range(0f, 1f)] private float edgeMaxAlpha = 0.48f;
@@ -41,6 +46,10 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private SpriteRenderer auraRenderer;
     private Texture2D auraTexture;
     private Sprite auraSprite;
+    private SpriteRenderer[] ghostRenderers;
+    private GameObject[] ghostRoots;
+    private Vector3[] ghostPositions;
+    private float nextGhostTime;
     private GameObject edgeOverlayRoot;
     private RawImage edgeOverlayImage;
     private Texture2D edgeOverlayTexture;
@@ -63,6 +72,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         RefreshHealth();
         RefreshDash();
         if (auraRoot != null) auraRoot.SetActive(true);
+        SetGhostVisible(true);
         RefreshAura();
     }
 
@@ -70,6 +80,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     {
         RefreshDash();
         RefreshAura();
+        RefreshAuraGhost();
     }
 
     private void RefreshDash()
@@ -85,6 +96,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         if (hudRoot != null) hudRoot.SetActive(false);
         if (auraRoot != null) auraRoot.SetActive(false);
         if (edgeOverlayRoot != null) edgeOverlayRoot.SetActive(false);
+        SetGhostVisible(false);
     }
 
     private void OnDestroy()
@@ -95,6 +107,13 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         if (auraTexture != null) Destroy(auraTexture);
         if (edgeOverlayRoot != null) Destroy(edgeOverlayRoot);
         if (edgeOverlayTexture != null) Destroy(edgeOverlayTexture);
+        if (ghostRoots != null)
+        {
+            for (int i = 0; i < ghostRoots.Length; i++)
+            {
+                if (ghostRoots[i] != null) Destroy(ghostRoots[i]);
+            }
+        }
     }
 
     private void Build()
@@ -192,6 +211,27 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
             auraRenderer.sortingOrder = playerSprite.sortingOrder + auraSortingOrderOffset;
         }
         auraRenderer.enabled = false;
+
+        ghostRoots = new GameObject[ghostCount];
+        ghostRenderers = new SpriteRenderer[ghostCount];
+        ghostPositions = new Vector3[ghostCount];
+        var ghostPlayerSprite = GetComponent<SpriteRenderer>();
+        for (int i = 0; i < ghostCount; i++)
+        {
+            ghostRoots[i] = new GameObject("Rhythm Aura Ghost " + (i + 1));
+            ghostRoots[i].layer = gameObject.layer;
+            ghostRoots[i].transform.SetParent(transform, false);
+            ghostRoots[i].transform.localPosition = Vector3.up * auraHeightOffset;
+            ghostRenderers[i] = ghostRoots[i].AddComponent<SpriteRenderer>();
+            ghostRenderers[i].sprite = auraSprite;
+            ghostPositions[i] = ghostRoots[i].transform.position;
+            ghostRenderers[i].enabled = false;
+            if (ghostPlayerSprite != null)
+            {
+                ghostRenderers[i].sortingLayerID = ghostPlayerSprite.sortingLayerID;
+                ghostRenderers[i].sortingOrder = ghostPlayerSprite.sortingOrder + auraSortingOrderOffset - i - 1;
+            }
+        }
     }
 
     private void BuildEdgeOverlay()
@@ -309,6 +349,50 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         float alpha = Mathf.Lerp(auraBaseAlpha, auraMaxAlpha, strength);
         auraRenderer.color = new Color(1f, 1f, 1f, alpha);
         auraRenderer.enabled = true;
+    }
+
+    private void RefreshAuraGhost()
+    {
+        if (ghostRoots == null || ghostRenderers == null || auraRoot == null) return;
+
+        bool visible = auraRenderer != null && auraRenderer.enabled;
+        if (!visible)
+        {
+            SetGhostVisible(false);
+            return;
+        }
+
+        float interval = Mathf.Max(0.02f, ghostInterval);
+        if (Time.unscaledTime >= nextGhostTime)
+        {
+            nextGhostTime = Time.unscaledTime + interval;
+            for (int i = ghostRoots.Length - 1; i > 0; i--)
+            {
+                ghostPositions[i] = ghostPositions[i - 1];
+                ghostRoots[i].transform.position = ghostPositions[i];
+            }
+            ghostPositions[0] = auraRoot.transform.position;
+            ghostRoots[0].transform.position = ghostPositions[0];
+            ghostRoots[0].transform.localScale = auraRoot.transform.localScale;
+        }
+
+        float alpha = Mathf.Clamp01(ghostBaseAlpha * Mathf.Lerp(0.7f, 1f,
+            Mathf.InverseLerp(auraBaseAlpha, auraMaxAlpha, auraRenderer.color.a)));
+        for (int i = 0; i < ghostRenderers.Length; i++)
+        {
+            float fade = Mathf.Pow(1f - Mathf.Clamp01(i / (float)ghostRenderers.Length), ghostFade);
+            ghostRenderers[i].color = new Color(1f, 1f, 1f, alpha * fade);
+            ghostRenderers[i].enabled = alpha * fade > 0.01f;
+            ghostRoots[i].transform.localScale = auraRoot.transform.localScale *
+                                                Mathf.Lerp(1f, 0.92f, i / (float)ghostRenderers.Length);
+        }
+    }
+
+    private void SetGhostVisible(bool visible)
+    {
+        if (ghostRenderers == null) return;
+        for (int i = 0; i < ghostRenderers.Length; i++)
+            ghostRenderers[i].enabled = visible;
     }
 
     private void RefreshEdgeOverlay()
