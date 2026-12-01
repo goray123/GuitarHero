@@ -22,6 +22,13 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     [SerializeField, Range(0f, 0.25f)] private float auraPulseAmount = 0.06f;
     [SerializeField] private float auraHeightOffset = 0.15f;
     [SerializeField] private int auraSortingOrderOffset = 5;
+    [Header("Rhythm Screen Edge")]
+    [SerializeField, Range(0f, 1f)] private float edgeBaseAlpha = 0.12f;
+    [SerializeField, Range(0f, 1f)] private float edgeMaxAlpha = 0.48f;
+    [Tooltip("가장자리에서 화면 안쪽으로 효과가 퍼지는 폭 비율")]
+    [SerializeField, Range(0.02f, 0.5f)] private float edgeWidth = 0.08f;
+    [SerializeField, Min(0f)] private float edgePulseSpeed = 2.8f;
+    [SerializeField, Range(0f, 0.25f)] private float edgePulseAmount = 0.08f;
 
     private GameObject hudRoot;
     private PlayerRhythmGauge rhythm;
@@ -34,6 +41,9 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private SpriteRenderer auraRenderer;
     private Texture2D auraTexture;
     private Sprite auraSprite;
+    private GameObject edgeOverlayRoot;
+    private RawImage edgeOverlayImage;
+    private Texture2D edgeOverlayTexture;
 
     private void Awake()
     {
@@ -46,6 +56,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     {
         if (hudRoot == null) Build();
         hudRoot.SetActive(true);
+        if (edgeOverlayRoot != null) edgeOverlayRoot.SetActive(true);
         rhythm.Changed += RefreshRhythm;
         health.HealthChanged += RefreshHealth;
         RefreshRhythm();
@@ -73,6 +84,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         health.HealthChanged -= RefreshHealth;
         if (hudRoot != null) hudRoot.SetActive(false);
         if (auraRoot != null) auraRoot.SetActive(false);
+        if (edgeOverlayRoot != null) edgeOverlayRoot.SetActive(false);
     }
 
     private void OnDestroy()
@@ -81,6 +93,8 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         if (auraRoot != null) Destroy(auraRoot);
         if (auraSprite != null) Destroy(auraSprite);
         if (auraTexture != null) Destroy(auraTexture);
+        if (edgeOverlayRoot != null) Destroy(edgeOverlayRoot);
+        if (edgeOverlayTexture != null) Destroy(edgeOverlayTexture);
     }
 
     private void Build()
@@ -121,6 +135,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
             rhythmShades[i] = CreateShade("Rhythm " + (i + 1), rect, new RectInt(58 + 30 * i, 60, 30, 29));
 
         BuildAura();
+        BuildEdgeOverlay();
     }
 
     private void BuildAura()
@@ -179,6 +194,55 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         auraRenderer.enabled = false;
     }
 
+    private void BuildEdgeOverlay()
+    {
+        const int size = 128;
+        edgeOverlayTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "Rhythm Edge Overlay",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float dx = Mathf.Abs(x * 2f / (size - 1) - 1f);
+            float dy = Mathf.Abs(y * 2f / (size - 1) - 1f);
+            float edge = Mathf.Max(dx, dy);
+            float inner = Mathf.Max(0f, 1f - edgeWidth);
+            float alpha = Mathf.InverseLerp(inner, 1f, edge);
+            alpha = Mathf.SmoothStep(0f, 1f, alpha);
+            float hue = Mathf.Repeat(
+                Mathf.Atan2(dy, dx) / (2f * Mathf.PI) + (x >= size / 2 ? 0.25f : 0f),
+                1f);
+            Color rainbow = Color.HSVToRGB(hue, 0.9f, 1f);
+            pixels[y * size + x] = new Color32(
+                (byte)Mathf.RoundToInt(rainbow.r * 255f),
+                (byte)Mathf.RoundToInt(rainbow.g * 255f),
+                (byte)Mathf.RoundToInt(rainbow.b * 255f),
+                (byte)Mathf.RoundToInt(alpha * 255f));
+        }
+        edgeOverlayTexture.SetPixels32(pixels);
+        edgeOverlayTexture.Apply(false, true);
+
+        edgeOverlayRoot = new GameObject("Rhythm Edge Overlay", typeof(RectTransform), typeof(Canvas));
+        var canvas = edgeOverlayRoot.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 49;
+
+        edgeOverlayImage = new GameObject("Rainbow Edges", typeof(RectTransform), typeof(RawImage))
+            .GetComponent<RawImage>();
+        edgeOverlayImage.transform.SetParent(edgeOverlayRoot.transform, false);
+        edgeOverlayImage.texture = edgeOverlayTexture;
+        edgeOverlayImage.raycastTarget = false;
+        edgeOverlayImage.rectTransform.anchorMin = Vector2.zero;
+        edgeOverlayImage.rectTransform.anchorMax = Vector2.one;
+        edgeOverlayImage.rectTransform.offsetMin = edgeOverlayImage.rectTransform.offsetMax = Vector2.zero;
+        edgeOverlayImage.enabled = false;
+    }
+
     private static Image CreateImage(string name, Transform parent)
     {
         var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
@@ -216,6 +280,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         for (int i = 0; i < rhythmShades.Length; i++)
             ShowCharge(rhythmShades[i], charge - i);
         RefreshAura();
+        RefreshEdgeOverlay();
     }
 
     private void RefreshAura()
@@ -244,6 +309,28 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         float alpha = Mathf.Lerp(auraBaseAlpha, auraMaxAlpha, strength);
         auraRenderer.color = new Color(1f, 1f, 1f, alpha);
         auraRenderer.enabled = true;
+    }
+
+    private void RefreshEdgeOverlay()
+    {
+        if (edgeOverlayImage == null || rhythm == null) return;
+
+        bool visible = rhythm.Stage >= RhythmStage.High;
+        if (!visible)
+        {
+            edgeOverlayImage.enabled = false;
+            return;
+        }
+
+        float strength = Mathf.InverseLerp(
+            PlayerRhythmGauge.StageWidth * 2f,
+            PlayerRhythmGauge.MaximumGauge,
+            rhythm.CurrentGauge);
+        strength = Mathf.Pow(strength, 0.75f);
+        float pulse = 1f + Mathf.Sin(Time.unscaledTime * edgePulseSpeed) * edgePulseAmount;
+        float alpha = Mathf.Lerp(edgeBaseAlpha, edgeMaxAlpha, strength) * pulse;
+        edgeOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
+        edgeOverlayImage.enabled = true;
     }
 
     private static void ShowCharge(RectTransform shade, float fraction)
