@@ -1,6 +1,7 @@
 # Run in a disposable project so the user's open editor and scenes stay intact.
 param(
     [switch]$PrepareOnly,
+    [switch]$Graphics,
     [ValidateSet('CombatFeel', 'RhythmGauge', 'BossHitbox', 'BossCollision', 'AttackVisuals', 'GuitarSpin')][string]$Suite = 'CombatFeel'
 )
 
@@ -48,7 +49,8 @@ if ($PrepareOnly) {
     Write-Output "Prepared validation project: $validationFolder"
     return
 }
-$launchArguments = @('-batchmode', '-nographics', '-projectPath', ('"' + $validationFolder + '"'), '-executeMethod', ($validationClass + '.Run'), '-logFile', ('"' + $logFile + '"'))
+$launchArguments = @('-batchmode', '-projectPath', ('"' + $validationFolder + '"'), '-executeMethod', ($validationClass + '.Run'), '-logFile', ('"' + $logFile + '"'))
+if (-not $Graphics) { $launchArguments += '-nographics' }
 $validationProcess = Start-Process -FilePath $unityExe -ArgumentList $launchArguments -WindowStyle Hidden -PassThru
 Write-Output "Unity validation PID: $($validationProcess.Id)"
 Write-Output "Log: $logFile"

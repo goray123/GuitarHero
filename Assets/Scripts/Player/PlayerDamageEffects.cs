@@ -22,6 +22,7 @@ public class PlayerDamageEffects : MonoBehaviour
 
     private PlayerHealth health;
     private SpriteRenderer characterSprite;
+    private PlayerGuitarSpinVisual spinVisual;
     private SpriteRenderer flashSprite;
     private GameObject overlayRoot;
     private RawImage overlayImage;
@@ -35,6 +36,7 @@ public class PlayerDamageEffects : MonoBehaviour
     {
         health = GetComponent<PlayerHealth>();
         characterSprite = GetComponent<SpriteRenderer>();
+        spinVisual = GetComponent<PlayerGuitarSpinVisual>();
         var overlay = new GameObject("Damage Flash", typeof(SpriteRenderer));
         overlay.layer = gameObject.layer;
         overlay.transform.SetParent(characterSprite.transform, false);
@@ -160,21 +162,27 @@ public class PlayerDamageEffects : MonoBehaviour
     private void UpdateFlash(float progress)
     {
         // Follow the current animation and facing without replacing its material or tint.
-        flashSprite.sprite = characterSprite.sprite;
-        flashSprite.flipX = characterSprite.flipX;
-        flashSprite.flipY = characterSprite.flipY;
-        flashSprite.drawMode = characterSprite.drawMode;
-        flashSprite.size = characterSprite.size;
-        flashSprite.maskInteraction = characterSprite.maskInteraction;
-        flashSprite.spriteSortPoint = characterSprite.spriteSortPoint;
-        flashSprite.sortingLayerID = characterSprite.sortingLayerID;
-        flashSprite.sortingOrder = characterSprite.sortingOrder + 1;
+        SpriteRenderer source = spinVisual != null ? spinVisual.BodyRenderer : characterSprite;
+        flashSprite.sprite = source.sprite;
+        flashSprite.flipX = source.flipX;
+        flashSprite.flipY = source.flipY;
+        flashSprite.drawMode = source.drawMode;
+        flashSprite.size = source.size;
+        flashSprite.maskInteraction = source.maskInteraction;
+        flashSprite.spriteSortPoint = source.spriteSortPoint;
+        flashSprite.sortingLayerID = source.sortingLayerID;
+        flashSprite.sortingOrder = source.sortingOrder + 1;
+        flashSprite.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
+        Vector3 parentScale = flashSprite.transform.parent.lossyScale;
+        Vector3 sourceScale = source.transform.lossyScale;
+        flashSprite.transform.localScale = new Vector3(sourceScale.x / Mathf.Max(0.0001f, Mathf.Abs(parentScale.x)),
+            sourceScale.y / Mathf.Max(0.0001f, Mathf.Abs(parentScale.y)), 1f);
         // Hold the initial flash briefly before fading it out.
         float fade = 1f - Mathf.InverseLerp(0.3f, 1f, progress);
         Color color = flashColor;
-        color.a *= characterSprite.color.a * fade;
+        color.a *= source.color.a * fade;
         flashSprite.color = color;
-        flashSprite.enabled = characterSprite.enabled && !characterSprite.forceRenderingOff && characterSprite.sprite != null;
+        flashSprite.enabled = source.enabled && !characterSprite.forceRenderingOff && source.sprite != null;
     }
 
     private void StopFlash()

@@ -1,9 +1,16 @@
 {
-  "art_direction": "2D 사이드뷰 액션용 붉은 일렉기타. 검은 픽가드와 밝은 넥, 작은 화면에서도 읽히는 단순한 실루엣.",
+  "art_direction": "현재 기타리스트가 손에 든 기타와 함께 세로축으로 회전. 청백색·연보라색의 납작한 소용돌이가 몸체 앞뒤를 일곱 겹으로 감쌈.",
+  "current_visual": {
+    "character": "Assets/Characters/Player/PC_MainSheet.png",
+    "poses": ["Player_attack2_02", "Player_attack2_04", "Player_attack2_06", "Player_attack2_08"],
+    "source": "프로젝트의 현재 주인공 시트를 재사용. 기존 에셋의 라이선스와 출처를 따름.",
+    "storm": "런타임 메시, 앞뒤 깊이 분리, 외곽 반지름은 실제 공격 반경에 맞춤",
+    "updated": "2026-12-01"
+  },
   "assets": [
     {
       "path": "Assets/Effects/GuitarSpin/SpinGuitar.png",
-      "role": "회전 스킬의 무기 스프라이트",
+      "role": "구형 회전 스킬의 무기 스프라이트. 2026-12-01부터 미사용, 보관용.",
       "source": "OpenAI image_gen, 2026-11-26, generation 01a21836-335a-7d21-82ed-aacdc0807cb2",
       "license": "이 프로젝트를 위해 생성한 AI 이미지. 외부 게임 아트나 로고를 복사하지 않음.",
       "source_dimensions": [2172, 724],
