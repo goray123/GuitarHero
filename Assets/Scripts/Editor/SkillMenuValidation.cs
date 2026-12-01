@@ -8,6 +8,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -135,7 +137,7 @@ public static class SkillMenuValidation
             menu = Object.FindObjectsByType<EffectorMenu>(FindObjectsSortMode.None).Single();
             Check(menu == sceneMenu && EffectorMenu.BlocksWorldInput, "NPC opens saved skill menu and blocks the world");
             Check(Time.timeScale == 0 && !player.enabled, "Menu pauses and suspends player controls");
-            Check(EventSystem.current.currentSelectedGameObject.name == "Skill_A", "Initial focus is the first pick");
+            Check(EventSystem.current.currentSelectedGameObject.name == "Skill_0", "Initial focus is the first pick");
             Move(MoveDirection.Up);
             Check(EventSystem.current.currentSelectedGameObject.name == "Back", "Empty equipped slots are skipped");
             Move(MoveDirection.Down);
@@ -144,15 +146,18 @@ public static class SkillMenuValidation
             Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle", "Submitting an owned skill moves focus to the action button");
             Check(SkillEquipment.EquippedCount == 0, "Selecting a skill does not equip it before confirmation");
             Move(MoveDirection.Left);
-            Check(EventSystem.current.currentSelectedGameObject.name == "Skill_D", "Left returns to the skill chosen for confirmation");
+            Check(EventSystem.current.currentSelectedGameObject.name == "Skill_2", "Left returns to the skill chosen for confirmation");
             Submit();
             Check(menu.transform.Find("Details/Title").GetComponent<TMP_Text>().text == "기타 스핀", "Focus updates skill details");
             Submit();
-            Check(SkillEquipment.IsEquipped(2) && SkillEquipment.EquippedCount == 1, "Submit equips selected D skill");
-            EventSystem.current.SetSelectedGameObject(menu.transform.Find("InventoryViewport/InventoryGrid/Skill_A").gameObject);
+            Check(SkillEquipment.IsEquipped(2) && SkillEquipment.Key(2) == "A", "First selected skill occupies A");
+            EventSystem.current.SetSelectedGameObject(menu.transform.Find("InventoryViewport/InventoryGrid/Skill_0").gameObject);
             menu.ToggleEquip();
-            Check(SkillEquipment.IsEquipped(0) && SkillEquipment.EquippedCount == 2, "A and D fill two distinct slots");
-            EventSystem.current.SetSelectedGameObject(menu.transform.Find("InventoryViewport/InventoryGrid/Skill_S").gameObject);
+            Check(SkillEquipment.Key(0) == "S" && SkillEquipment.EquippedCount == 2, "Second selected skill occupies S");
+            Check(menu.transform.Find("EquippedSkill1/EquippedState").GetComponent<TMP_Text>().text.Contains("기타 스핀\nA") &&
+                menu.transform.Find("EquippedSkill2/EquippedState").GetComponent<TMP_Text>().text.Contains("코드 스트라이크\nS"),
+                "Equipped slots display the assigned keys");
+            EventSystem.current.SetSelectedGameObject(menu.transform.Find("InventoryViewport/InventoryGrid/Skill_1").gameObject);
             Check(menu.transform.Find("EquipToggle/ActionLabel").GetComponent<TMP_Text>().text == "슬롯 가득 참", "Full inventory explains why equip is blocked");
             menu.ToggleEquip();
             Check(!SkillEquipment.IsEquipped(1) && SkillEquipment.EquippedCount == 2, "Third skill cannot be equipped");
@@ -161,10 +166,11 @@ public static class SkillMenuValidation
             Move(MoveDirection.Right);
             Check(EventSystem.current.currentSelectedGameObject.name == "EquippedSkill2", "Both equipped slots are navigable");
             menu.ToggleEquip();
-            Check(!SkillEquipment.IsEquipped(2) && SkillEquipment.EquippedCount == 1, "Unequip updates state and removes empty-slot focus");
-            Check(EventSystem.current.currentSelectedGameObject.name == "Skill_D", "Removing focused equipped slot returns to its owned pick");
+            Check(!SkillEquipment.IsEquipped(0) && SkillEquipment.EquippedCount == 1, "Unequip updates state and removes empty-slot focus");
+            Check(EventSystem.current.currentSelectedGameObject.name == "Skill_0", "Removing focused equipped slot returns to its owned pick");
             menu.ToggleEquip();
-            Check(SkillEquipment.IsEquipped(2) && PlayerPrefs.GetInt(SkillEquipment.SaveKey) == 5, "Equipment persists for the next scene and restart");
+            Check(SkillEquipment.AtSlot(0) == 2 && SkillEquipment.AtSlot(1) == 0 && PlayerPrefs.GetInt(SkillEquipment.SaveKey) == 13,
+                "Equipment and selection order persist for the next scene and restart");
             menu.Close();
             Check(!EffectorMenu.IsOpen && !menu.gameObject.activeSelf && Time.timeScale == scale && player.enabled == enabled,
                 "Close keeps menu in hierarchy and restores pause and controls");
@@ -194,6 +200,7 @@ public static class SkillMenuValidation
             Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle" && EffectorEquipment.HasEchoPick == hadEffector,
                 "Selecting an owned effector moves to its action without changing equipment");
             effector.Close();
+            InputSlots(player);
             Directory.CreateDirectory("Temp/SkillMenu");
             File.WriteAllText("Temp/SkillMenu/play-results.txt", "PASS: " + passed + " menu, equipment, navigation and combat checks.");
             Debug.Log("PASS: " + passed + " skill menu play checks.");
@@ -207,6 +214,98 @@ public static class SkillMenuValidation
             PlayerPrefs.Save();
             if (Application.isBatchMode) EditorApplication.Exit(exit);
             else EditorApplication.isPlaying = false;
+        }
+    }
+
+    private static void InputSlots(PlayerMovement player)
+    {
+        var previousBackground = InputSystem.settings.backgroundBehavior;
+        var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var chord = player.GetComponent<PlayerChordStrike>();
+        var spin = player.GetComponent<PlayerGuitarSpin>();
+        void Keys(params Key[] keys)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+            InputSystem.Update();
+        }
+        void ResetSkills()
+        {
+            Keys();
+            chord.enabled = false;
+            spin.enabled = false;
+            foreach (var field in new[] { "nextUseTime", "nextDownwardUseTime" })
+                typeof(PlayerChordStrike).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(chord, 0f);
+            typeof(PlayerGuitarSpin).GetField("nextUseTime", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(spin, 0f);
+            chord.enabled = true;
+            spin.enabled = true;
+        }
+        try
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var body = player.GetComponent<Rigidbody2D>();
+            var floor = GameObject.Find("LobbyGround").GetComponent<BoxCollider2D>();
+            body.position += Vector2.up * (floor.bounds.max.y - player.GetComponent<BoxCollider2D>().bounds.min.y + .002f);
+            body.linearVelocity = Vector2.zero;
+            Physics2D.SyncTransforms();
+            Check(player.IsOnGround, "Player is grounded for real input checks");
+            // 기존 저장값은 스킬 ID 순서로 읽습니다.
+            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 5);
+            Check(SkillEquipment.AtSlot(0) == 0 && SkillEquipment.AtSlot(1) == 2, "Existing loadouts remain compatible");
+            for (int first = 0; first < SkillEquipment.SkillCount; first++)
+                for (int second = 0; second < SkillEquipment.SkillCount; second++)
+                {
+                    if (first == second) continue;
+                    PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
+                    SkillEquipment.TryEquip(first);
+                    SkillEquipment.TryEquip(second);
+                    Check(SkillEquipment.AtSlot(0) == first && SkillEquipment.AtSlot(1) == second,
+                        $"Selection order survives storage: {first}, {second}");
+                    foreach (var key in new[] { Key.A, Key.S, Key.D })
+                    {
+                        ResetSkills();
+                        int skill = key == Key.A ? first : key == Key.S ? second : -1;
+                        Keys(key);
+                        if (skill == SkillEquipment.GuitarSpin)
+                        {
+                            Check(Requested(spin) && !Requested(chord), $"{key} reserves assigned spin");
+                            Call(spin, "UpdateSpin", Time.time);
+                            Check(spin.IsSpinning, $"{key} starts and holds spin");
+                            var other = key == Key.A ? Key.S : Key.A;
+                            Keys(key, other);
+                            Keys(key);
+                            Check(spin.IsSpinning, "Releasing the other slot does not stop spin");
+                            Keys();
+                            Check(!spin.BlocksActions, "Releasing the assigned key stops spin");
+                        }
+                        else if (skill >= 0)
+                        {
+                            bool downward = (bool)typeof(PlayerChordStrike).GetField("downward", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(chord);
+                            Check(Requested(chord) && !Requested(spin) && downward == (skill == SkillEquipment.AirShot),
+                                $"{key} reserves assigned note skill {skill}");
+                            Call(chord, "UpdateSkill", Time.time);
+                            Check(chord.BlocksActions, $"{key} starts assigned note skill {skill}");
+                        }
+                        else Check(!chord.BlocksActions && !spin.BlocksActions, "D cannot use any skill");
+                    }
+                    ResetSkills();
+                    SkillEquipment.Unequip(first);
+                    Check(SkillEquipment.AtSlot(0) == second && SkillEquipment.AtSlot(1) == -1 &&
+                        SkillEquipment.Key(first) == "미장착", "Removing A moves the remaining skill to A and leaves S empty");
+                    Keys(Key.S);
+                    Check(!chord.BlocksActions && !spin.BlocksActions, "Empty S slot cannot activate a skill");
+                    ResetSkills();
+                }
+        }
+        finally
+        {
+            Keys();
+            chord.enabled = false; chord.enabled = true;
+            spin.enabled = false; spin.enabled = true;
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.settings.backgroundBehavior = previousBackground;
+            InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
         }
     }
 }

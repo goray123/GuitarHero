@@ -234,6 +234,8 @@ public class EffectorMenu : MonoBehaviour
         skillCount.text = $"장착 스킬 {count} / {SkillEquipment.Capacity}";
         skillTitle.text = SkillEquipment.Name(selectedSkill);
         skillDescription.text = $"사용 키  {SkillEquipment.Key(selectedSkill)}\n\n{SkillEquipment.Description(selectedSkill)}";
+        for (int i = 0; i < skillButtons.Length; i++)
+            skillButtons[i].transform.Find("Key").GetComponent<TMP_Text>().text = SkillEquipment.Key(i);
         bool equipped = SkillEquipment.IsEquipped(selectedSkill);
         bool full = !equipped && count >= SkillEquipment.Capacity;
         actionLabel.text = equipped ? "해제" : full ? "슬롯 가득 참" : "장착";
@@ -245,7 +247,7 @@ public class EffectorMenu : MonoBehaviour
             skillSlots[slot].interactable = skill >= 0;
             skillSlotIcons[slot].enabled = skill >= 0;
             skillSlotIcons[slot].sprite = skill >= 0 ? SkillEquipment.Icon(skill) : null;
-            skillSlotLabels[slot].text = skill >= 0 ? $"{SkillEquipment.Name(skill)}\n{SkillEquipment.Key(skill)} · 장착 중" : "장착된 스킬 없음";
+            skillSlotLabels[slot].text = skill >= 0 ? $"{SkillEquipment.Name(skill)}\n{SkillEquipment.SlotKey(slot)} · 장착 중" : $"{SkillEquipment.SlotKey(slot)} · 빈 슬롯";
             Navigate(skillSlots[slot], closeButton, skillButtons[Mathf.Max(0, skill)],
                 slot > 0 ? skillSlots[slot - 1] : null,
                 slot + 1 < count ? skillSlots[slot + 1] : equipButton);
@@ -310,7 +312,7 @@ public class EffectorMenu : MonoBehaviour
         for (int i = 0; i < skillButtons.Length; i++)
         {
             var button = i == 0 ? pickButton : Instantiate(pickButton, pickButton.transform.parent);
-            button.name = "Skill_" + SkillEquipment.Key(i);
+            button.name = "Skill_" + i;
             if (i > 0) DestroyImmediate(button.transform.Find("Selection").gameObject);
             var icon = button.transform.Find("Icon").GetComponent<UIImage>();
             icon.sprite = icons[i];
@@ -322,8 +324,9 @@ public class EffectorMenu : MonoBehaviour
             label.fontSizeMin = 20;
             label.fontSizeMax = 28;
             var key = button.transform.Find("Key");
-            if (key == null) Label("Key", button.transform, new Rect(0, 140, 192, 32), SkillEquipment.Key(i), 24);
-            else key.GetComponent<TMP_Text>().text = SkillEquipment.Key(i);
+            string assignedKey = i < SkillEquipment.Capacity ? SkillEquipment.SlotKey(i) : "미장착";
+            if (key == null) Label("Key", button.transform, new Rect(0, 140, 192, 32), assignedKey, 24);
+            else key.GetComponent<TMP_Text>().text = assignedKey;
             skillButtons[i] = button;
         }
         for (int slot = 0; slot < skillSlots.Length; slot++)
@@ -340,7 +343,7 @@ public class EffectorMenu : MonoBehaviour
             skillSlotIcons[slot] = icon;
             skillSlotLabels[slot] = label;
             icon.sprite = icons[slot];
-            label.text = SkillEquipment.Name(slot) + "\n" + SkillEquipment.Key(slot) + " · 장착 중";
+            label.text = SkillEquipment.Name(slot) + "\n" + SkillEquipment.SlotKey(slot) + " · 장착 중";
         }
         skillTitle.text = SkillEquipment.Name(0);
         skillDescription.text = "사용 키  A\n\n" + SkillEquipment.Description(0);

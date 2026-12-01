@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// A·S와 평타보다 먼저 키다운의 시작·종료를 결정한다.
+// 다른 스킬과 평타보다 먼저 키다운의 시작·종료를 결정한다.
 [DefaultExecutionOrder(-25), DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerMovement), typeof(SpriteRenderer))]
 public class PlayerGuitarSpin : MonoBehaviour
@@ -36,6 +36,7 @@ public class PlayerGuitarSpin : MonoBehaviour
     private Collider2D bodyCollider;
     private InputActionMap actions;
     private InputAction spinAction;
+    private InputAction firstSlotAction, secondSlotAction;
     private bool requested, active;
     private float endTime, nextHitTime, nextUseTime;
     private GUIStyle statusStyle;
@@ -65,33 +66,47 @@ public class PlayerGuitarSpin : MonoBehaviour
             return;
         }
         actions = inputActions.FindActionMap("Player", true).Clone();
-        spinAction = actions.FindAction("GuitarSpin", true);
+        firstSlotAction = actions.FindAction("ChordStrike", true);
+        secondSlotAction = actions.FindAction("DownwardChord", true);
     }
 
     private void OnEnable()
     {
-        if (spinAction == null) return;
-        spinAction.performed += OnPressed;
-        spinAction.canceled += OnReleased;
-        spinAction.Enable();
+        if (firstSlotAction == null) return;
+        firstSlotAction.performed += OnPressed;
+        firstSlotAction.canceled += OnReleased;
+        secondSlotAction.performed += OnPressed;
+        secondSlotAction.canceled += OnReleased;
+        firstSlotAction.Enable();
+        secondSlotAction.Enable();
         if (health != null) health.Damaged += OnDamaged;
     }
 
     private void OnDisable()
     {
         if (health != null) health.Damaged -= OnDamaged;
-        if (spinAction != null)
+        if (firstSlotAction != null)
         {
-            spinAction.performed -= OnPressed;
-            spinAction.canceled -= OnReleased;
-            spinAction.Disable();
+            firstSlotAction.performed -= OnPressed;
+            firstSlotAction.canceled -= OnReleased;
+            secondSlotAction.performed -= OnPressed;
+            secondSlotAction.canceled -= OnReleased;
+            firstSlotAction.Disable();
+            secondSlotAction.Disable();
         }
         StopSpin(Time.time);
     }
 
     private void OnDestroy() => actions?.Dispose();
-    private void OnPressed(InputAction.CallbackContext context) => RequestSpin();
-    private void OnReleased(InputAction.CallbackContext context) => StopSpin(Time.time);
+    private void OnPressed(InputAction.CallbackContext context)
+    {
+        int slot = context.action == firstSlotAction ? 0 : 1;
+        if (SkillEquipment.AtSlot(slot) == SkillEquipment.GuitarSpin) RequestSpin();
+    }
+    private void OnReleased(InputAction.CallbackContext context)
+    {
+        if (context.action == spinAction) StopSpin(Time.time);
+    }
     private void OnApplicationFocus(bool focused) { if (!focused) StopSpin(Time.time); }
     private void OnDamaged(AttackHit hit) { if (health.IsDead) StopSpin(Time.time); }
 
@@ -104,7 +119,9 @@ public class PlayerGuitarSpin : MonoBehaviour
 
     private void RequestSpin()
     {
-        if (CanBegin(Time.time)) requested = true;
+        if (!CanBegin(Time.time)) return;
+        spinAction = SkillEquipment.AtSlot(0) == SkillEquipment.GuitarSpin ? firstSlotAction : secondSlotAction;
+        requested = true;
     }
 
     private void FixedUpdate() => UpdateSpin(Time.time);
@@ -169,6 +186,6 @@ public class PlayerGuitarSpin : MonoBehaviour
             statusStyle = new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
         string status = IsSpinning ? $"{Mathf.Max(0f, endTime - Time.time):F1}s  /  DR {damageReduction:P0}" :
             Time.time < nextUseTime ? $"Cooldown {nextUseTime - Time.time:F1}s" : "Hold to spin";
-        GUI.Box(new Rect(Screen.width - 276f, 68f, 260f, 44f), $"[D] Guitar Spin: {status}", statusStyle);
+        GUI.Box(new Rect(Screen.width - 276f, 68f, 260f, 44f), $"[{SkillEquipment.Key(SkillEquipment.GuitarSpin)}] Guitar Spin: {status}", statusStyle);
     }
 }
