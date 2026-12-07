@@ -12,6 +12,9 @@ public class PlayerHitAudio : MonoBehaviour
     [SerializeField] private AudioClip thirdHitClip;
     [Tooltip("3타 타격음 볼륨. 0이면 음소거")]
     [SerializeField, Range(0f, 1f)] private float thirdVolume = 1f;
+    [Header("Effector Echo")]
+    [Tooltip("본체 타격음 대비 잔상 볼륨 배율. 0.4면 40%, 0이면 음소거")]
+    [SerializeField, Range(0f, 1f)] private float echoVolumeMultiplier = 0.4f;
     [Header("Swing / Guitar Resonance / Landing")]
     [SerializeField] private AudioClip swingClip;
     [SerializeField, Range(0f, 1f)] private float swingVolume = 0.12f;
@@ -21,6 +24,9 @@ public class PlayerHitAudio : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float landingVolume = 0.3f;
 
     private PlayerAttack attack;
+    private PlayerEffector effector;
+    private AudioSource echoSource;
+    private double lastEchoHitAt = double.NegativeInfinity;
     private AudioSource hitSource;
     private AudioSource swingSource;
     private AudioSource resonanceSource;
@@ -31,6 +37,8 @@ public class PlayerHitAudio : MonoBehaviour
     private void Awake()
     {
         attack = GetComponent<PlayerAttack>();
+        effector = GetComponent<PlayerEffector>();
+        echoSource = CreateSource();
         hitSource = CreateSource();
         swingSource = CreateSource();
         resonanceSource = CreateSource();
@@ -50,6 +58,7 @@ public class PlayerHitAudio : MonoBehaviour
     private void OnEnable()
     {
         attack.HitConfirmed += OnHit;
+        if (effector != null) effector.HitConfirmed += OnEchoHit;
         attack.SwingStarted += OnSwing;
         attack.SlamLanded += OnLanding;
     }
@@ -57,6 +66,9 @@ public class PlayerHitAudio : MonoBehaviour
     private void OnDisable()
     {
         attack.HitConfirmed -= OnHit;
+        if (effector != null) effector.HitConfirmed -= OnEchoHit;
+        echoSource.Stop();
+        lastEchoHitAt = double.NegativeInfinity;
         attack.SwingStarted -= OnSwing;
         attack.SlamLanded -= OnLanding;
         hitSource.Stop();
@@ -70,6 +82,7 @@ public class PlayerHitAudio : MonoBehaviour
     private void OnDestroy()
     {
         if (hitSource != null) Destroy(hitSource);
+        if (echoSource != null) Destroy(echoSource);
         if (swingSource != null) Destroy(swingSource);
         if (resonanceSource != null) Destroy(resonanceSource);
         if (landingSource != null) Destroy(landingSource);
@@ -95,6 +108,19 @@ public class PlayerHitAudio : MonoBehaviour
         float volume = landingVolume * (Time.realtimeSinceStartupAsDouble - lastHitAt < 0.12 ? 0.4f : 1f);
         if (landingClip != null && volume > 0f)
             landingSource.PlayOneShot(landingClip, volume);
+    }
+
+    // 잔상의 실제 명중만 재생. 본체와 별도 소스로 소리 겹침을 허용.
+    private void OnEchoHit(int comboStep)
+    {
+        double now = Time.realtimeSinceStartupAsDouble;
+        if (now - lastEchoHitAt < 0.025) return;
+        lastEchoHitAt = now;
+        AudioClip clip = comboStep == 3 ? thirdHitClip : basicHitClip;
+        float volume = Mathf.Clamp01(comboStep == 3 ? thirdVolume : basicVolume) *
+            Mathf.Clamp01(echoVolumeMultiplier);
+        if (clip != null && volume > 0f)
+            echoSource.PlayOneShot(clip, volume);
     }
 
     private void OnHit(Vector2 point, Vector2 direction, int comboStep)

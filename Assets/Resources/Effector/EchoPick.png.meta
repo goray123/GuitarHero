@@ -1,0 +1,1417 @@
+fileFormatVersion: 2
+guid: d65322236fc0e7449921e3e3ba4dab96
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5528050379502840696
+    second: EchoPick_0
+  - first:
+      213: 1065187099571174957
+    second: EchoPick_1
+  - first:
+      213: 2266560119208297215
+    second: EchoPick_2
+  - first:
+      213: -2028976824137036682
+    second: EchoPick_3
+  - first:
+      213: 6216711976036487519
+    second: EchoPick_4
+  - first:
+      213: 5821986507001770181
+    second: EchoPick_5
+  - first:
+      213: -1852094069617730049
+    second: EchoPick_6
+  - first:
+      213: -3605679377443705031
+    second: EchoPick_7
+  - first:
+      213: 8485562765271723151
+    second: EchoPick_8
+  - first:
+      213: -57283945986041890
+    second: EchoPick_9
+  - first:
+      213: 8745818570467367531
+    second: EchoPick_10
+  - first:
+      213: -2994177741174152402
+    second: EchoPick_11
+  - first:
+      213: -6357288572479530098
+    second: EchoPick_12
+  - first:
+      213: 358611112868465620
+    second: EchoPick_13
+  - first:
+      213: -6866889821376043704
+    second: EchoPick_14
+  - first:
+      213: -1087183853587555148
+    second: EchoPick_15
+  - first:
+      213: -2424825429467135093
+    second: EchoPick_16
+  - first:
+      213: 7927759271311997079
+    second: EchoPick_17
+  - first:
+      213: 5435660226536276129
+    second: EchoPick_18
+  - first:
+      213: -4361642659483785912
+    second: EchoPick_19
+  - first:
+      213: -6137806114121602999
+    second: EchoPick_20
+  - first:
+      213: -2654820118036070321
+    second: EchoPick_21
+  - first:
+      213: -8378548067314504902
+    second: EchoPick_22
+  - first:
+      213: -7001836249022511079
+    second: EchoPick_23
+  - first:
+      213: 5590774900804625654
+    second: EchoPick_24
+  - first:
+      213: 5168348511175228583
+    second: EchoPick_25
+  - first:
+      213: 5358586713986111237
+    second: EchoPick_26
+  - first:
+      213: -8621503620700174156
+    second: EchoPick_27
+  - first:
+      213: -8590057667228599651
+    second: EchoPick_28
+  - first:
+      213: -7383777762415913135
+    second: EchoPick_29
+  - first:
+      213: -4398784272874759457
+    second: EchoPick_30
+  - first:
+      213: -5932792394302948870
+    second: EchoPick_31
+  - first:
+      213: -7050515960637907162
+    second: EchoPick_32
+  - first:
+      213: -8752341309826407356
+    second: EchoPick_33
+  - first:
+      213: 906550508696833766
+    second: EchoPick_34
+  - first:
+      213: -5434208686866058153
+    second: EchoPick_35
+  - first:
+      213: 2462465718901667564
+    second: EchoPick_36
+  - first:
+      213: 8339805321026747819
+    second: EchoPick_37
+  - first:
+      213: -4211151641416089679
+    second: EchoPick_38
+  - first:
+      213: 5311595452126142446
+    second: EchoPick_39
+  - first:
+      213: 4217086958898580994
+    second: EchoPick_40
+  - first:
+      213: -7821176636414099850
+    second: EchoPick_41
+  - first:
+      213: 4400248450822603268
+    second: EchoPick_42
+  - first:
+      213: 6347188260880691228
+    second: EchoPick_43
+  - first:
+      213: -2859551907157999580
+    second: EchoPick_44
+  - first:
+      213: 6996939224022912380
+    second: EchoPick_45
+  - first:
+      213: -4180728742495491416
+    second: EchoPick_46
+  - first:
+      213: 5074931435364674915
+    second: EchoPick_47
+  - first:
+      213: -3053606002528469542
+    second: EchoPick_48
+  - first:
+      213: 2719679598819059297
+    second: EchoPick_49
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 128
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: EchoPick_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1199
+        height: 1295
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 884154df77b6843b0800000000000000
+      internalID: -5528050379502840696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_1
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 1218
+        width: 89
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2eb441060e48ce00800000000000000
+      internalID: 1065187099571174957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_2
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 1287
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff24a7f6b60747f10800000000000000
+      internalID: 2266560119208297215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_3
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 1285
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67ccfc31450a7d3e0800000000000000
+      internalID: -2028976824137036682
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_4
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 1277
+        width: 28
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f51529aca92364650800000000000000
+      internalID: 6216711976036487519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_5
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 1261
+        width: 56
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c035f4c1e9dbc050800000000000000
+      internalID: 5821986507001770181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_6
+      rect:
+        serializedVersion: 2
+        x: 492
+        y: 1271
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffdd3d9a14a0c46e0800000000000000
+      internalID: -1852094069617730049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_7
+      rect:
+        serializedVersion: 2
+        x: 762
+        y: 1293
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93f248db5bd06fdc0800000000000000
+      internalID: -3605679377443705031
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_8
+      rect:
+        serializedVersion: 2
+        x: 784
+        y: 1275
+        width: 58
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8c6d476066c2c570800000000000000
+      internalID: 8485562765271723151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_9
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 1239
+        width: 237
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed75b2cfd8c743ff0800000000000000
+      internalID: -57283945986041890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_10
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 1257
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6ad8ba07a36f5970800000000000000
+      internalID: 8745818570467367531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_11
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 1248
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e23eeee453b8276d0800000000000000
+      internalID: -2994177741174152402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_12
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 1253
+        width: 25
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8b15b6c9bf56c7a0800000000000000
+      internalID: -6357288572479530098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_13
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 1263
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4db480b38ea0af400800000000000000
+      internalID: 358611112868465620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_14
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 1263
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 845a22df618e3b0a0800000000000000
+      internalID: -6866889821376043704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_15
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 1249
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bc9f599b0c89e0f0800000000000000
+      internalID: -1087183853587555148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_16
+      rect:
+        serializedVersion: 2
+        x: 753
+        y: 1266
+        width: 27
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8307428e1a495ed0800000000000000
+      internalID: -2424825429467135093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_17
+      rect:
+        serializedVersion: 2
+        x: 1069
+        y: 1199
+        width: 82
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7987c5fdd0f050e60800000000000000
+      internalID: 7927759271311997079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_18
+      rect:
+        serializedVersion: 2
+        x: 1148
+        y: 1242
+        width: 51
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a00a6a3d285f6b40800000000000000
+      internalID: 5435660226536276129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_19
+      rect:
+        serializedVersion: 2
+        x: 1148
+        y: 1153
+        width: 34
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84567443c155873c0800000000000000
+      internalID: -4361642659483785912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_20
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 1141
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 948af83dbd122daa0800000000000000
+      internalID: -6137806114121602999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_21
+      rect:
+        serializedVersion: 2
+        x: 1156
+        y: 1103
+        width: 28
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4046e12b2f282bd0800000000000000
+      internalID: -2654820118036070321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_22
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 1124
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3bee2a9cea69bb80800000000000000
+      internalID: -8378548067314504902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_23
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 1111
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9184f81670b74de90800000000000000
+      internalID: -7001836249022511079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_24
+      rect:
+        serializedVersion: 2
+        x: 1158
+        y: 1069
+        width: 34
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f421ada62c669d40800000000000000
+      internalID: 5590774900804625654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_25
+      rect:
+        serializedVersion: 2
+        x: 1191
+        y: 1079
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7acb40c7699a9b740800000000000000
+      internalID: 5168348511175228583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_26
+      rect:
+        serializedVersion: 2
+        x: 1156
+        y: 1039
+        width: 28
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5071541b9368d5a40800000000000000
+      internalID: 5358586713986111237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_27
+      rect:
+        serializedVersion: 2
+        x: 1158
+        y: 1063
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b80c6ab2244a5880800000000000000
+      internalID: -8621503620700174156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_28
+      rect:
+        serializedVersion: 2
+        x: 1191
+        y: 1047
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9af7b0501cf9c880800000000000000
+      internalID: -8590057667228599651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_29
+      rect:
+        serializedVersion: 2
+        x: 1158
+        y: 1001
+        width: 26
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15755cafe3d878990800000000000000
+      internalID: -7383777762415913135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_30
+      rect:
+        serializedVersion: 2
+        x: 1162
+        y: 828
+        width: 27
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fda99b3720164f2c0800000000000000
+      internalID: -4398784272874759457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_31
+      rect:
+        serializedVersion: 2
+        x: 1148
+        y: 764
+        width: 26
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af9fe6b20cc7aada0800000000000000
+      internalID: -5932792394302948870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_32
+      rect:
+        serializedVersion: 2
+        x: 1143
+        y: 711
+        width: 39
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62f94fac619872e90800000000000000
+      internalID: -7050515960637907162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_33
+      rect:
+        serializedVersion: 2
+        x: 26
+        y: 481
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 444e1da53ff698680800000000000000
+      internalID: -8752341309826407356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_34
+      rect:
+        serializedVersion: 2
+        x: 1158
+        y: 481
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ee03d172e6b49c00800000000000000
+      internalID: 906550508696833766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_35
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 452
+        width: 11
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 754b100bdffc594b0800000000000000
+      internalID: -5434208686866058153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_36
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 453
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce6f5be468f6c2220800000000000000
+      internalID: 2462465718901667564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_37
+      rect:
+        serializedVersion: 2
+        x: 286
+        y: 49
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bad36b7d0c0fcb370800000000000000
+      internalID: 8339805321026747819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_38
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 53
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bf371ec4ebfe85c0800000000000000
+      internalID: -4211151641416089679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_39
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 50
+        width: 21
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eef1f82fbe396b940800000000000000
+      internalID: 5311595452126142446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_40
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 49
+        width: 22
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20e051cfe3a168a30800000000000000
+      internalID: 4217086958898580994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_41
+      rect:
+        serializedVersion: 2
+        x: 622
+        y: 51
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67ef3fc9949957390800000000000000
+      internalID: -7821176636414099850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_42
+      rect:
+        serializedVersion: 2
+        x: 678
+        y: 32
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4028eba07a2d01d30800000000000000
+      internalID: 4400248450822603268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_43
+      rect:
+        serializedVersion: 2
+        x: 792
+        y: 31
+        width: 15
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c10b25c281eb51850800000000000000
+      internalID: 6347188260880691228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_44
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 39
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4208e05e0b4d058d0800000000000000
+      internalID: -2859551907157999580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_45
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 13
+        width: 40
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7d02e2272f1a1160800000000000000
+      internalID: 6996939224022912380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_46
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 11
+        width: 23
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8aa6a41fb511bf5c0800000000000000
+      internalID: -4180728742495491416
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_47
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 18
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36def589047cd6640800000000000000
+      internalID: 5074931435364674915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_48
+      rect:
+        serializedVersion: 2
+        x: 749
+        y: 0
+        width: 31
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: add3a47f4896f95d0800000000000000
+      internalID: -3053606002528469542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EchoPick_49
+      rect:
+        serializedVersion: 2
+        x: 784
+        y: 21
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 166ac768f2e3eb520800000000000000
+      internalID: 2719679598819059297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      EchoPick_0: -5528050379502840696
+      EchoPick_1: 1065187099571174957
+      EchoPick_10: 8745818570467367531
+      EchoPick_11: -2994177741174152402
+      EchoPick_12: -6357288572479530098
+      EchoPick_13: 358611112868465620
+      EchoPick_14: -6866889821376043704
+      EchoPick_15: -1087183853587555148
+      EchoPick_16: -2424825429467135093
+      EchoPick_17: 7927759271311997079
+      EchoPick_18: 5435660226536276129
+      EchoPick_19: -4361642659483785912
+      EchoPick_2: 2266560119208297215
+      EchoPick_20: -6137806114121602999
+      EchoPick_21: -2654820118036070321
+      EchoPick_22: -8378548067314504902
+      EchoPick_23: -7001836249022511079
+      EchoPick_24: 5590774900804625654
+      EchoPick_25: 5168348511175228583
+      EchoPick_26: 5358586713986111237
+      EchoPick_27: -8621503620700174156
+      EchoPick_28: -8590057667228599651
+      EchoPick_29: -7383777762415913135
+      EchoPick_3: -2028976824137036682
+      EchoPick_30: -4398784272874759457
+      EchoPick_31: -5932792394302948870
+      EchoPick_32: -7050515960637907162
+      EchoPick_33: -8752341309826407356
+      EchoPick_34: 906550508696833766
+      EchoPick_35: -5434208686866058153
+      EchoPick_36: 2462465718901667564
+      EchoPick_37: 8339805321026747819
+      EchoPick_38: -4211151641416089679
+      EchoPick_39: 5311595452126142446
+      EchoPick_4: 6216711976036487519
+      EchoPick_40: 4217086958898580994
+      EchoPick_41: -7821176636414099850
+      EchoPick_42: 4400248450822603268
+      EchoPick_43: 6347188260880691228
+      EchoPick_44: -2859551907157999580
+      EchoPick_45: 6996939224022912380
+      EchoPick_46: -4180728742495491416
+      EchoPick_47: 5074931435364674915
+      EchoPick_48: -3053606002528469542
+      EchoPick_49: 2719679598819059297
+      EchoPick_5: 5821986507001770181
+      EchoPick_6: -1852094069617730049
+      EchoPick_7: -3605679377443705031
+      EchoPick_8: 8485562765271723151
+      EchoPick_9: -57283945986041890
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

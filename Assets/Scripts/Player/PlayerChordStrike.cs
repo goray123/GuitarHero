@@ -11,10 +11,10 @@ public class PlayerChordStrike : MonoBehaviour
     [SerializeField] private ChordNoteProjectile notePrefab;
 
     [Header("Cooldown (Seconds)")]
-    [Tooltip("각 스킬 발동 순간부터 다시 사용할 수 있을 때까지의 시간. A와 S는 별도 계산")]
+    [Tooltip("각 스킬 발동 순간부터 다시 사용할 수 있을 때까지의 시간. 두 음표 스킬은 별도 계산")]
     [SerializeField, Min(0f)] private float cooldownTime = 5f;
 
-    [Header("A Skill: Recoil")]
+    [Header("Chord Strike: Recoil")]
     [Tooltip("바라보는 방향 반대로 이동할 거리. 벽에 막히면 줄어듦")]
     [SerializeField, Min(0f)] private float recoilDistance = 2f;
     [Tooltip("시작 위치 기준 포물선의 최대 높이")]
@@ -22,10 +22,10 @@ public class PlayerChordStrike : MonoBehaviour
     [Tooltip("반동 이동과 다른 행동 제한 시간")]
     [SerializeField, Min(0.02f)] private float recoilDuration = 0.4f;
 
-    [Header("S Skill: Downward Chord")]
-    [Tooltip("S스킬 시작 위치에서 제자리로 상승하는 높이. 보스1 부스터 돌진을 넘을 여유 포함")]
+    [Header("Air Shot: Downward Chord")]
+    [Tooltip("에어 샷 시작 위치에서 제자리로 상승하는 높이. 보스1 부스터 돌진을 넘을 여유 포함")]
     [SerializeField, Min(0f)] private float downwardJumpHeight = 1.6f;
-    [Tooltip("S스킬 최고점까지 걸리는 시간. 발사 직후 조작 가능")]
+    [Tooltip("에어 샷 최고점까지 걸리는 시간. 발사 직후 조작 가능")]
     [SerializeField, Min(0.02f)] private float downwardRiseTime = 0.26f;
     [Tooltip("바라보는 방향의 수평선에서 아래로 조준하는 각도")]
     [SerializeField, Range(0f, 90f)] private float downwardAimAngle = 60f;
@@ -71,6 +71,10 @@ public class PlayerChordStrike : MonoBehaviour
     private const float AimRecoveryTime = 0.1f;
 
     public bool BlocksActions => isActiveAndEnabled && (requested || active);
+    public float GetCooldownRemaining(bool useDownward) =>
+        Mathf.Max(0f, (useDownward ? nextDownwardUseTime : nextUseTime) - Time.time);
+    public float GetCooldownFraction(bool useDownward) =>
+        cooldownTime > 0f ? Mathf.Clamp01(GetCooldownRemaining(useDownward) / cooldownTime) : 0f;
 
     private void Awake()
     {
@@ -117,12 +121,20 @@ public class PlayerChordStrike : MonoBehaviour
 
     private void OnDestroy() => actions?.Dispose();
 
-    private void OnSkill(InputAction.CallbackContext context) => RequestSkill(false);
+    private void OnSkill(InputAction.CallbackContext context) => RequestSlot(0);
 
-    private void OnDownwardSkill(InputAction.CallbackContext context) => RequestSkill(true);
+    private void OnDownwardSkill(InputAction.CallbackContext context) => RequestSlot(1);
+
+    private void RequestSlot(int slot)
+    {
+        int skill = SkillEquipment.AtSlot(slot);
+        if (skill == SkillEquipment.ChordStrike) RequestSkill(false);
+        else if (skill == SkillEquipment.AirShot) RequestSkill(true);
+    }
 
     private void RequestSkill(bool useDownward)
     {
+        if (!SkillEquipment.IsEquipped(useDownward ? SkillEquipment.AirShot : SkillEquipment.ChordStrike)) return;
         // 시전 중 누른 키는 저장하지 않음
         if (BlocksActions || (guitarSpin != null && guitarSpin.BlocksActions) ||
             Time.time < (useDownward ? nextDownwardUseTime : nextUseTime) ||
@@ -140,7 +152,8 @@ public class PlayerChordStrike : MonoBehaviour
         if (requested)
         {
             requested = false;
-            if (currentTime < (downward ? nextDownwardUseTime : nextUseTime) ||
+            if (!SkillEquipment.IsEquipped(downward ? SkillEquipment.AirShot : SkillEquipment.ChordStrike) ||
+                currentTime < (downward ? nextDownwardUseTime : nextUseTime) ||
                 movement.IsSliding || (guitarSpin != null && guitarSpin.BlocksActions) ||
                 (attack != null && attack.IsAttacking)) return;
             active = true;

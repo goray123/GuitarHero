@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// A·S와 평타보다 먼저 키다운의 시작·종료를 결정한다.
+// 다른 스킬과 평타보다 먼저 키다운의 시작·종료를 결정한다.
 [DefaultExecutionOrder(-25), DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerMovement), typeof(SpriteRenderer))]
 public class PlayerGuitarSpin : MonoBehaviour
@@ -26,7 +26,6 @@ public class PlayerGuitarSpin : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float damageReduction = 0.3f;
     [Tooltip("회전 중 좌우 이동 속도 배율")]
     [SerializeField, Range(0f, 1f)] private float moveSpeedMultiplier = 0.4f;
-    [SerializeField] private bool showCooldown = true;
 
     private PlayerMovement movement;
     private PlayerAttack attack;
@@ -36,15 +35,17 @@ public class PlayerGuitarSpin : MonoBehaviour
     private Collider2D bodyCollider;
     private InputActionMap actions;
     private InputAction spinAction;
+    private InputAction firstSlotAction, secondSlotAction;
     private bool requested, active;
     private float endTime, nextHitTime, nextUseTime;
-    private GUIStyle statusStyle;
     private readonly List<Collider2D> overlaps = new List<Collider2D>(32);
     private readonly HashSet<Damageable> hitTargets = new HashSet<Damageable>();
 
     public event System.Action<Vector2, Vector2> HitConfirmed;
     public bool IsSpinning => isActiveAndEnabled && active;
     public bool BlocksActions => isActiveAndEnabled && (requested || active);
+    public float CooldownRemaining => Mathf.Max(0f, nextUseTime - Time.time);
+    public float CooldownFraction => cooldownTime > 0f ? Mathf.Clamp01(CooldownRemaining / cooldownTime) : 0f;
     public float MoveSpeedMultiplier => Mathf.Clamp01(moveSpeedMultiplier);
     public float DamageTakenMultiplier => IsSpinning ? 1f - Mathf.Clamp01(damageReduction) : 1f;
     public float AttackRadius => Mathf.Max(0.1f, attackRadius);
@@ -65,37 +66,52 @@ public class PlayerGuitarSpin : MonoBehaviour
             return;
         }
         actions = inputActions.FindActionMap("Player", true).Clone();
-        spinAction = actions.FindAction("GuitarSpin", true);
+        firstSlotAction = actions.FindAction("ChordStrike", true);
+        secondSlotAction = actions.FindAction("DownwardChord", true);
     }
 
     private void OnEnable()
     {
-        if (spinAction == null) return;
-        spinAction.performed += OnPressed;
-        spinAction.canceled += OnReleased;
-        spinAction.Enable();
+        if (firstSlotAction == null) return;
+        firstSlotAction.performed += OnPressed;
+        firstSlotAction.canceled += OnReleased;
+        secondSlotAction.performed += OnPressed;
+        secondSlotAction.canceled += OnReleased;
+        firstSlotAction.Enable();
+        secondSlotAction.Enable();
         if (health != null) health.Damaged += OnDamaged;
     }
 
     private void OnDisable()
     {
         if (health != null) health.Damaged -= OnDamaged;
-        if (spinAction != null)
+        if (firstSlotAction != null)
         {
-            spinAction.performed -= OnPressed;
-            spinAction.canceled -= OnReleased;
-            spinAction.Disable();
+            firstSlotAction.performed -= OnPressed;
+            firstSlotAction.canceled -= OnReleased;
+            secondSlotAction.performed -= OnPressed;
+            secondSlotAction.canceled -= OnReleased;
+            firstSlotAction.Disable();
+            secondSlotAction.Disable();
         }
         StopSpin(Time.time);
     }
 
     private void OnDestroy() => actions?.Dispose();
-    private void OnPressed(InputAction.CallbackContext context) => RequestSpin();
-    private void OnReleased(InputAction.CallbackContext context) => StopSpin(Time.time);
+    private void OnPressed(InputAction.CallbackContext context)
+    {
+        int slot = context.action == firstSlotAction ? 0 : 1;
+        if (SkillEquipment.AtSlot(slot) == SkillEquipment.GuitarSpin) RequestSpin();
+    }
+    private void OnReleased(InputAction.CallbackContext context)
+    {
+        if (context.action == spinAction) StopSpin(Time.time);
+    }
     private void OnApplicationFocus(bool focused) { if (!focused) StopSpin(Time.time); }
     private void OnDamaged(AttackHit hit) { if (health.IsDead) StopSpin(Time.time); }
 
-    private bool CanBegin(float currentTime) => !BlocksActions && currentTime >= nextUseTime &&
+    private bool CanBegin(float currentTime) => SkillEquipment.IsEquipped(SkillEquipment.GuitarSpin) &&
+        !BlocksActions && currentTime >= nextUseTime &&
         Time.timeScale > 0f && movement.isActiveAndEnabled && movement.IsOnGround &&
         !movement.IsSliding && !movement.IsCrouching &&
         (health == null || !health.IsDead) && (attack == null || !attack.IsAttacking) &&
@@ -103,7 +119,9 @@ public class PlayerGuitarSpin : MonoBehaviour
 
     private void RequestSpin()
     {
-        if (CanBegin(Time.time)) requested = true;
+        if (!CanBegin(Time.time)) return;
+        spinAction = SkillEquipment.AtSlot(0) == SkillEquipment.GuitarSpin ? firstSlotAction : secondSlotAction;
+        requested = true;
     }
 
     private void FixedUpdate() => UpdateSpin(Time.time);
@@ -159,15 +177,5 @@ public class PlayerGuitarSpin : MonoBehaviour
             rhythm?.RecordConfirmedDamage(RhythmHitKind.Skill, damage);
             HitConfirmed?.Invoke(point, direction);
         }
-    }
-
-    private void OnGUI()
-    {
-        if (!showCooldown) return;
-        if (statusStyle == null)
-            statusStyle = new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-        string status = IsSpinning ? $"{Mathf.Max(0f, endTime - Time.time):F1}s  /  DR {damageReduction:P0}" :
-            Time.time < nextUseTime ? $"Cooldown {nextUseTime - Time.time:F1}s" : "Hold to spin";
-        GUI.Box(new Rect(Screen.width - 276f, 68f, 260f, 44f), $"[D] Guitar Spin: {status}", statusStyle);
     }
 }

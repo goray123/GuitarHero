@@ -1,0 +1,24 @@
+{
+  "assets": [
+    {
+      "id": "delay-pedal",
+      "path": "Assets/Resources/Effector/DelayPedal.png",
+      "role": "이펙터 목록, 장착 슬롯, 전투 HUD의 딜레이 페달",
+      "dimensions": [1254, 1254],
+      "alpha": true,
+      "palette": { "requested_primary": "#3498DB" },
+      "style": "픽셀풍 금속 페달, 정면에 가까운 시점, 상표와 글자 없음",
+      "source": {
+        "kind": "ai-generated",
+        "tool": "Built-in image_gen",
+        "date": "2026-12-01",
+        "prompt_record": "Docs/위키/이펙터 교체 UI.md"
+      },
+      "license": "프로젝트용으로 새로 생성. 생성 도구의 이용약관 적용.",
+      "edits": "원본 PNG를 그대로 복사하고 Unity Sprite 가져오기 설정만 적용",
+      "unity": { "sprite_mode": "Single", "filter": "Point", "mipmaps": false, "max_texture_size": 1024 },
+      "technical_checks_passed": true,
+      "visual_review": "실제 1920x1080 로비 메뉴에서 아이콘과 투명 배경 확인"
+    }
+  ]
+}

@@ -3,11 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 [InitializeOnLoad]
@@ -64,14 +67,34 @@ public static class GuitarSpinValidation
         return target;
     }
 
-    private static void RunChecks()
+    private static Task NextFrame()
+    {
+        var completion = new TaskCompletionSource<bool>();
+        int frame = Time.frameCount;
+        void Tick()
+        {
+            EditorApplication.QueuePlayerLoopUpdate();
+            if (Time.frameCount == frame) return;
+            EditorApplication.update -= Tick;
+            completion.SetResult(true);
+        }
+        EditorApplication.update += Tick;
+        EditorApplication.QueuePlayerLoopUpdate();
+        return completion.Task;
+    }
+
+    private static async void RunChecks()
     {
         int exitCode = 0;
+        bool hadSkills = PlayerPrefs.HasKey(SkillEquipment.SaveKey);
+        int savedSkills = PlayerPrefs.GetInt(SkillEquipment.SaveKey);
         Keyboard keyboard = null;
         var previousBackground = InputSystem.settings.backgroundBehavior;
         var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
         try
         {
+            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 5);
+            await NextFrame();
             Physics2D.simulationMode = SimulationMode2D.Script;
             // 헤드리스 에디터에는 포커스를 줄 Game View가 없다.
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -90,9 +113,12 @@ public static class GuitarSpinValidation
             var chord = player.GetComponent<PlayerChordStrike>();
             var rhythm = player.GetComponent<PlayerRhythmGauge>();
             player.GetComponent<PlayerHitStop>().enabled = false;
+            player.GetComponent<PlayerRhythmGaugeUI>().enabled = false;
             Check(spin != null && visual != null, "Player prefab includes the skill and visual");
-            Check(Get<Sprite>(visual, "guitarSprite") != null && Get<Sprite[]>(visual, "spinFrames").Length == 4,
-                "Guitar art and looping swing frames are wired");
+            var frames = Get<Sprite[]>(visual, "spinFrames");
+            Check(frames.Length == 4 && Array.TrueForAll(frames, frame => frame != null &&
+                AssetDatabase.GetAssetPath(frame) == "Assets/Characters/Player/PC_MainSheet.png"),
+                "Every spin pose uses the current guitarist, with no legacy ninja sprites");
             Near(Get<float>(spin, "maximumDuration"), 4f, "Maximum duration is 4 seconds");
             Near(Get<float>(spin, "cooldownTime"), 6f, "Cooldown is 6 seconds after ending");
             Near(Get<float>(spin, "hitInterval"), 0.15f, "Tick interval is 0.15 seconds");
@@ -108,11 +134,11 @@ public static class GuitarSpinValidation
             var right = Target("Right", origin + Vector2.right);
             var outside = Target("Outside", origin + Vector2.right * 3f);
             Physics2D.SyncTransforms();
-            Keys(keyboard, Key.D);
-            Check(spin.BlocksActions && !spin.IsSpinning, "Real D press reserves skill before the physics step");
+            Keys(keyboard, Key.S);
+            Check(spin.BlocksActions && !spin.IsSpinning, "Real S press reserves skill before the physics step");
             float start = Time.time;
             Call(spin, "UpdateSpin", start);
-            Check(spin.IsSpinning, "Holding D starts channel on ground");
+            Check(spin.IsSpinning, "Holding S starts channel on ground");
             Near(left.TotalDamage, 3f, "Left target takes one tick despite two colliders");
             Near(right.TotalDamage, 3f, "Right target takes the same tick");
             Near(outside.TotalDamage, 0f, "Outside target takes no damage");
@@ -126,7 +152,7 @@ public static class GuitarSpinValidation
             Call(spin, "UpdateSpin", start + 0.30f);
             Near(left.TotalDamage, 10.5f, "Fever multiplies skill damage by 1.5");
 
-            Keys(keyboard, Key.D, Key.RightArrow, Key.Z, Key.C, Key.X, Key.A, Key.S, Key.DownArrow);
+            Keys(keyboard, Key.S, Key.RightArrow, Key.Z, Key.C, Key.X, Key.A, Key.D, Key.DownArrow);
             Call(movement, "Update");
             Call(movement, "UpdateMovement", Time.time);
             Call(attack, "UpdateAttack", Time.time);
@@ -140,6 +166,7 @@ public static class GuitarSpinValidation
             Call(visual, "LateUpdate");
             Check(Get<GameObject>(visual, "visualRoot").activeSelf, "Spin effects appear");
             Near(player.transform.rotation.eulerAngles.z, 0f, "Physics body remains upright");
+            await CheckVisuals(player, spin, visual);
 
             float eventDamage = 0f;
             health.Damaged += hit => eventDamage = hit.Damage;
@@ -149,13 +176,28 @@ public static class GuitarSpinValidation
             Near(eventDamage, 14f, "Damage event reports the reduced amount");
             Check(!health.TryTakeDamage(20f), "Existing post-hit invulnerability still prevents duplicate damage");
             Check(spin.IsSpinning, "Nonlethal damage does not cancel channel");
+            Call(visual, "LateUpdate");
+            var feedback = player.GetComponent<PlayerDamageEffects>();
+            Call(feedback, "LateUpdate");
+            var flash = Get<SpriteRenderer>(feedback, "flashSprite");
+            Check(flash.enabled && flash.sprite == visual.BodyRenderer.sprite &&
+                Quaternion.Angle(flash.transform.rotation, visual.BodyRenderer.transform.rotation) < 0.001f,
+                "Incoming damage flashes the current spinning pose and rotation");
+            Call(feedback, "StopFlash");
+            Call(feedback, "UpdateBlink", 0.15f);
+            Call(visual, "LateUpdate");
+            Check(player.GetComponent<SpriteRenderer>().forceRenderingOff && !visual.BodyRenderer.enabled,
+                "Invulnerability blinking also hides the spinning body");
 
             Keys(keyboard);
-            Check(!spin.IsSpinning && !spin.BlocksActions, "Releasing D stops immediately without another physics step");
+            Check(!spin.IsSpinning && !spin.BlocksActions, "Releasing S stops immediately without another physics step");
             Near(Get<float>(spin, "nextUseTime"), Time.time + 6f, "Release starts the 6 second cooldown");
             Near(spin.DamageTakenMultiplier, 1f, "Release immediately removes damage reduction");
             Call(visual, "LateUpdate");
             Check(!Get<GameObject>(visual, "visualRoot").activeSelf, "Release hides spin effects");
+            Check(player.GetComponent<SpriteRenderer>().enabled, "Release restores normal character rendering");
+            Check(player.GetComponent<SpriteRenderer>().forceRenderingOff,
+                "Ending spin preserves active invulnerability blinking instead of overriding it");
             Call(movement, "UpdateMovement", Time.time);
             Call(attack, "UpdateAttack", Time.time);
             Check(!movement.IsSliding && !attack.IsAttacking && !chord.BlocksActions,
@@ -163,15 +205,15 @@ public static class GuitarSpinValidation
             health.ResetHealth();
             health.TryTakeDamage(20f);
             Near(health.CurrentHealth, 80f, "Damage outside spin remains unmodified");
-            Keys(keyboard, Key.D);
-            Check(!spin.BlocksActions, "D cannot restart during cooldown");
+            Keys(keyboard, Key.S);
+            Check(!spin.BlocksActions, "S cannot restart during cooldown");
             Keys(keyboard);
             Set(spin, "nextUseTime", 0f);
-            Keys(keyboard, Key.D);
+            Keys(keyboard, Key.S);
             Call(spin, "UpdateSpin", start);
             Check(spin.IsSpinning, "Fresh press starts again after cooldown");
             Call(spin, "UpdateSpin", start + 4f);
-            Check(!spin.IsSpinning, "Holding D ends at maximum duration");
+            Check(!spin.IsSpinning, "Holding S ends at maximum duration");
             Near(Get<float>(spin, "nextUseTime"), start + 10f, "Maximum duration starts cooldown at its end");
             Set(spin, "nextUseTime", 0f);
             Call(spin, "UpdateSpin", start + 20f);
@@ -181,28 +223,28 @@ public static class GuitarSpinValidation
             body.position = new Vector2(0f, 8f);
             Physics2D.SyncTransforms();
             Physics2D.Simulate(Time.fixedDeltaTime);
-            Keys(keyboard, Key.D);
+            Keys(keyboard, Key.S);
             Call(spin, "UpdateSpin", Time.time);
-            Check(!spin.BlocksActions, "Airborne D press cannot start or reserve the skill");
+            Check(!spin.BlocksActions, "Airborne S press cannot start or reserve the skill");
             body.position = new Vector2(0f, 0.9f);
             body.linearVelocity = Vector2.zero;
             Keys(keyboard);
             for (int i = 0; i < 60; i++) Physics2D.Simulate(Time.fixedDeltaTime);
             Check(movement.IsOnGround, "Player lands for cancellation checks");
             Keys(keyboard, Key.A);
-            Keys(keyboard, Key.A, Key.D);
-            Check(chord.BlocksActions && !spin.BlocksActions, "D cannot interrupt an A skill request");
+            Keys(keyboard, Key.A, Key.S);
+            Check(chord.BlocksActions && !spin.BlocksActions, "S cannot interrupt an A skill request");
             chord.enabled = false;
             chord.enabled = true;
             Keys(keyboard);
-            Keys(keyboard, Key.D);
+            Keys(keyboard, Key.S);
             Call(spin, "UpdateSpin", Time.time);
             Check(spin.IsSpinning, "Channel starts before focus-loss check");
             Call(spin, "OnApplicationFocus", false);
             Check(!spin.BlocksActions && spin.DamageTakenMultiplier == 1f, "Focus loss removes channel and protection");
             Keys(keyboard);
             Set(spin, "nextUseTime", 0f);
-            Keys(keyboard, Key.D);
+            Keys(keyboard, Key.S);
             Call(spin, "UpdateSpin", Time.time);
             health.ResetHealth();
             health.TryTakeDamage(1000f);
@@ -210,9 +252,21 @@ public static class GuitarSpinValidation
             Keys(keyboard);
             health.ResetHealth();
             Set(spin, "nextUseTime", 0f);
-            Keys(keyboard, Key.D);
+            Keys(keyboard, Key.S);
             Call(spin, "UpdateSpin", Time.time);
+            Call(visual, "LateUpdate");
+            visual.enabled = false;
+            Check(player.GetComponent<SpriteRenderer>().enabled && !Get<GameObject>(visual, "visualRoot").activeSelf,
+                "Disabling the visual restores the animated character and hides all effects");
+            player.GetComponent<SpriteRenderer>().enabled = false;
+            visual.enabled = true;
+            Call(visual, "LateUpdate");
+            visual.enabled = false;
+            Check(!player.GetComponent<SpriteRenderer>().enabled, "Cleanup preserves a character that was already hidden");
+            player.GetComponent<SpriteRenderer>().enabled = true;
+            visual.enabled = true;
             spin.enabled = false;
+            Call(visual, "LateUpdate");
             Check(!spin.BlocksActions && spin.DamageTakenMultiplier == 1f, "Disabling skill clears all action locks and protection");
             Keys(keyboard);
             spin.enabled = true;
@@ -221,6 +275,9 @@ public static class GuitarSpinValidation
         catch (Exception exception) { Results.Add("FAIL: " + exception); exitCode = 1; }
         finally
         {
+            if (hadSkills) PlayerPrefs.SetInt(SkillEquipment.SaveKey, savedSkills);
+            else PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
+            PlayerPrefs.Save();
             if (keyboard != null) InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = previousBackground;
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
@@ -232,6 +289,107 @@ public static class GuitarSpinValidation
             Debug.Log(report);
             EditorApplication.Exit(exitCode);
         }
+    }
+
+    private static async Task CheckVisuals(GameObject player, PlayerGuitarSpin spin, PlayerGuitarSpinVisual visual)
+    {
+        var source = player.GetComponent<SpriteRenderer>();
+        var body = Get<SpriteRenderer>(visual, "body");
+        Sprite animatedSprite = source.sprite;
+        bool facing = source.flipX;
+        Vector3 playerScale = player.transform.localScale;
+        Check(!source.enabled && !source.forceRenderingOff && body.enabled, "A separate spinning body leaves the Animator and damage blink state intact");
+        Check(player.transform.Find("Guitar Spin Storm/Spinning Guitar") == null,
+            "The weapon stays in the character's hands instead of orbiting as a detached prop");
+        Camera camera = null;
+        if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+        {
+            foreach (var burst in Object.FindObjectsByType<BluntHitBurst>(FindObjectsSortMode.None))
+                burst.gameObject.SetActive(false);
+            camera = new GameObject("Spin Preview", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 1.85f;
+            camera.transform.position = (Vector3)spin.Center + Vector3.back * 10f;
+            camera.backgroundColor = new Color(0.045f, 0.055f, 0.085f);
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            var light = new GameObject("Spin Preview Light").AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Global;
+            await NextFrame();
+            animatedSprite = source.sprite;
+        }
+        float turns = Get<float>(visual, "turnsPerSecond");
+        float fullWidth = 0f;
+        bool firstFlip = false;
+        for (int phase = 0; phase < 8; phase++)
+        {
+            Set(visual, "elapsed", (1f + phase / 8f) / turns - Time.deltaTime);
+            Call(visual, "LateUpdate");
+            if (phase == 0) { fullWidth = body.transform.lossyScale.x; firstFlip = body.flipX; }
+            if (phase == 2) Check(body.transform.lossyScale.x < fullWidth * 0.6f, "Quarter turn foreshortens the body and held guitar");
+            if (phase == 4) Check(body.flipX != firstFlip, "Half turn reverses the character's facing");
+            if (camera != null) Capture(camera, "spin-phase-" + phase);
+        }
+        Check(source.sprite == animatedSprite && source.flipX == facing && player.transform.localScale == playerScale,
+            "Rotation never replaces the Animator sprite, facing or physics transform");
+        var front = Get<Mesh>(visual, "frontMesh");
+        var back = Get<Mesh>(visual, "backMesh");
+        Check(front.triangles.Length > 0 && back.triangles.Length > 0, "Storm ribbons wrap both in front of and behind the character");
+        float widest = 0f;
+        bool finite = true;
+        foreach (Vector3 point in front.vertices)
+        {
+            widest = Mathf.Max(widest, Mathf.Abs(point.x));
+            finite &= !float.IsNaN(point.x) && !float.IsNaN(point.y) && !float.IsInfinity(point.x) && !float.IsInfinity(point.y);
+        }
+        Check(finite && widest <= spin.AttackRadius + 0.08f && widest > spin.AttackRadius * 0.9f,
+            "Finite storm geometry reaches the actual attack radius without an oversized halo");
+        var notes = Get<SpriteRenderer[]>(visual, "notes");
+        Check(Array.Exists(notes, note => note.sortingOrder < source.sortingOrder) &&
+            Array.Exists(notes, note => note.sortingOrder > source.sortingOrder), "Orbiting notes use depth around the waist");
+        Vector3 before = player.transform.position;
+        player.transform.position += Vector3.right * 2f;
+        Physics2D.SyncTransforms();
+        Call(visual, "LateUpdate");
+        Check(Vector2.Distance(Get<GameObject>(visual, "visualRoot").transform.position, spin.Center) < 0.001f &&
+            Vector3.Distance(body.transform.position, player.transform.position) < 0.001f, "Moving the player carries the body and storm together");
+        player.transform.position = before;
+        Physics2D.SyncTransforms();
+        source.sprite = Get<Sprite[]>(visual, "spinFrames")[0];
+        visual.enabled = false;
+        Check(source.sprite == Get<Sprite[]>(visual, "spinFrames")[0], "Cleanup preserves the latest Animator sprite instead of restoring a stale frame");
+        source.sprite = animatedSprite;
+        source.flipX = true;
+        player.transform.localScale = new Vector3(1.4f, 0.8f, 1f);
+        visual.enabled = true;
+        Call(visual, "LateUpdate");
+        Set(visual, "elapsed", 0.5f / turns - Time.deltaTime);
+        Call(visual, "LateUpdate");
+        Check(!body.flipX && source.flipX && body.sprite != null, "Left-facing spin reverses correctly without altering the source facing");
+        Near(Get<GameObject>(visual, "visualRoot").transform.lossyScale.x, 1f, "Storm radius remains in world units under a scaled player");
+        Near(body.transform.lossyScale.y, 0.8f, "Spinning body preserves the character's original height scale");
+        visual.enabled = false;
+        player.transform.localScale = playerScale;
+        source.flipX = facing;
+        Physics2D.SyncTransforms();
+        visual.enabled = true;
+        Call(visual, "LateUpdate");
+    }
+
+    private static void Capture(Camera camera, string name)
+    {
+        var texture = new RenderTexture(960, 600, 24);
+        texture.Create();
+        RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = texture });
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = texture;
+        var image = new Texture2D(texture.width, texture.height, TextureFormat.RGB24, false);
+        image.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
+        image.Apply();
+        File.WriteAllBytes(Path.Combine(Application.dataPath, "../" + name + ".png"), image.EncodeToPNG());
+        RenderTexture.active = previous;
+        Object.Destroy(image);
+        texture.Release();
+        Object.Destroy(texture);
     }
 }
 

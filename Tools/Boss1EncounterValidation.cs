@@ -57,6 +57,9 @@ public static class Boss1EncounterValidation
         inputSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         inputSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard = InputSystem.AddDevice<Keyboard>();
+        string clearKey = BossProgress.SaveKey("Boss01_Arena");
+        bool hadClear = PlayerPrefs.HasKey(clearKey);
+        int savedClear = PlayerPrefs.GetInt(clearKey);
         try
         {
             await Hold(keyboard, 0.1f, Key.UpArrow);
@@ -67,10 +70,16 @@ public static class Boss1EncounterValidation
             body.linearVelocity = Vector2.zero;
             await NextFrame();
             await NextFrame();
-            await Hold(keyboard, 0.1f, Key.UpArrow);
+            var board = Object.FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.None)
+                .First(x => new SerializedObject(x).FindProperty("opensBossMenu").boolValue);
+            board.Interact();
+            await NextFrame();
+            Check(EffectorMenu.IsOpen && SceneManager.GetActiveScene().name == "Lobby", "Board opens boss selection before arena entry");
+            await Hold(keyboard, 0.1f, Key.Enter);
+            await Hold(keyboard, 0.1f, Key.Enter);
             await Until(() => SceneManager.GetActiveScene().name == "Boss01_Arena");
             await NextFrame();
-            Check(true, "Up Arrow at board loads Boss01_Arena");
+            Check(true, "Confirming challenge loads Boss01_Arena");
 
             var encounter = Object.FindFirstObjectByType<Boss1Encounter>();
             var boss = Object.FindFirstObjectByType<Boss1Health>(FindObjectsInactive.Include);
@@ -299,6 +308,8 @@ public static class Boss1EncounterValidation
         }
         finally
         {
+            if (hadClear) PlayerPrefs.SetInt(clearKey, savedClear); else PlayerPrefs.DeleteKey(clearKey);
+            PlayerPrefs.Save();
             InputSystem.RemoveDevice(keyboard);
             inputSettings.editorInputBehaviorInPlayMode = editorInput;
             inputSettings.backgroundBehavior = backgroundInput;

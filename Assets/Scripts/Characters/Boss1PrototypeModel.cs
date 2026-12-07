@@ -238,7 +238,7 @@ public class Boss1PrototypeModel : MonoBehaviour
         bool exploding = aimedMissile != null && aimedMissile.CurrentPhase == Boss1AimedMissile.Phase.Exploding;
         aimedLine.gameObject.SetActive(aiming);
         aimedCrossX.gameObject.SetActive(aiming); aimedCrossY.gameObject.SetActive(aiming);
-        aimedMuzzle.gameObject.SetActive(aiming);
+        aimedMuzzle.gameObject.SetActive(false);
         if (missileArt == null) missileArt = GetComponent<Boss1MissileArt>();
         aimedRocket.gameObject.SetActive(flying && !(missileArt != null && missileArt.HasMissileArt));
         aimedBlast.gameObject.SetActive(exploding && !(missileArt != null && missileArt.HasExplosionArt));
@@ -277,7 +277,7 @@ public class Boss1PrototypeModel : MonoBehaviour
     private void UpdateRearMissiles(float h)
     {
         bool active = rearMissiles != null && rearMissiles.HasLiveMissiles;
-        rearLauncher.gameObject.SetActive(active);
+        rearLauncher.gameObject.SetActive(false);
         Set(rearLauncher, new Vector2(-0.7f * h, 2.7f * h), new Vector2(0.55f, 0.9f) * h);
         rearLauncher.localRotation = Quaternion.Euler(0, 0, 35f);
         for (int i = 0; i < 2; i++)

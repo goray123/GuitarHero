@@ -28,6 +28,10 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     private bool reverse;
     private bool playing;
 
+    // 잔상은 완성된 휘두르기 모양을 시간차로 복사.
+    public Mesh TrailMesh => mesh;
+    public MeshRenderer TrailRenderer => trailRenderer;
+
     private void Awake()
     {
         attack = GetComponent<PlayerAttack>();
