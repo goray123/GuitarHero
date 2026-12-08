@@ -18,7 +18,9 @@ public static class BuildSkillMenu
     {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play mode first.");
         Directory.CreateDirectory("Assets/Resources/Skills");
-        var icons = new[] { MakeIcon(0, "ChordStrike"), MakeIcon(1, "AirShot"), MakeIcon(2, "GuitarSpin") };
+        var icons = new[] { SkillEquipment.Icon(SkillEquipment.ChordStrike), SkillEquipment.Icon(SkillEquipment.AirShot),
+            SkillEquipment.Icon(SkillEquipment.GuitarSpin),
+            SkillEquipment.Icon(SkillEquipment.RockAndRoll) ?? MakeIcon(SkillEquipment.RockAndRoll, "RockAndRoll") };
         var preview = EditorSceneManager.NewPreviewScene();
         try
         {
@@ -82,7 +84,8 @@ public static class BuildSkillMenu
                 outline.Add(u * u * u * points[c] + 3 * u * u * t * handles[c * 2] +
                     3 * u * t * t * handles[c * 2 + 1] + t * t * t * points[c + 1]);
             }
-        var colors = new[] { new Color32(234, 167, 54, 255), new Color32(65, 192, 214, 255), new Color32(181, 117, 232, 255) };
+        var colors = new[] { new Color32(234, 167, 54, 255), new Color32(65, 192, 214, 255),
+            new Color32(181, 117, 232, 255), new Color32(225, 95, 103, 255) };
         var pixels = new Color32[size * size];
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
@@ -120,7 +123,7 @@ public static class BuildSkillMenu
                 Line(texture, x - 7, 50, x + 2, 55, 2, ink);
             }
         }
-        else
+        else if (skill == SkillEquipment.GuitarSpin)
         {
             for (int angle = 25; angle < 315; angle += 3)
             {
@@ -132,6 +135,19 @@ public static class BuildSkillMenu
             Disc(texture, 55, 65, 10, ink); Disc(texture, 65, 73, 7, ink);
             Line(texture, 59, 69, 78, 90, 3, ink); Line(texture, 76, 88, 81, 94, 4, ink);
             Line(texture, 51, 61, 62, 72, 1, colors[skill]);
+        }
+        else
+        {
+            // 기타와 크게 퍼지는 타격선을 픽 안에 배치합니다.
+            Disc(texture, 53, 57, 12, ink);
+            Disc(texture, 61, 65, 8, ink);
+            Line(texture, 58, 62, 80, 86, 4, ink);
+            Line(texture, 79, 84, 87, 92, 4, ink);
+            Line(texture, 49, 53, 59, 63, 2, colors[skill]);
+            Line(texture, 33, 64, 42, 87, 2, ink);
+            Line(texture, 42, 87, 59, 99, 2, ink);
+            Line(texture, 68, 48, 90, 56, 2, ink);
+            Line(texture, 78, 65, 98, 78, 2, ink);
         }
         texture.Apply();
         string path = "Assets/Resources/Skills/" + name + ".png";

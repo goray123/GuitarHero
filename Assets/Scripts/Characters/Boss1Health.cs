@@ -22,6 +22,7 @@ public class Boss1Health : Damageable
     [SerializeField] private Color damageTrailColor = new Color32(255, 226, 165, 255);
 
     public float CurrentHealth { get; private set; }
+    public override float RemainingHealth => CurrentHealth;
     public float MaxHealth => Mathf.Max(1f, maxHealth);
     public string DisplayName => bossName;
     public Font NameFont => nameFont != null ? nameFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

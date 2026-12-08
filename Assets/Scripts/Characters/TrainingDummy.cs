@@ -48,6 +48,7 @@ public class TrainingDummy : Damageable
     private Vector2 reactionDirection;
 
     public float CurrentHealth { get; private set; }
+    public override float RemainingHealth => CurrentHealth;
     public float MaxHealth => Mathf.Max(1f, maxHealth);
     public bool IsDead { get; private set; }
     public bool IsPlayingHit => playingHit;

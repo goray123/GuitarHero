@@ -23,6 +23,10 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float slideCooldown = 2f;
     [SerializeField] private float slideColliderHeight = 0.6f;
     [SerializeField] private bool showSlideCooldown = true;
+    [Header("Overdrive Slide")]
+    [Tooltip("강화 슬라이드의 직선 이동 시간(초). 기존 이동 거리를 유지")]
+    [SerializeField, Min(0.02f)] private float enhancedSlideDuration = 0.12f;
+    [SerializeField, Min(0.01f)] private float slideAfterimageDuration = 0.2f;
 
     [Tooltip("앉았을 때 몸체 콜라이더 높이")]
     [SerializeField, Min(0.01f)] private float crouchColliderHeight = 0.8f;
@@ -42,16 +46,31 @@ public class PlayerMovement : MonoBehaviour
     private PlayerAttack attack;
     private PlayerChordStrike chordStrike;
     private PlayerGuitarSpin guitarSpin;
+    private PlayerRockAndRoll rockAndRoll;
+    private PlayerEffector effector;
+    private PlayerHealth health;
+    private PlayerRhythmGauge rhythm;
+    private bool enhancedSlide;
+    private Vector2 enhancedSlideDirection;
+    private float enhancedSlideDamage;
+    private readonly HashSet<Damageable> slideTargets = new HashSet<Damageable>();
+    private readonly List<RaycastHit2D> slideHits = new List<RaycastHit2D>(16);
+    private readonly List<Collider2D> slideOverlaps = new List<Collider2D>(16);
+    private readonly List<SpriteRenderer> slideGhosts = new List<SpriteRenderer>();
 
     public bool IsSliding => isSliding;
+    public bool IsEnhancedSliding => isActiveAndEnabled && isSliding && enhancedSlide;
+    public Vector2 MovementInput => moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
+    public float MoveSpeed => Mathf.Max(0f, moveSpeed);
     // Match the input gate: the cooldown countdown begins when the slide ends.
     public float SlideCooldownFraction => isSliding ? 1f :
         slideCooldown > 0f ? Mathf.Clamp01((nextSlideTime - Time.time) / slideCooldown) : 0f;
     public bool IsCrouching => isCrouching;
     public bool IsOnGround => rb != null && IsGrounded() && rb.linearVelocity.y <= 0.1f;
     private bool IsAttacking => attack != null && attack.IsAttacking;
-    private bool IsUsingSkill => (chordStrike != null && chordStrike.BlocksActions) || IsSpinning;
+    private bool IsUsingSkill => (chordStrike != null && chordStrike.BlocksActions) || IsSpinning || IsUsingRockAndRoll;
     private bool IsSpinning => guitarSpin != null && guitarSpin.BlocksActions;
+    private bool IsUsingRockAndRoll => rockAndRoll != null && rockAndRoll.BlocksActions;
 
     private Vector2 originalSize;
     private Vector2 originalOffset;
@@ -84,6 +103,10 @@ public class PlayerMovement : MonoBehaviour
         attack = GetComponent<PlayerAttack>();
         chordStrike = GetComponent<PlayerChordStrike>();
         guitarSpin = GetComponent<PlayerGuitarSpin>();
+        rockAndRoll = GetComponent<PlayerRockAndRoll>();
+        effector = GetComponent<PlayerEffector>();
+        health = GetComponent<PlayerHealth>();
+        rhythm = GetComponent<PlayerRhythmGauge>();
         rb = GetComponent<Rigidbody2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
         animator = GetComponent<Animator>();
@@ -124,6 +147,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnDisable()
     {
+        foreach (var ghost in slideGhosts) if (ghost != null) Destroy(ghost.gameObject);
+        slideGhosts.Clear();
         if (playerActions != null)
         {
             jumpAction.performed -= OnJump;
@@ -194,6 +219,16 @@ public class PlayerMovement : MonoBehaviour
 
         // Input Action으로 좌우 이동 입력 확인
         moveInput = moveAction.ReadValue<Vector2>().x;
+        for (int i = slideGhosts.Count - 1; i >= 0; i--)
+        {
+            var ghost = slideGhosts[i];
+            Color color = ghost.color;
+            color.a -= Time.deltaTime * 0.5f / Mathf.Max(0.01f, slideAfterimageDuration);
+            ghost.color = color;
+            if (color.a > 0f) continue;
+            Destroy(ghost.gameObject);
+            slideGhosts.RemoveAt(i);
+        }
 
         // 공격 중에는 바라보는 방향 고정
         if (!isSliding && !IsAttacking && !IsUsingSkill && moveInput != 0f)
@@ -248,12 +283,17 @@ public class PlayerMovement : MonoBehaviour
             animator.SetBool("IsSliding", false);
             return;
         }
-        if (IsSpinning)
+        if (IsSpinning || IsUsingRockAndRoll)
         {
             ClearActionRequests();
             UpdateCrouch(false);
             lastGroundedTime = float.NegativeInfinity;
-            rb.linearVelocity = new Vector2(moveInput * moveSpeed * guitarSpin.MoveSpeedMultiplier, rb.linearVelocity.y);
+            if (IsUsingRockAndRoll)
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            else if (guitarSpin.IsEnhanced)
+                rb.linearVelocity = Vector2.ClampMagnitude(MovementInput, 1f) * MoveSpeed - Physics2D.gravity * rb.gravityScale * Time.fixedDeltaTime;
+            else
+                rb.linearVelocity = new Vector2(moveInput * moveSpeed * guitarSpin.MoveSpeedMultiplier, rb.linearVelocity.y);
             animator.SetBool("IsMoving", false);
             animator.SetBool("IsGrounded", IsOnGround);
             animator.SetBool("IsSliding", false);
@@ -276,6 +316,8 @@ public class PlayerMovement : MonoBehaviour
         if (slideEnded)
         {
             isSliding = false;
+            if (enhancedSlide) velocity = Vector2.zero;
+            enhancedSlide = false;
             attack?.ResumeComboAfterSlide(currentTime);
             RestoreCollider();
 
@@ -283,10 +325,10 @@ public class PlayerMovement : MonoBehaviour
             nextSlideTime = currentTime + slideCooldown;
         }
 
-        if (!isSliding && !slideEnded && canUseGroundAction)
+        if (!isSliding && !slideEnded && (canUseGroundAction || (effector != null && effector.IsOverdriveReady)))
         {
             // 점프와 슬라이드가 동시에 들어오면 점프를 우선
-            if (!IsAttacking && jumpRequested)
+            if (canUseGroundAction && !IsAttacking && jumpRequested)
             {
                 jumpStartY = rb.position.y;
                 velocity.y = SpeedForHeight(Mathf.Max(minimumJumpHeight, maximumJumpHeight));
@@ -298,6 +340,7 @@ public class PlayerMovement : MonoBehaviour
                 slideRequested = false;
             }
             else if (slideRequested && currentTime >= nextSlideTime &&
+                (health == null || !health.IsDead) &&
                 (!IsAttacking || attack.CanCancelWithSlide(currentTime)))
             {
                 if (IsAttacking)
@@ -322,9 +365,19 @@ public class PlayerMovement : MonoBehaviour
         UpdateCrouch(isGrounded && !isSliding && !IsAttacking && crouchAction.IsPressed());
 
         if (isSliding)
+        {
             // 마지막 물리 프레임에서는 남은 시간만큼만 이동
-            velocity.x = slideDirection * currentSlideSpeed *
-                Mathf.Clamp01((slideEndTime - currentTime) / Time.fixedDeltaTime);
+            float speed = currentSlideSpeed * Mathf.Clamp01((slideEndTime - currentTime) / Time.fixedDeltaTime);
+            if (enhancedSlide)
+            {
+                velocity = enhancedSlideDirection * speed;
+                float distance = DamageSlidePath(velocity * Time.fixedDeltaTime);
+                velocity = enhancedSlideDirection * (distance / Time.fixedDeltaTime);
+                MakeSlideGhost();
+                velocity -= Physics2D.gravity * rb.gravityScale * Time.fixedDeltaTime;
+            }
+            else velocity.x = slideDirection * speed;
+        }
         else if (slideEnded || isCrouching)
             velocity.x = 0f;
         else
@@ -382,7 +435,11 @@ public class PlayerMovement : MonoBehaviour
 
         // 슬라이드 키를 누르면 바라보는 방향으로 이동
         slideDirection = spriteRenderer.flipX ? -1f : 1f;
-        float duration = Mathf.Max(0.01f, slideDuration);
+        enhancedSlide = effector != null && effector.RegisterSkillUse();
+        enhancedSlideDirection = MovementInput.sqrMagnitude > 0.01f ? MovementInput.normalized : Vector2.right * slideDirection;
+        enhancedSlideDamage = attack != null ? attack.BasicAttackDamage : 8f;
+        slideTargets.Clear();
+        float duration = Mathf.Max(0.01f, enhancedSlide ? enhancedSlideDuration : slideDuration);
         // 시작 시 거리와 시간을 기준으로 이번 슬라이드 속도 확정
         currentSlideSpeed = Mathf.Max(0f, slideDistance) / duration;
         slideEndTime = currentTime + duration;
@@ -390,6 +447,58 @@ public class PlayerMovement : MonoBehaviour
         isCrouching = false;
         animator.SetBool("IsCrouching", false);
         SetColliderHeight(slideColliderHeight);
+    }
+
+    public void CancelForSkill()
+    {
+        if (!isSliding) return;
+        isSliding = enhancedSlide = false;
+        nextSlideTime = Time.time + Mathf.Max(0f, slideCooldown);
+        RestoreCollider();
+        attack?.ResumeComboAfterSlide(Time.time);
+    }
+
+    private float DamageSlidePath(Vector2 delta)
+    {
+        var filter = new ContactFilter2D { useTriggers = true };
+        filter.SetLayerMask(~0);
+        bodyCollider.Cast(enhancedSlideDirection, filter, slideHits, delta.magnitude);
+        float distance = delta.magnitude;
+        foreach (var hit in slideHits)
+            if (!hit.collider.isTrigger &&
+                Vector2.Dot(hit.normal, enhancedSlideDirection) < -0.01f) distance = Mathf.Min(distance, hit.distance);
+        Physics2D.OverlapBox(bodyCollider.bounds.center, bodyCollider.bounds.size, 0f, filter, slideOverlaps);
+        foreach (var other in slideOverlaps) HitSlideTarget(other);
+        foreach (var hit in slideHits) if (hit.distance <= distance + 0.001f) HitSlideTarget(hit.collider);
+        return distance;
+    }
+
+    private void HitSlideTarget(Collider2D other)
+    {
+        var target = other.GetComponentInParent<Damageable>();
+        if (target == null || !target.isActiveAndEnabled || target.transform.root == transform.root || slideTargets.Contains(target)) return;
+        Vector2 point = other.ClosestPoint(bodyCollider.bounds.center);
+        if (!target.TryTakeDamage(new AttackHit(enhancedSlideDamage, point, enhancedSlideDirection, 0))) return;
+        slideTargets.Add(target);
+        effector?.RecordHit(target, enhancedSlideDamage);
+        rhythm?.RecordConfirmedDamage(RhythmHitKind.Skill, enhancedSlideDamage);
+    }
+
+    private void MakeSlideGhost()
+    {
+        var ghost = new GameObject("Overdrive Slide Afterimage").AddComponent<SpriteRenderer>();
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(ghost.gameObject, gameObject.scene);
+        ghost.sprite = spriteRenderer.sprite;
+        ghost.sharedMaterial = spriteRenderer.sharedMaterial;
+        ghost.flipX = spriteRenderer.flipX;
+        ghost.transform.SetPositionAndRotation(transform.position, transform.rotation);
+        ghost.transform.localScale = transform.lossyScale;
+        ghost.sortingLayerID = spriteRenderer.sortingLayerID;
+        ghost.sortingOrder = spriteRenderer.sortingOrder - 1;
+        Color color = EffectorEquipment.Tint(EffectorEquipment.OverdriveId);
+        color.a = 0.5f;
+        ghost.color = color;
+        slideGhosts.Add(ghost);
     }
 
     private void UpdateCrouch(bool crouching)

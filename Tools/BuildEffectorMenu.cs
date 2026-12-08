@@ -58,11 +58,13 @@ public static class BuildEffectorMenu
         {
             var root = new GameObject("EffectorMenu", typeof(RectTransform));
             SceneManager.MoveGameObjectToScene(root, preview);
-            root.AddComponent<EffectorMenu>().BuildLayout(icon, font, panel);
+            var menu = root.AddComponent<EffectorMenu>();
+            menu.BuildLayout(icon, font, panel);
+            menu.EnsureEffectorChoices();
             PrefabUtility.SaveAsPrefabAsset(root, "Assets/Resources/Effector/EffectorMenu.prefab", out bool saved);
             if (!saved) throw new Exception("Could not save the effector menu prefab.");
         }
         finally { EditorSceneManager.ClosePreviewScene(preview); }
-        return "Saved effector menu: six-column grid, blue focus, equipped slot, details and equip toggle.";
+        return "Saved four effectors: six-column grid, blue focus, equipped slot, details and equip toggle.";
     }
 }

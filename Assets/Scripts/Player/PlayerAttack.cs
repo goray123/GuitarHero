@@ -82,6 +82,7 @@ public class PlayerAttack : MonoBehaviour
     private PlayerMovement movement;
     private PlayerChordStrike chordStrike;
     private PlayerGuitarSpin guitarSpin;
+    private PlayerRockAndRoll rockAndRoll;
     private Animator animator;
     private SpriteRenderer spriteRenderer;
     private PlayerHitStop hitStop;
@@ -110,6 +111,7 @@ public class PlayerAttack : MonoBehaviour
     private float landingActiveDuration;
     private float contactDelayDuration;
     private float attackSpeedMultiplier = 1f;
+    private PlayerEffector effector;
     private float attackDamageMultiplier = 1f;
     private float advanceDistance;
     private float hopHeight;
@@ -137,6 +139,8 @@ public class PlayerAttack : MonoBehaviour
     public bool IsBasicComboAttack => isAttacking && (comboStep == 1 || comboStep == 2);
     public float CurrentAttackSpeedMultiplier => attackSpeedMultiplier;
     public float CurrentAttackDamageMultiplier => attackDamageMultiplier;
+    public float BasicAttackDamage => Mathf.Max(0f, attack1Damage) *
+        (rhythm != null && rhythm.isActiveAndEnabled ? rhythm.AttackDamageMultiplier : 1f);
     public BoxCollider2D CurrentAttackHitbox => !isAttacking ? null :
         verticalAttackDirection > 0f ? upperAttackHitbox : verticalAttackDirection < 0f ? downAttackHitbox :
         comboStep == 1 ? attack1Hitbox : comboStep == 2 ? attack2Hitbox : attack3Hitbox;
@@ -145,17 +149,19 @@ public class PlayerAttack : MonoBehaviour
     public float SwingProgress => Mathf.Clamp01((Time.time - windupEndTime) / Mathf.Max(0.01f, activeDuration));
     private bool IsSliding => movement != null && movement.IsSliding;
     private bool IsUsingSkill => (chordStrike != null && chordStrike.BlocksActions) ||
-        (guitarSpin != null && guitarSpin.BlocksActions);
+        (guitarSpin != null && guitarSpin.BlocksActions) || (rockAndRoll != null && rockAndRoll.BlocksActions);
 
     private void Awake()
     {
         movement = GetComponent<PlayerMovement>();
         chordStrike = GetComponent<PlayerChordStrike>();
         guitarSpin = GetComponent<PlayerGuitarSpin>();
+        rockAndRoll = GetComponent<PlayerRockAndRoll>();
         animator = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
         hitStop = GetComponent<PlayerHitStop>();
         rhythm = GetComponent<PlayerRhythmGauge>();
+        effector = GetComponent<PlayerEffector>();
         bodyCollider = GetComponent<BoxCollider2D>();
         UpdateHitboxes();
         if (inputActions == null || animator == null)
@@ -269,7 +275,7 @@ public class PlayerAttack : MonoBehaviour
         }
         float contactDelay = Mathf.Min(contactDelayDuration, activeDuration * 0.5f);
         isDamageActive = isAttacking && currentTime >= windupEndTime + contactDelay && currentTime < activeEndTime;
-        animator.SetBool("IsAttacking", isAttacking);
+        animator.SetBool("IsAttacking", isAttacking || (rockAndRoll != null && rockAndRoll.IsPresenting));
         UpdateHitboxes();
         UpdateAnimation(currentTime);
     }
@@ -324,6 +330,13 @@ public class PlayerAttack : MonoBehaviour
     {
         StopAttack();
         comboTimerPaused = comboStep > 0;
+    }
+
+    public void CancelForSkill()
+    {
+        StopAttack();
+        comboStep = 0;
+        comboTimerPaused = false;
     }
 
     public void ResumeComboAfterSlide(float currentTime)
@@ -438,6 +451,11 @@ public class PlayerAttack : MonoBehaviour
 
     private void UpdateAnimation(float currentTime)
     {
+        if (rockAndRoll != null && rockAndRoll.IsPresenting)
+        {
+            animator.SetFloat("AttackProgress", rockAndRoll.AnimationProgress);
+            return;
+        }
         if (!isAttacking || animator == null)
             return;
         float swingStart = verticalAttackDirection != 0f ? 2f / 6f : SwingStarts[comboStep - 1];
@@ -500,6 +518,7 @@ public class PlayerAttack : MonoBehaviour
         if (target.TryTakeDamage(new AttackHit(Mathf.Max(0f, damage), point, displayPoint, direction, comboStep)))
         {
             hitTargets.Add(target);
+            effector?.RecordHit(target, damage);
             rhythm?.RecordConfirmedDamage(RhythmHitKind.Basic, damage);
             // 정지에 들어가기 전에 접촉 순간의 스프라이트를 확정.
             UpdateAnimation(Time.time);

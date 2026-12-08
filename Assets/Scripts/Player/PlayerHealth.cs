@@ -8,6 +8,7 @@ public class PlayerHealth : Damageable
     [SerializeField, Min(0f)] private float invulnerabilityDuration = 1f;
 
     public float CurrentHealth { get; private set; }
+    public override float RemainingHealth => CurrentHealth;
     public float MaxHealth => Mathf.Max(1f, maxHealth);
     public bool IsDead => CurrentHealth <= 0f;
     public bool IsInvulnerable => Time.unscaledTimeAsDouble < invulnerableUntil;
@@ -17,12 +18,14 @@ public class PlayerHealth : Damageable
     public event System.Action HealthChanged;
 
     private Collider2D bodyCollider;
+    private PlayerMovement movement;
     private PlayerGuitarSpin guitarSpin;
     private double invulnerableUntil;
 
     private void Awake()
     {
         bodyCollider = GetComponent<Collider2D>();
+        movement = GetComponent<PlayerMovement>();
         guitarSpin = GetComponent<PlayerGuitarSpin>();
     }
 
@@ -35,6 +38,15 @@ public class PlayerHealth : Damageable
         HealthChanged?.Invoke();
     }
 
+    public void Heal(float amount)
+    {
+        if (!isActiveAndEnabled || IsDead || amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount)) return;
+        float healed = Mathf.Min(MaxHealth, CurrentHealth + amount);
+        if (healed == CurrentHealth) return;
+        CurrentHealth = healed;
+        HealthChanged?.Invoke();
+    }
+
     public override bool TryTakeDamage(float damage)
     {
         Vector2 point = bodyCollider != null ? (Vector2)bodyCollider.bounds.center : (Vector2)transform.position;
@@ -44,7 +56,8 @@ public class PlayerHealth : Damageable
     public override bool TryTakeDamage(AttackHit hit)
     {
         float damage = hit.Damage;
-        if (!isActiveAndEnabled || IsDead || IsInvulnerable || damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage))
+        if (!isActiveAndEnabled || IsDead || IsInvulnerable || (movement != null && movement.IsEnhancedSliding) ||
+            damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage))
             return false;
         if (guitarSpin != null) damage *= guitarSpin.DamageTakenMultiplier;
         float remainingHealth = Mathf.Max(0f, CurrentHealth - damage);

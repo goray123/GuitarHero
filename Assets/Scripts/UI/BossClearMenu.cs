@@ -43,6 +43,7 @@ public class BossClearMenu : MonoBehaviour
             Suspend(player.GetComponent<PlayerAttack>());
             Suspend(player.GetComponent<PlayerChordStrike>());
             Suspend(player.GetComponent<PlayerGuitarSpin>());
+            Suspend(player.GetComponent<PlayerRockAndRoll>());
             Suspend(player.GetComponent<PlayerHealth>());
             Suspend(player);
         }

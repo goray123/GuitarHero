@@ -209,6 +209,7 @@ GameObject:
   - component: {fileID: 900100043}
   - component: {fileID: 6699514772750210337}
   - component: {fileID: 3856986658317362937}
+  - component: {fileID: 900300017}
   - component: {fileID: 900300001}
   m_Layer: 0
   m_Name: Player
@@ -560,14 +561,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerChordStrike
   inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   notePrefab: {fileID: 400, guid: 78b61161d1bd4517b5049c9f56f465eb, type: 3}
-  cooldownTime: 5
+  cooldownTime: 7
   recoilDistance: 4
   recoilHeight: 1.25
   recoilDuration: 0.4
   downwardJumpHeight: 3.5
   downwardRiseTime: 0.5
   downwardAimAngle: 60
-  noteDamage: 5
+  noteDamageMultiplier: 0.5
   noteRange: 3
   noteSpeed: 10
   spreadAngle: 36
@@ -694,16 +695,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerGuitarSpin
   inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
-  maximumDuration: 4
-  cooldownTime: 6
+  maximumDuration: 5
+  cooldownTime: 20
   attackRadius: 1.6
-  hitInterval: 0.15
-  hitDamage: 3
+  hitInterval: 0.5
+  hitDamageMultiplier: 0.5
   targetLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  damageReduction: 0.3
-  moveSpeedMultiplier: 0.4
+  damageReduction: 0.5
+  moveSpeedMultiplier: 0.5
 --- !u!114 &3856986658317362937
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1035,3 +1036,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f8c2339d6704310af92b65072d89505, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAttackHitbox
+--- !u!114 &900300017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192302248440939473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c3fc6529df54c31b7d1b1442b02df70, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerRockAndRoll
+  inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+  maximumChargeTime: 3
+  cooldownTime: 30
+  swingDuration: 0.22
+  damageMultipliers: {x: 1, y: 10}
+  hitboxSize: {x: 2.8, y: 1.7}
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  enhancedRangeMultiplier: 1.5

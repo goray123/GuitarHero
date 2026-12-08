@@ -12,7 +12,7 @@ public class PlayerChordStrike : MonoBehaviour
 
     [Header("Cooldown (Seconds)")]
     [Tooltip("각 스킬 발동 순간부터 다시 사용할 수 있을 때까지의 시간. 두 음표 스킬은 별도 계산")]
-    [SerializeField, Min(0f)] private float cooldownTime = 5f;
+    [SerializeField, Min(0f)] private float cooldownTime = 7f;
 
     [Header("Chord Strike: Recoil")]
     [Tooltip("바라보는 방향 반대로 이동할 거리. 벽에 막히면 줄어듦")]
@@ -31,8 +31,8 @@ public class PlayerChordStrike : MonoBehaviour
     [SerializeField, Range(0f, 90f)] private float downwardAimAngle = 60f;
 
     [Header("Notes")]
-    [Tooltip("음표 하나의 데미지")]
-    [SerializeField, Min(0f)] private float noteDamage = 5f;
+    [Tooltip("첫 평타 공격력을 기준으로 계산하는 음표 한 발의 피해 배율")]
+    [SerializeField, Min(0f)] private float noteDamageMultiplier = 0.5f;
     [Tooltip("음표가 곡선을 따라 이동할 최대 거리")]
     [SerializeField, Min(0.1f)] private float noteRange = 3f;
     [SerializeField, Min(0.1f)] private float noteSpeed = 10f;
@@ -44,16 +44,29 @@ public class PlayerChordStrike : MonoBehaviour
     [SerializeField] private Vector2 muzzleOffset = new Vector2(0.35f, 0.15f);
     [Tooltip("음표가 부딪힐 적과 지형 레이어")]
     [SerializeField] private LayerMask collisionLayers = ~0;
+    [Header("Overdrive")]
+    [SerializeField, Min(1f)] private float enhancedSpreadMultiplier = 1.5f;
+    [SerializeField, Min(1f)] private float enhancedRecoilMultiplier = 1.5f;
+    [Tooltip("에어 샷이 추가로 생성하는 유도탄 한 발의 기본 피해")]
+    [SerializeField, Min(0f)] private float homingNoteDamage = 5f;
+    [SerializeField, Min(0.1f)] private float homingSpawnRadius = 0.8f;
+    [SerializeField, Min(0.1f)] private float homingRange = 30f;
 
     private PlayerMovement movement;
     private PlayerAttack attack;
     private PlayerGuitarSpin guitarSpin;
+    private PlayerRockAndRoll rockAndRoll;
+    private PlayerEffector effector;
+    private PlayerHealth health;
+    private bool enhanced;
     private SpriteRenderer playerSprite;
     private Rigidbody2D body;
     private InputActionMap actions;
     private InputAction skillAction;
     private InputAction downwardSkillAction;
     private bool requested;
+    private bool requestedDownward;
+    private float requestedFacing;
     private bool active;
     private float facing;
     private float startedAt;
@@ -81,6 +94,9 @@ public class PlayerChordStrike : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         attack = GetComponent<PlayerAttack>();
         guitarSpin = GetComponent<PlayerGuitarSpin>();
+        rockAndRoll = GetComponent<PlayerRockAndRoll>();
+        effector = GetComponent<PlayerEffector>();
+        health = GetComponent<PlayerHealth>();
         playerSprite = GetComponent<SpriteRenderer>();
         body = GetComponent<Rigidbody2D>();
         if (inputActions == null || notePrefab == null || playerSprite == null)
@@ -134,55 +150,92 @@ public class PlayerChordStrike : MonoBehaviour
 
     private void RequestSkill(bool useDownward)
     {
-        if (!SkillEquipment.IsEquipped(useDownward ? SkillEquipment.AirShot : SkillEquipment.ChordStrike)) return;
-        // 시전 중 누른 키는 저장하지 않음
-        if (BlocksActions || (guitarSpin != null && guitarSpin.BlocksActions) ||
-            Time.time < (useDownward ? nextDownwardUseTime : nextUseTime) ||
-            Time.timeScale <= 0f || movement.IsSliding ||
-            (attack != null && attack.IsAttacking)) return;
-        facing = playerSprite.flipX ? -1f : 1f;
-        downward = useDownward;
+        if (requested || !CanBegin(useDownward, Time.time)) return;
+        requestedFacing = AimDirection(playerSprite.flipX ? -1f : 1f);
+        requestedDownward = useDownward;
         requested = true;
     }
 
+    private bool CanBegin(bool useDownward, float currentTime)
+    {
+        if (!SkillEquipment.IsEquipped(useDownward ? SkillEquipment.AirShot : SkillEquipment.ChordStrike) ||
+            !movement.isActiveAndEnabled || (health != null && health.IsDead) || Time.timeScale <= 0f ||
+            currentTime < (useDownward ? nextDownwardUseTime : nextUseTime) ||
+            (rockAndRoll != null && rockAndRoll.BlocksActions) || (active && (downward || !useDownward)))
+            return false;
+
+        // 강화 에어 샷은 코드 스트라이크와 스핀, 평타, 슬라이드를 끊을 수 있습니다.
+        if (useDownward && effector != null && effector.IsOverdriveReady) return true;
+        if (movement.IsSliding) return false;
+        return !useDownward || (!active && (guitarSpin == null || !guitarSpin.BlocksActions) &&
+            (attack == null || !attack.IsAttacking));
+    }
+
     private void FixedUpdate() => UpdateSkill(Time.time);
+
+    private float AimDirection(float fallback)
+    {
+        float input = movement.MovementInput.x;
+        return Mathf.Abs(input) > 0.01f ? Mathf.Sign(input) : fallback;
+    }
 
     private void UpdateSkill(float currentTime)
     {
         if (requested)
         {
             requested = false;
-            if (!SkillEquipment.IsEquipped(downward ? SkillEquipment.AirShot : SkillEquipment.ChordStrike) ||
-                currentTime < (downward ? nextDownwardUseTime : nextUseTime) ||
-                movement.IsSliding || (guitarSpin != null && guitarSpin.BlocksActions) ||
-                (attack != null && attack.IsAttacking)) return;
-            active = true;
-            startedAt = currentTime;
-            if (downward)
-                nextDownwardUseTime = startedAt + Mathf.Max(0f, cooldownTime);
-            else
-                nextUseTime = startedAt + Mathf.Max(0f, cooldownTime);
-            duration = downward
-                ? Mathf.Ceil(Mathf.Max(Time.fixedDeltaTime, downwardRiseTime) / Time.fixedDeltaTime) * Time.fixedDeltaTime
-                : Mathf.Max(0.02f, recoilDuration);
-            distance = downward ? 0f : Mathf.Max(0f, recoilDistance);
-            height = Mathf.Max(0f, downward ? downwardJumpHeight : recoilHeight);
-            movement.ClearActionRequests();
-            if (downward)
-                BeginAim();
-            else
-                FireNotes();
-        }
-        else if (active && currentTime + 0.00001f >= startedAt + duration)
-        {
-            active = false;
-            body.linearVelocity = new Vector2(0f, downward ? 0f : body.linearVelocity.y);
-            if (downward)
+            if (CanBegin(requestedDownward, currentTime))
             {
-                FireNotes();
-                aimEndTime = currentTime + AimRecoveryTime;
+                StartSkill(currentTime);
+                return;
             }
         }
+        if (!active) return;
+        if (health != null && health.IsDead)
+        {
+            active = false;
+            EndAim();
+            return;
+        }
+        if (downward)
+        {
+            facing = AimDirection(facing);
+            playerSprite.flipX = facing < 0f;
+        }
+        if (currentTime + 0.00001f < startedAt + duration) return;
+        active = false;
+        body.linearVelocity = new Vector2(0f, downward ? 0f : body.linearVelocity.y);
+        if (!downward) return;
+        FireNotes();
+        aimEndTime = currentTime + AimRecoveryTime;
+    }
+
+    private void StartSkill(float currentTime)
+    {
+        downward = requestedDownward;
+        facing = requestedFacing;
+        enhanced = effector != null && effector.RegisterSkillUse();
+        if (!downward || enhanced)
+        {
+            attack?.CancelForSkill();
+            guitarSpin?.CancelForSkill();
+        }
+        if (downward && enhanced) movement.CancelForSkill();
+        EndAim();
+        playerSprite.flipX = facing < 0f;
+        active = true;
+        startedAt = currentTime;
+        if (downward) nextDownwardUseTime = startedAt + Mathf.Max(0f, cooldownTime);
+        else nextUseTime = startedAt + Mathf.Max(0f, cooldownTime);
+        duration = downward
+            ? Mathf.Ceil(Mathf.Max(Time.fixedDeltaTime, downwardRiseTime) / Time.fixedDeltaTime) * Time.fixedDeltaTime
+            : Mathf.Max(0.02f, recoilDuration);
+        distance = downward ? 0f : Mathf.Max(0f, recoilDistance);
+        if (enhanced && !downward) distance *= Mathf.Max(1f, enhancedRecoilMultiplier);
+        height = Mathf.Max(0f, downward ? downwardJumpHeight : recoilHeight);
+        movement.ClearActionRequests();
+        if (downward) BeginAim();
+        else FireNotes();
     }
 
     private void FireNotes()
@@ -192,16 +245,42 @@ public class PlayerChordStrike : MonoBehaviour
             muzzleOffset.x * Mathf.Cos(aim) - muzzleOffset.y * Mathf.Sin(aim),
             muzzleOffset.x * Mathf.Sin(aim) + muzzleOffset.y * Mathf.Cos(aim));
         Vector2 origin = body.position + new Vector2(offset.x * facing, offset.y);
-        int count = downward ? 3 : 5;
+        int count = downward ? 3 : enhanced ? 8 : 5;
+        float spread = spreadAngle * (enhanced && !downward ? Mathf.Max(1f, enhancedSpreadMultiplier) : 1f);
+        float damage = (attack != null ? attack.BasicAttackDamage : 0f) * Mathf.Max(0f, noteDamageMultiplier);
         for (int i = 0; i < count; i++)
         {
             float lane = (i - (count - 1) * 0.5f) / ((count - 1) * 0.5f);
             ChordNoteProjectile note = Instantiate(notePrefab, origin, Quaternion.identity);
-            note.Launch(transform, facing, downward ? 0f : lane, downward ? 0f : spreadAngle,
+            note.Launch(transform, facing, downward ? 0f : lane, downward ? 0f : spread,
                 downward ? 0f : curveAmount,
-                downward ? noteRange * 2f : noteRange, noteSpeed, noteDamage, collisionLayers,
+                downward ? noteRange * 2f : noteRange, noteSpeed, damage, collisionLayers,
                 playerSprite.sortingLayerID, playerSprite.sortingOrder + 10,
-                downward ? downwardAimAngle + lane * spreadAngle * 0.5f : 0f);
+                downward ? downwardAimAngle + lane * spreadAngle * 0.5f : 0f, applyDistortion: false);
+        }
+        if (enhanced && downward) FireHomingNotes();
+    }
+
+    private void FireHomingNotes()
+    {
+        Boss1Health boss = null;
+        float nearest = float.PositiveInfinity;
+        foreach (var candidate in FindObjectsByType<Boss1Health>(FindObjectsSortMode.None))
+        {
+            if (!candidate.isActiveAndEnabled || candidate.IsDead) continue;
+            float distance = ((Vector2)candidate.transform.position - body.position).sqrMagnitude;
+            if (distance >= nearest) continue;
+            nearest = distance;
+            boss = candidate;
+        }
+        Vector2 center = GetComponent<Collider2D>().bounds.center;
+        for (int i = 0; i < 3; i++)
+        {
+            float angle = (90f + i * 120f) * Mathf.Deg2Rad;
+            Vector2 radial = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            var note = Instantiate(notePrefab, center + radial * Mathf.Max(0.1f, homingSpawnRadius), Quaternion.identity);
+            note.LaunchHoming(transform, boss, radial, homingRange, noteSpeed, homingNoteDamage,
+                collisionLayers, playerSprite.sortingLayerID, playerSprite.sortingOrder + 10);
         }
     }
 

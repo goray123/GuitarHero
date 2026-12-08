@@ -78,7 +78,7 @@ public class Boss1Encounter : MonoBehaviour
         combatEnabled = Suspend(combat);
         controls = new Behaviour[] {
             player, player.GetComponent<PlayerAttack>(), player.GetComponent<PlayerChordStrike>(),
-            player.GetComponent<PlayerGuitarSpin>(),
+            player.GetComponent<PlayerGuitarSpin>(), player.GetComponent<PlayerRockAndRoll>(),
             player.GetComponent<PlayerRhythmGaugeUI>()
         };
         controlsEnabled = Suspend(controls);

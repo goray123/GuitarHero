@@ -16,11 +16,13 @@ public class PlayerHitEffects : MonoBehaviour
     [SerializeField, Min(0f)] private float enemyFlashDuration = 0.045f;
 
     private PlayerAttack attack;
+    private PlayerRockAndRoll rockAndRoll;
     private SpriteRenderer playerSprite;
 
     private void Awake()
     {
         attack = GetComponent<PlayerAttack>();
+        rockAndRoll = GetComponent<PlayerRockAndRoll>();
         playerSprite = GetComponent<SpriteRenderer>();
     }
 
@@ -29,6 +31,11 @@ public class PlayerHitEffects : MonoBehaviour
         attack.HitConfirmed += OnHit;
         attack.TargetHitConfirmed += OnTargetHit;
         attack.SlamLanded += OnSlamLanded;
+        if (rockAndRoll != null)
+        {
+            rockAndRoll.HitConfirmed += OnHit;
+            rockAndRoll.TargetHitConfirmed += OnTargetHit;
+        }
     }
 
     private void OnDisable()
@@ -36,6 +43,11 @@ public class PlayerHitEffects : MonoBehaviour
         attack.HitConfirmed -= OnHit;
         attack.TargetHitConfirmed -= OnTargetHit;
         attack.SlamLanded -= OnSlamLanded;
+        if (rockAndRoll != null)
+        {
+            rockAndRoll.HitConfirmed -= OnHit;
+            rockAndRoll.TargetHitConfirmed -= OnTargetHit;
+        }
     }
 
     private void OnTargetHit(Damageable target)

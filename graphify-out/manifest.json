@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Characters/Boss1Health.cs": {
-    "mtime": 1796118910.3036883,
-    "seen": 1796120764.946444,
-    "ast_hash": "a145b1d32ff5702d21084d805debbf75",
+    "mtime": 1796634213.1108255,
+    "seen": 1796634961.102907,
+    "ast_hash": "68d6a44befb918043c41f56909b0b5ee",
     "semantic_hash": ""
   },
   "Assets/Scripts/Characters/Boss1LeapSlam.cs": {
@@ -84,8 +84,8 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Characters/Boss1PrototypeModel.cs": {
-    "mtime": 1796118910.3071024,
-    "seen": 1796120764.946444,
+    "mtime": 1796633866.2541041,
+    "seen": 1796634961.102907,
     "ast_hash": "13870088fc5734843e1c4e723af663b2",
     "semantic_hash": ""
   },
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Characters/TrainingDummy.cs": {
-    "mtime": 1795086018.5721416,
-    "seen": 1795444692.280613,
-    "ast_hash": "707104810f55c28087a361bba458a7e3",
+    "mtime": 1796634213.427605,
+    "seen": 1796634961.102907,
+    "ast_hash": "8683ac78066c2722870081f8b28edb2a",
     "semantic_hash": ""
   },
   "Assets/Scripts/Characters/ZombieMovement.cs": {
@@ -144,15 +144,15 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Combat/ChordNoteProjectile.cs": {
-    "mtime": 1795743395.0161247,
-    "seen": 1796111692.7582893,
-    "ast_hash": "374db1d2a7192e27bf20022ba14d5823",
+    "mtime": 1796634373.8655958,
+    "seen": 1796634961.102907,
+    "ast_hash": "9a6350f0b86e00532c08ad30fbba5ef1",
     "semantic_hash": ""
   },
   "Assets/Scripts/Combat/Damageable.cs": {
-    "mtime": 1792850987.9073787,
-    "seen": 1795082554.4715788,
-    "ast_hash": "f76822a594182460180ea727f663a7f0",
+    "mtime": 1796634212.7160552,
+    "seen": 1796634961.102907,
+    "ast_hash": "5acbcf1237fadb8a7dfeb5dc0fcc2e76",
     "semantic_hash": ""
   },
   "Assets/Scripts/Environment/CityCameraFollow.cs": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerAttack.cs": {
-    "mtime": 1796112704.3818064,
-    "seen": 1796113169.739409,
-    "ast_hash": "5d70838032cbf876dc6b390219f117ef",
+    "mtime": 1796634303.7994328,
+    "seen": 1796634961.102907,
+    "ast_hash": "dc9704b648369fb1fbe9c23fb10e48d5",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerAttackHitbox.cs": {
@@ -186,20 +186,20 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerChordStrike.cs": {
-    "mtime": 1796120606.512734,
-    "seen": 1796120764.9494743,
-    "ast_hash": "218537b9c240f639d1731a190ad60cfd",
+    "mtime": 1796634373.475964,
+    "seen": 1796634961.102907,
+    "ast_hash": "c86ed78e952d8905ca1669a785f49d21",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerHealth.cs": {
-    "mtime": 1795743395.033201,
-    "seen": 1796111692.7582893,
-    "ast_hash": "e38a1bd7a0ded95fc1dd27f763fa757a",
+    "mtime": 1796634213.7872689,
+    "seen": 1796634961.102907,
+    "ast_hash": "769d6e1172a0b919ba7cbbb56faab7f0",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerHitAudio.cs": {
-    "mtime": 1796112704.3883843,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.2988167,
+    "seen": 1796634961.102907,
     "ast_hash": "3f96fdad113212f1f1c07c0b08d270e3",
     "semantic_hash": ""
   },
@@ -222,21 +222,21 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerMovement.cs": {
-    "mtime": 1795743395.038729,
-    "seen": 1796111692.7582893,
-    "ast_hash": "68dc8faaabc9d8ee1101e48e19c173e7",
+    "mtime": 1796634828.803382,
+    "seen": 1796634961.102907,
+    "ast_hash": "da9a68f1ae9a081c4009f8b70f2d5c26",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerRhythmGauge.cs": {
-    "mtime": 1795743395.043869,
-    "seen": 1796111692.7582893,
-    "ast_hash": "cd985985b2d5980ca572a848e9cf39f1",
+    "mtime": 1796634212.3415196,
+    "seen": 1796634961.102907,
+    "ast_hash": "298d6a0bf79c7730535ee64f8010442b",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerRhythmGaugeUI.cs": {
-    "mtime": 1796121089.816194,
-    "seen": 1796121146.344423,
-    "ast_hash": "868fa0fa10d0135ae174d2e62e7b7f99",
+    "mtime": 1796634558.3810694,
+    "seen": 1796634961.102907,
+    "ast_hash": "b38a17c10a78390aac3a7420af1cfbc0",
     "semantic_hash": ""
   },
   "Docs/\uae30\ud68d\ubb38\uc11c/assets/\ub9ac\ub4ec\uac8c\uc774\uc9c0/\uacc4\uc0b0\uacb0\uacfc.json": {
@@ -294,14 +294,14 @@
     "semantic_hash": ""
   },
   "Tools/RhythmGaugeValidation.cs": {
-    "mtime": 1796118910.566909,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.4306407,
+    "seen": 1796634961.102907,
     "ast_hash": "16e0612047aa57ecdcdf86568f698729",
     "semantic_hash": ""
   },
   "Tools/ValidateCombatFeel.ps1": {
-    "mtime": 1796114112.0516064,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.4338143,
+    "seen": 1796634961.102907,
     "ast_hash": "f6aac1f1f33980a6ea259e61af1e132e",
     "semantic_hash": ""
   },
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\ub9ac\ub4ec \uac8c\uc774\uc9c0 \uad6c\ud604.md": {
-    "mtime": 1796112704.4910693,
-    "seen": 1796113169.739409,
-    "ast_hash": "9b21e5d3ca49369575f7ddf9f8ef38a3",
+    "mtime": 1796633865.099083,
+    "seen": 1796634961.102907,
+    "ast_hash": "5c96285b59798f9dcd21c04002db84b1",
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\ubcf4\uc2a4 1 GPT \ud504\ub86c\ud504\ud2b8.md": {
@@ -390,8 +390,8 @@
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\ud0c0\uaca9\uac10 \ud29c\ub2dd.md": {
-    "mtime": 1796114998.1766658,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.4127748,
+    "seen": 1796634961.102907,
     "ast_hash": "fdc520628f2133114f78140384fa0442",
     "semantic_hash": ""
   },
@@ -1050,20 +1050,20 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Environment/LobbyInteraction.cs": {
-    "mtime": 1796118910.541885,
-    "seen": 1796120764.9494743,
-    "ast_hash": "d779da89c6ca7c650219631ed6c84fe6",
+    "mtime": 1796633866.268891,
+    "seen": 1796634961.102907,
+    "ast_hash": "d39465248fb1cc36cfbc550553875dec",
     "semantic_hash": ""
   },
   "Tools/LobbyValidation.cs": {
-    "mtime": 1795691766.1790955,
-    "seen": 1795692939.187711,
-    "ast_hash": "ac0e75414d57dc8d3b7537b932884c53",
+    "mtime": 1796633866.424484,
+    "seen": 1796634961.102907,
+    "ast_hash": "628a3ebf08dd044a7ce35143fa779c84",
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\ub85c\ube44 \uad6c\ud604.md": {
-    "mtime": 1796112704.4850428,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.4071906,
+    "seen": 1796634961.102907,
     "ast_hash": "d49ed1dc49b196475a2df0bc9a3085d2",
     "semantic_hash": ""
   },
@@ -1092,8 +1092,8 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerDamageEffects.cs": {
-    "mtime": 1796114595.7813544,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.286941,
+    "seen": 1796634961.102907,
     "ast_hash": "b9cc7739f7105669f57f5465f9101813",
     "semantic_hash": ""
   },
@@ -1146,15 +1146,15 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Environment/Boss1Encounter.cs": {
-    "mtime": 1796118910.3103309,
-    "seen": 1796120764.946444,
-    "ast_hash": "c4f5f50fac134a1e6fad823ca2f7a826",
+    "mtime": 1796633866.2645001,
+    "seen": 1796634961.102907,
+    "ast_hash": "2cea7ab9145ac9686cc2731340814c3c",
     "semantic_hash": ""
   },
   "Tools/Boss1EncounterValidation.cs": {
-    "mtime": 1795743395.0637257,
-    "seen": 1796111692.7582893,
-    "ast_hash": "f34c6a9022897e9440dea5c75ca72ece",
+    "mtime": 1796633866.416649,
+    "seen": 1796634961.102907,
+    "ast_hash": "0e586932f4237f82c02efa7be0644139",
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\ubcf4\uc2a4 1 \uc52c \uc9c4\uc785.md": {
@@ -1248,8 +1248,8 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerAttackTrail.cs": {
-    "mtime": 1796112704.3838217,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.2801948,
+    "seen": 1796634961.102907,
     "ast_hash": "51b9816e948bdb639be28d62d50a58f1",
     "semantic_hash": ""
   },
@@ -1290,26 +1290,26 @@
     "semantic_hash": ""
   },
   "Art/GuitarSpin/asset-manifest.json": {
-    "mtime": 1796114175.5088875,
-    "seen": 1796120764.946444,
+    "mtime": 1796633866.1291513,
+    "seen": 1796634961.102907,
     "ast_hash": "25d2bd635de18a6d874c8b056b78c36e",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerGuitarSpin.cs": {
-    "mtime": 1796120756.2527971,
-    "seen": 1796120764.9494743,
-    "ast_hash": "24896e2dd905ba8803a8a757208c5eb2",
+    "mtime": 1796634372.999248,
+    "seen": 1796634961.102907,
+    "ast_hash": "a20bb2838ce3f57562ecb779adc1c34a",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerGuitarSpinVisual.cs": {
-    "mtime": 1796114678.543408,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.2957947,
+    "seen": 1796634961.102907,
     "ast_hash": "84bd272d50d16d3810c1dc8a5aba6d66",
     "semantic_hash": ""
   },
   "Tools/GuitarSpinValidation.cs": {
-    "mtime": 1796119826.4944444,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.422966,
+    "seen": 1796634961.102907,
     "ast_hash": "cb6adb39aaebd20fcd2c4fd4b6584315",
     "semantic_hash": ""
   },
@@ -1332,165 +1332,195 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Environment/LobbyKeyPrompt.cs": {
-    "mtime": 1796112704.3758178,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.268891,
+    "seen": 1796634961.102907,
     "ast_hash": "e74dca3af910f1d420b4cdcc9a6bb33f",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/EffectorEquipment.cs": {
-    "mtime": 1796112704.3773515,
-    "seen": 1796113169.739409,
-    "ast_hash": "80f736537b19de815d117b3a43cb2baa",
+    "mtime": 1796634211.9432478,
+    "seen": 1796634961.102907,
+    "ast_hash": "0a0134c0e66db838f1126eb016f9e5f8",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerEffector.cs": {
-    "mtime": 1796112704.3838217,
-    "seen": 1796113169.739409,
-    "ast_hash": "10048771236480b0250066fd5a4264d3",
+    "mtime": 1796634828.4187222,
+    "seen": 1796634961.102907,
+    "ast_hash": "0881152a142732593c87f041d7cfac35",
     "semantic_hash": ""
   },
   "Assets/Scripts/UI/EffectorMenu.cs": {
-    "mtime": 1796119566.719186,
-    "seen": 1796120764.9494743,
-    "ast_hash": "357df4d8ecb0921c79657a1114fe126c",
+    "mtime": 1796634430.5966547,
+    "seen": 1796634961.102907,
+    "ast_hash": "94dd3ea2be1041c1cc7d02272d50b7fe",
     "semantic_hash": ""
   },
   "Assets/TextMesh Pro/Sprites/EmojiOne.json": {
-    "mtime": 1796112704.4756181,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.4000115,
+    "seen": 1796634961.102907,
     "ast_hash": "53408097aa38738c15b17ca34e13882a",
     "semantic_hash": ""
   },
   "Tools/BuildEffectorMenu.cs": {
-    "mtime": 1796118910.5575223,
-    "seen": 1796120764.9494743,
-    "ast_hash": "ebe2560b9295b4b6bca8f93df3b02047",
+    "mtime": 1796634705.7824955,
+    "seen": 1796634961.102907,
+    "ast_hash": "f6a2a6372ccd0d298a072ecbf447c9e1",
     "semantic_hash": ""
   },
   "Tools/EffectorMenuValidation.cs": {
-    "mtime": 1796119008.3416035,
-    "seen": 1796120764.9494743,
-    "ast_hash": "7ca06f9153e5eaa53031588c7347c0a2",
+    "mtime": 1796634705.2504835,
+    "seen": 1796634961.102907,
+    "ast_hash": "9db1a4668ec94f7b4118dfb6f28fe4e5",
     "semantic_hash": ""
   },
   "Assets/Resources/Effector/FontLicense.txt": {
-    "mtime": 1796112704.3475516,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.2057295,
+    "seen": 1796634961.102907,
     "ast_hash": "94399296a2c37e8e129d30b030393fb6",
     "semantic_hash": ""
   },
   "Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt": {
-    "mtime": 1796112704.3970613,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.3137486,
+    "seen": 1796634961.102907,
     "ast_hash": "a0631122fee5a71a264609ff53bf5a23",
     "semantic_hash": ""
   },
   "Assets/TextMesh Pro/Resources/LineBreaking Following Characters.txt": {
-    "mtime": 1796112704.4237552,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.3405623,
+    "seen": 1796634961.102907,
     "ast_hash": "345c77ed32179f5f982dcf8e2b1d92af",
     "semantic_hash": ""
   },
   "Assets/TextMesh Pro/Resources/LineBreaking Leading Characters.txt": {
-    "mtime": 1796112704.425283,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.3425794,
+    "seen": 1796634961.102907,
     "ast_hash": "d52dd40acd32a62df3bc764b1e783ddf",
     "semantic_hash": ""
   },
   "Assets/TextMesh Pro/Sprites/EmojiOne Attribution.txt": {
-    "mtime": 1796112704.4756181,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.397913,
+    "seen": 1796634961.102907,
     "ast_hash": "759264906d349d566518f06e38d06772",
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\uc774\ud399\ud130 \uad50\uccb4 UI.md": {
-    "mtime": 1796119008.3367605,
-    "seen": 1796120764.9494743,
-    "ast_hash": "4513e167296298a3e6f83b96d549db16",
+    "mtime": 1796634706.260465,
+    "seen": 1796634961.102907,
+    "ast_hash": "2538e202cc36eacd85670f1740a61df9",
     "semantic_hash": ""
   },
   "Assets/Resources/Effector/AmplifierCutout.png": {
-    "mtime": 1796112704.3068974,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.159519,
+    "seen": 1796634961.102907,
     "ast_hash": "642566d05f7356f4848e4ca58abe0c84",
     "semantic_hash": ""
   },
   "Assets/Resources/Effector/DelayPedal.png": {
-    "mtime": 1796112704.3235028,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.175351,
+    "seen": 1796634961.102907,
     "ast_hash": "6381d60b71d814ff78dc455a502b3263",
     "semantic_hash": ""
   },
   "Assets/Resources/Effector/EchoPick.png": {
-    "mtime": 1796112704.34173,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.1940582,
+    "seen": 1796634961.102907,
     "ast_hash": "a6e875c3cc51cf2ef9843b9ebc744eb4",
     "semantic_hash": ""
   },
   "Assets/Resources/Effector/InteractE.png": {
-    "mtime": 1796112704.361673,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.2206194,
+    "seen": 1796634961.1049273,
     "ast_hash": "e9fc36fab594bc85da84f5c44014d500",
     "semantic_hash": ""
   },
   "Assets/TextMesh Pro/Sprites/EmojiOne.png": {
-    "mtime": 1796112704.4835033,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.4020166,
+    "seen": 1796634961.1049273,
     "ast_hash": "abd61fb690e3df99b4cbd4f114afbd06",
     "semantic_hash": ""
   },
   "Art/Effector/asset-manifest.json": {
-    "mtime": 1796112704.2760913,
-    "seen": 1796113169.739409,
+    "mtime": 1796633866.125665,
+    "seen": 1796634961.102907,
     "ast_hash": "44af34a74aefa602fd4c14c033bad33e",
     "semantic_hash": ""
   },
   "Assets/Scripts/Editor/BuildSkillMenu.cs": {
-    "mtime": 1796118910.5393436,
-    "seen": 1796120764.946444,
+    "mtime": 1796633866.2592988,
+    "seen": 1796634961.102907,
     "ast_hash": "1d6ca774fb1f687a9bbf48a269aa0e3f",
     "semantic_hash": ""
   },
   "Assets/Scripts/Editor/SkillMenuValidation.cs": {
-    "mtime": 1796121089.5012603,
-    "seen": 1796121146.344423,
+    "mtime": 1796633866.260305,
+    "seen": 1796634961.102907,
     "ast_hash": "0b97c618bcbb876ce3e0cdd783595790",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/SkillEquipment.cs": {
-    "mtime": 1796119565.4630148,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.3023527,
+    "seen": 1796634961.102907,
     "ast_hash": "f6e3d715bf3e34f196815e5a0793c6a4",
     "semantic_hash": ""
   },
   "Assets/Scripts/UI/BossClearMenu.cs": {
-    "mtime": 1796118910.319292,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.3061974,
+    "seen": 1796634961.102907,
     "ast_hash": "23fa7e2b6e50c375475abe6b7f4d092a",
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\uc5f0\uc8fc \uc2a4\ud0ac \uad50\uccb4 UI.md": {
-    "mtime": 1796119737.6153195,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.409248,
+    "seen": 1796634961.102907,
     "ast_hash": "293a7137266e072dac08a795d5b51953",
     "semantic_hash": ""
   },
   "Assets/Resources/Skills/AirShot.png": {
-    "mtime": 1796119761.1469002,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.23039,
+    "seen": 1796634961.1049273,
     "ast_hash": "1aedff4949a409d50b111d7fe6200c84",
     "semantic_hash": ""
   },
   "Assets/Resources/Skills/ChordStrike.png": {
-    "mtime": 1796119760.627582,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.23241,
+    "seen": 1796634961.1049273,
     "ast_hash": "aeaf52ed64ca07166cff41f587ea2eef",
     "semantic_hash": ""
   },
   "Assets/Resources/Skills/GuitarSpin.png": {
-    "mtime": 1796119761.5817943,
-    "seen": 1796120764.9494743,
+    "mtime": 1796633866.2334228,
+    "seen": 1796634961.1049273,
     "ast_hash": "191673d4b000126921163ffaa622f79f",
+    "semantic_hash": ""
+  },
+  "Assets/Scripts/Editor/BossMenuValidation.cs": {
+    "mtime": 1796633866.2556808,
+    "seen": 1796634961.102907,
+    "ast_hash": "e948d960b0139b0a272b59d48638dfcf",
+    "semantic_hash": ""
+  },
+  "Assets/Scripts/Editor/BuildBossMenu.cs": {
+    "mtime": 1796633866.257682,
+    "seen": 1796634961.102907,
+    "ast_hash": "ad650694784b5ef5c523314494efa957",
+    "semantic_hash": ""
+  },
+  "Assets/Scripts/Editor/EffectorValidation.cs": {
+    "mtime": 1796634872.922839,
+    "seen": 1796634961.102907,
+    "ast_hash": "fc019bb56fca3ff9bb1b2f7d1e5cfd33",
+    "semantic_hash": ""
+  },
+  "Assets/Scripts/UI/BossProgress.cs": {
+    "mtime": 1796633866.307707,
+    "seen": 1796634961.102907,
+    "ast_hash": "4c3cd86088a7c36a4ac1ad1810db54e8",
+    "semantic_hash": ""
+  },
+  "Docs/\uc704\ud0a4/\uc774\ud399\ud130 \uc804\ud22c \uad6c\ud604.md": {
+    "mtime": 1796634706.7186427,
+    "seen": 1796634961.102907,
+    "ast_hash": "357ede6bd7ed868c1f6f5f5f3d551792",
     "semantic_hash": ""
   }
 }

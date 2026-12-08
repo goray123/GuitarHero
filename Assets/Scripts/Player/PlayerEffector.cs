@@ -15,6 +15,88 @@ public class PlayerEffector : MonoBehaviour
     [SerializeField] private Color echoTrailColor = new Color(0.15f, 0.5f, 1f, 0.5f);
     [SerializeField] private LayerMask targetLayers = ~0;
 
+    [Header("Overdrive")]
+    [Tooltip("이 횟수만큼 스킬 사용 후 다음 사용을 강화. 슬라이드도 포함")]
+    [SerializeField, Min(1)] private int overdriveRequiredUses = 3;
+    [Header("Fuzz")]
+    [Tooltip("Low / Normal / High / FEVER 단계의 총 추가 피해 비율")]
+    [SerializeField] private Vector4 fuzzDamageRatios = new Vector4(0.2f, 0.25f, 0.33f, 0.5f);
+    [Tooltip("추가 피해 전체를 나누어 적용하는 시간(초)")]
+    [SerializeField, Min(0.01f)] private float fuzzDuration = 0.25f;
+    [SerializeField, Min(1)] private int fuzzTicks = 5;
+    [Tooltip("실제로 감소시킨 체력 중 회복할 비율")]
+    [SerializeField, Range(0f, 1f)] private float fuzzLifeSteal = 0.5f;
+
+    private sealed class FuzzDot
+    {
+        public Damageable target;
+        public float damage, nextTick, interval;
+        public int ticks;
+    }
+    private readonly List<FuzzDot> dots = new List<FuzzDot>();
+    private int skillUses;
+    private uint lifeVersion;
+    public int OverdriveUses => skillUses;
+    public int OverdriveRequiredUses => Mathf.Max(1, overdriveRequiredUses);
+    public bool IsOverdriveReady => isActiveAndEnabled && EffectorEquipment.HasOverdrive &&
+        skillUses >= Mathf.Max(1, overdriveRequiredUses) && (health == null || !health.IsDead) &&
+        (rhythm == null || rhythm.LifeVersion == lifeVersion);
+
+    // 실제 시작 시에만 호출해 쿨타임 중 입력이나 거절된 시전을 세지 않는다.
+    public bool RegisterSkillUse()
+    {
+        if (rhythm != null && rhythm.LifeVersion != lifeVersion) ResetEffects();
+        if (!isActiveAndEnabled || !EffectorEquipment.HasOverdrive || (health != null && health.IsDead)) return false;
+        bool enhanced = IsOverdriveReady;
+        skillUses = enhanced ? 0 : skillUses + 1;
+        return enhanced;
+    }
+
+    public void RecordHit(Damageable target, float damage)
+    {
+        if (!isActiveAndEnabled || !EffectorEquipment.HasFuzz || target == null || !target.isActiveAndEnabled ||
+            target.RemainingHealth <= 0f || (health != null && health.IsDead) ||
+            damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;
+        int stage = rhythm != null ? (int)rhythm.Stage : 0;
+        float total = damage * Mathf.Max(0f, fuzzDamageRatios[stage]);
+        if (total <= 0f || float.IsNaN(total) || float.IsInfinity(total)) return;
+        int ticks = Mathf.Max(1, fuzzTicks);
+        float interval = Mathf.Max(0.01f, fuzzDuration) / ticks;
+        dots.Add(new FuzzDot { target = target, damage = total / ticks, ticks = ticks,
+            interval = interval, nextTick = Time.time + interval });
+    }
+
+    private void AdvanceFuzz(float currentTime)
+    {
+        for (int i = dots.Count - 1; i >= 0; i--)
+        {
+            FuzzDot dot = dots[i];
+            while (dot.ticks > 0 && currentTime + 0.00001f >= dot.nextTick)
+            {
+                if (dot.target == null || !dot.target.isActiveAndEnabled || dot.target.RemainingHealth <= 0f)
+                { dot.ticks = 0; break; }
+                float before = dot.target.RemainingHealth;
+                if (dot.target.TryTakeDamage(dot.damage) && health != null)
+                {
+                    float applied = float.IsPositiveInfinity(before) ? dot.damage :
+                        Mathf.Clamp(before - dot.target.RemainingHealth, 0f, dot.damage);
+                    health.Heal(applied * Mathf.Clamp01(fuzzLifeSteal));
+                }
+                dot.ticks--;
+                dot.nextTick += dot.interval;
+            }
+            if (dot.ticks <= 0 || dot.target == null || !dot.target.isActiveAndEnabled || dot.target.RemainingHealth <= 0f)
+                dots.RemoveAt(i);
+        }
+    }
+
+    private void ResetEffects()
+    {
+        skillUses = 0;
+        dots.Clear();
+        lifeVersion = rhythm != null ? rhythm.LifeVersion : 0;
+    }
+
     private sealed class EchoAttack
     {
         public float delay, damage;
@@ -95,12 +177,17 @@ public class PlayerEffector : MonoBehaviour
         RefreshEquipment();
     }
 
-    private void RefreshEquipment() => SetEnabled(EffectorEquipment.HasEchoPick);
+    private void RefreshEquipment()
+    {
+        SetEnabled(EffectorEquipment.HasEchoPick);
+        ResetEffects();
+    }
 
     private void Update()
     {
         if (wasOn != effectorOn) SetEnabled(effectorOn);
-        if (health != null && health.IsDead) ClearEcho();
+        if ((health != null && health.IsDead) || (rhythm != null && rhythm.LifeVersion != lifeVersion))
+        { ClearEcho(); ResetEffects(); }
     }
 
     public void SetEnabled(bool value)
@@ -128,6 +215,8 @@ public class PlayerEffector : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if ((health != null && health.IsDead) || (rhythm != null && rhythm.LifeVersion != lifeVersion)) ResetEffects();
+        if (EffectorEquipment.HasFuzz) AdvanceFuzz(Time.time);
         BeginRecording();
         BoxCollider2D box = attack.CurrentAttackHitbox;
         if (CanRecord && recording != null && attack.IsAttacking && attack.IsDamageActive && box != null && box.enabled)
@@ -254,6 +343,7 @@ public class PlayerEffector : MonoBehaviour
     private void OnDisable()
     {
         EffectorEquipment.Changed -= RefreshEquipment;
+        ResetEffects();
         ClearEcho();
     }
 

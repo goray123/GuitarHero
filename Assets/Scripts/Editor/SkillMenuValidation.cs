@@ -45,7 +45,7 @@ public static class SkillMenuValidation
             var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
             Check(root.GetComponent<EffectorMenu>().IsSkillMenu, "Saved menu uses skill equipment mode");
             var grid = root.GetComponentInChildren<GridLayoutGroup>();
-            Check(grid.constraintCount == 6 && grid.transform.childCount == 3, "Same six-column inventory with three real skills");
+            Check(grid.constraintCount == 6 && grid.transform.childCount == SkillEquipment.SkillCount, "Six-column inventory shows every skill");
             Check(root.transform.Find("EquippedSkill1") != null && root.transform.Find("EquippedSkill2") != null,
                 "Exactly two equipped slots are saved");
             Check(Mathf.Approximately(root.transform.Find("ScreenDimmer").GetComponent<Image>().color.a, .8f), "Same 80 percent dimmer");
@@ -57,7 +57,7 @@ public static class SkillMenuValidation
                 Canvas.ForceUpdateCanvases();
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)grid.transform);
                 var first = (RectTransform)grid.transform.GetChild(0);
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < SkillEquipment.SkillCount; i++)
                 {
                     var cell = (RectTransform)grid.transform.GetChild(i);
                     Check(Vector2.Distance(cell.anchoredPosition, first.anchoredPosition + Vector2.right * i * 216) < .1f,
@@ -70,7 +70,7 @@ public static class SkillMenuValidation
                     Check(cell.Cast<Transform>().Count(x => x.name == "Key") == 1, "One key label per pick");
                 }
             }
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < SkillEquipment.SkillCount; i++)
             {
                 var image = new Texture2D(2, 2);
                 image.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(SkillEquipment.Icon(i))));
@@ -126,7 +126,7 @@ public static class SkillMenuValidation
             PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
             Check(SkillEquipment.IsEquipped(0) && SkillEquipment.IsEquipped(1) && !SkillEquipment.IsEquipped(2), "New saves default to A and S");
             PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
-            Check(!SkillEquipment.TryEquip(-1) && !SkillEquipment.TryEquip(3), "Invalid skill IDs are rejected");
+            Check(!SkillEquipment.TryEquip(-1) && !SkillEquipment.TryEquip(SkillEquipment.SkillCount), "Invalid skill IDs are rejected");
             float scale = Time.timeScale;
             var player = Object.FindFirstObjectByType<PlayerMovement>();
             bool enabled = player.enabled;
@@ -224,19 +224,23 @@ public static class SkillMenuValidation
         var ui = player.GetComponent<PlayerRhythmGaugeUI>();
         var chord = player.GetComponent<PlayerChordStrike>();
         var spin = player.GetComponent<PlayerGuitarSpin>();
+        var rock = player.GetComponent<PlayerRockAndRoll>();
         const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
         var guitar = ((GameObject)typeof(PlayerRhythmGaugeUI).GetField("hudRoot", flags).GetValue(ui)).transform.Find("Guitar");
         var chordTime = typeof(PlayerChordStrike).GetField("nextUseTime", flags);
         var airTime = typeof(PlayerChordStrike).GetField("nextDownwardUseTime", flags);
         var spinTime = typeof(PlayerGuitarSpin).GetField("nextUseTime", flags);
+        var rockTime = typeof(PlayerRockAndRoll).GetField("nextUseTime", flags);
         object oldChord = chordTime.GetValue(chord), oldAir = airTime.GetValue(chord), oldSpin = spinTime.GetValue(spin);
+        object oldRock = rockTime.GetValue(rock);
         try
         {
             chordTime.SetValue(chord, Time.time + 4f);
             airTime.SetValue(chord, Time.time + 1.5f);
             spinTime.SetValue(spin, Time.time + 3f);
-            float[] fractions = { .8f, .3f, .5f };
-            string[] times = { "4.0", "1.5", "3.0" };
+            rockTime.SetValue(rock, Time.time + 15f);
+            float[] fractions = { 4f / 7f, 1.5f / 7f, 3f / 20f, .5f };
+            string[] times = { "4.0", "1.5", "3.0", "15.0" };
             for (int first = 0; first < SkillEquipment.SkillCount; first++)
                 for (int second = 0; second < SkillEquipment.SkillCount; second++)
                 {
@@ -283,6 +287,7 @@ public static class SkillMenuValidation
             chordTime.SetValue(chord, oldChord);
             airTime.SetValue(chord, oldAir);
             spinTime.SetValue(spin, oldSpin);
+            rockTime.SetValue(rock, oldRock);
         }
     }
 
@@ -293,6 +298,7 @@ public static class SkillMenuValidation
         var keyboard = InputSystem.AddDevice<Keyboard>();
         var chord = player.GetComponent<PlayerChordStrike>();
         var spin = player.GetComponent<PlayerGuitarSpin>();
+        var rock = player.GetComponent<PlayerRockAndRoll>();
         void Keys(params Key[] keys)
         {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
@@ -303,11 +309,14 @@ public static class SkillMenuValidation
             Keys();
             chord.enabled = false;
             spin.enabled = false;
+            rock.enabled = false;
             foreach (var field in new[] { "nextUseTime", "nextDownwardUseTime" })
                 typeof(PlayerChordStrike).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(chord, 0f);
             typeof(PlayerGuitarSpin).GetField("nextUseTime", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(spin, 0f);
+            typeof(PlayerRockAndRoll).GetField("nextUseTime", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(rock, 0f);
             chord.enabled = true;
             spin.enabled = true;
+            rock.enabled = true;
         }
         try
         {
@@ -343,27 +352,61 @@ public static class SkillMenuValidation
                             Check(spin.IsSpinning, $"{key} starts and holds spin");
                             var other = key == Key.A ? Key.S : Key.A;
                             Keys(key, other);
-                            Keys(key);
-                            Check(spin.IsSpinning, "Releasing the other slot does not stop spin");
+                            if (SkillEquipment.AtSlot(key == Key.A ? 1 : 0) == SkillEquipment.ChordStrike)
+                            {
+                                Call(chord, "UpdateSkill", Time.time);
+                                Check(!spin.BlocksActions && chord.BlocksActions && spin.CooldownRemaining > 0f,
+                                    "Chord Strike interrupts spin and starts its cooldown");
+                            }
+                            else
+                            {
+                                Keys(key);
+                                Check(spin.IsSpinning, "Releasing the other slot does not stop spin");
+                            }
                             Keys();
                             Check(!spin.BlocksActions, "Releasing the assigned key stops spin");
                         }
+                        else if (skill == SkillEquipment.RockAndRoll)
+                        {
+                            float now = Time.time;
+                            Check(Requested(rock) && !Requested(chord) && !Requested(spin), $"{key} reserves assigned charge");
+                            Call(rock, "UpdateCharge", now);
+                            Check(rock.IsPresenting && rock.CooldownRemaining == 0f, "Charge begins before cooldown");
+                            Call(rock, "UpdateCharge", now + 4f);
+                            Check(rock.IsPresenting && rock.CooldownRemaining == 0f, "Holding beyond three seconds never auto-fires");
+                            Check(Mathf.Abs((float)Call(rock, "ChargeFraction", now + 1.5f) - 0.5f) < 0.001f &&
+                                (float)Call(rock, "ChargeFraction", now + 4f) == 1f, "Charge scales linearly and caps at three seconds");
+                            Keys(key, key == Key.A ? Key.S : Key.A, Key.X, Key.Z, Key.C, Key.RightArrow);
+                            Call(player, "Update");
+                            Call(player, "UpdateMovement", now);
+                            var attack = player.GetComponent<PlayerAttack>();
+                            Call(attack, "UpdateAttack", now);
+                            Check(!Requested(chord) && !Requested(spin) && !attack.IsAttacking && !player.IsSliding &&
+                                body.linearVelocity == Vector2.zero, "Charge blocks the other skill, attacks, jumps and movement");
+                            Keys();
+                            Call(rock, "UpdateCharge", now);
+                            Check(Mathf.Abs(rock.CooldownRemaining - 30f) < 0.001f, "Releasing the assigned key starts the cooldown");
+                            Call(rock, "UpdateCharge", now + 1f);
+                            Check(!rock.BlocksActions, "Swing follow-through releases action lock");
+                            Keys(key);
+                            Check(!Requested(rock), "Cooldown blocks new charges");
+                        }
                         else if (skill >= 0)
                         {
-                            bool downward = (bool)typeof(PlayerChordStrike).GetField("downward", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(chord);
+                            bool downward = (bool)typeof(PlayerChordStrike).GetField("requestedDownward", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(chord);
                             Check(Requested(chord) && !Requested(spin) && downward == (skill == SkillEquipment.AirShot),
                                 $"{key} reserves assigned note skill {skill}");
                             Call(chord, "UpdateSkill", Time.time);
                             Check(chord.BlocksActions, $"{key} starts assigned note skill {skill}");
                         }
-                        else Check(!chord.BlocksActions && !spin.BlocksActions, "D cannot use any skill");
+                        else Check(!chord.BlocksActions && !spin.BlocksActions && !rock.BlocksActions, "D cannot use any skill");
                     }
                     ResetSkills();
                     SkillEquipment.Unequip(first);
                     Check(SkillEquipment.AtSlot(0) == second && SkillEquipment.AtSlot(1) == -1 &&
                         SkillEquipment.Key(first) == "미장착", "Removing A moves the remaining skill to A and leaves S empty");
                     Keys(Key.S);
-                    Check(!chord.BlocksActions && !spin.BlocksActions, "Empty S slot cannot activate a skill");
+                    Check(!chord.BlocksActions && !spin.BlocksActions && !rock.BlocksActions, "Empty S slot cannot activate a skill");
                     ResetSkills();
                 }
         }
@@ -372,6 +415,7 @@ public static class SkillMenuValidation
             Keys();
             chord.enabled = false; chord.enabled = true;
             spin.enabled = false; spin.enabled = true;
+            rock.enabled = false; rock.enabled = true;
             InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = previousBackground;
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;

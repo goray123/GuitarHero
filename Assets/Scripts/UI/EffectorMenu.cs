@@ -25,6 +25,8 @@ public class EffectorMenu : MonoBehaviour
 
     [SerializeField] private TMP_FontAsset font;
     [SerializeField] private UIButton pickButton, equipButton, equippedButton, closeButton;
+    [SerializeField] private UIButton[] effectorButtons;
+    private int selectedEffector;
     [SerializeField] private UIImage equippedIcon;
     [SerializeField] private TMP_Text actionLabel, statusLabel;
     [SerializeField] private GameObject detail, selection;
@@ -99,9 +101,18 @@ public class EffectorMenu : MonoBehaviour
         }
         else
         {
-            pickButton.onClick.AddListener(SelectEcho);
-            equippedButton.onClick.AddListener(() => Focus(equippedButton));
-            TrackFocus(pickButton);
+            EnsureEffectorChoices();
+            for (int i = 0; i < effectorButtons.Length; i++)
+            {
+                int index = i;
+                effectorButtons[i].onClick.AddListener(() => SelectEffector(index));
+                TrackFocus(effectorButtons[i]);
+            }
+            equippedButton.onClick.AddListener(() =>
+            {
+                int index = System.Array.IndexOf(EffectorEquipment.Ids, EffectorEquipment.EquippedId);
+                if (index >= 0) SelectEffector(index);
+            });
             TrackFocus(equippedButton);
         }
         equipButton.onClick.AddListener(ToggleEquip);
@@ -128,12 +139,14 @@ public class EffectorMenu : MonoBehaviour
             Suspend(player.GetComponent<PlayerAttack>());
             Suspend(player.GetComponent<PlayerChordStrike>());
             Suspend(player.GetComponent<PlayerGuitarSpin>());
+            Suspend(player.GetComponent<PlayerRockAndRoll>());
             Suspend(player);
         }
         previousScale = Time.timeScale;
         Time.timeScale = 0f;
         hasPause = true;
         selectedSkill = 0;
+        selectedEffector = 0;
         selectedBoss = 0;
         bossSelectedFrame = openedFrame;
         transitioning = false;
@@ -212,6 +225,16 @@ public class EffectorMenu : MonoBehaviour
                 Refresh();
             }
         }
+        else
+        {
+            int index = System.Array.IndexOf(effectorButtons, button);
+            if (button == equippedButton) index = System.Array.IndexOf(EffectorEquipment.Ids, EffectorEquipment.EquippedId);
+            if (index >= 0 && selectedEffector != index)
+            {
+                selectedEffector = index;
+                Refresh();
+            }
+        }
         var rect = (RectTransform)selection.transform;
         rect.SetParent(button.transform, false);
         rect.anchorMin = Vector2.zero;
@@ -222,7 +245,14 @@ public class EffectorMenu : MonoBehaviour
 
     public void SelectEcho()
     {
+        SelectEffector(0);
+    }
+
+    private void SelectEffector(int index)
+    {
+        selectedEffector = index;
         detail.SetActive(true);
+        Refresh();
         Focus(equipButton);
     }
 
@@ -235,8 +265,9 @@ public class EffectorMenu : MonoBehaviour
             else SkillEquipment.TryEquip(selectedSkill);
             return;
         }
-        if (EffectorEquipment.HasEchoPick) EffectorEquipment.Unequip();
-        else EffectorEquipment.EquipEcho();
+        string id = EffectorEquipment.Ids[selectedEffector];
+        if (EffectorEquipment.EquippedId == id) EffectorEquipment.Unequip();
+        else EffectorEquipment.Equip(id);
     }
 
     public void Unequip()
@@ -249,17 +280,53 @@ public class EffectorMenu : MonoBehaviour
     {
         if (isBossMenu) { RefreshBosses(); return; }
         if (isSkillMenu) { RefreshSkills(); return; }
-        bool equipped = EffectorEquipment.HasEchoPick;
+        bool equipped = EffectorEquipment.HasEffector;
+        string selectedId = EffectorEquipment.Ids[selectedEffector];
         equippedIcon.enabled = equipped;
+        equippedIcon.sprite = EffectorEquipment.EchoIcon;
+        equippedIcon.color = EffectorEquipment.Tint(EffectorEquipment.EquippedId);
         equippedButton.interactable = equipped;
-        statusLabel.text = equipped ? "딜레이\n장착 중" : "장착된 이펙터 없음";
-        actionLabel.text = equipped ? "해제" : "장착";
-        Navigate(pickButton, equipped ? equippedButton : closeButton, null, null, equipButton);
+        statusLabel.text = equipped ? EffectorEquipment.Name(EffectorEquipment.EquippedId) + "\n장착 중" : "장착된 이펙터 없음";
+        actionLabel.text = selectedId == EffectorEquipment.EquippedId ? "해제" : "장착";
+        detail.transform.Find("Title").GetComponent<TMP_Text>().text = EffectorEquipment.Name(selectedId);
+        detail.transform.Find("Description").GetComponent<TMP_Text>().text = EffectorEquipment.Description(selectedId);
+        for (int i = 0; i < effectorButtons.Length; i++)
+            Navigate(effectorButtons[i], equipped ? equippedButton : closeButton, null,
+                i > 0 ? effectorButtons[i - 1] : null, i + 1 < effectorButtons.Length ? effectorButtons[i + 1] : equipButton);
         Navigate(equippedButton, closeButton, pickButton, null, equipButton);
-        Navigate(equipButton, equipped ? equippedButton : pickButton, null, pickButton, null);
+        Navigate(equipButton, equipped ? equippedButton : pickButton, null, effectorButtons[selectedEffector], null);
         Navigate(closeButton, null, equipped ? equippedButton : pickButton, null, equipButton);
         if (!equipped && EventSystem.current.currentSelectedGameObject == equippedButton.gameObject)
             Focus(pickButton);
+    }
+
+    public void EnsureEffectorChoices()
+    {
+        if (effectorButtons != null && effectorButtons.Length == EffectorEquipment.Ids.Length) return;
+        effectorButtons = new UIButton[EffectorEquipment.Ids.Length];
+        for (int i = 0; i < effectorButtons.Length; i++)
+        {
+            var button = i == 0 ? pickButton : Instantiate(pickButton, pickButton.transform.parent);
+            button.name = i == 0 ? "Delay" : EffectorEquipment.Ids[i];
+            if (i > 0)
+            {
+                var border = button.transform.Find("Selection");
+                if (border != null)
+                {
+                    border.gameObject.SetActive(false);
+                    if (Application.isPlaying) Destroy(border.gameObject); else DestroyImmediate(border.gameObject);
+                }
+            }
+            var icon = button.transform.Find("Icon").GetComponent<UIImage>();
+            icon.sprite = EffectorEquipment.EchoIcon;
+            icon.color = EffectorEquipment.Tint(EffectorEquipment.Ids[i]);
+            var label = button.transform.Find("Name").GetComponent<TMP_Text>();
+            label.text = EffectorEquipment.Name(EffectorEquipment.Ids[i]);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 22;
+            label.fontSizeMax = 34;
+            effectorButtons[i] = button;
+        }
     }
 
     private void SelectSkill(int skill)
