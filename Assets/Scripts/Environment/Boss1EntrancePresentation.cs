@@ -193,10 +193,10 @@ public class Boss1EntrancePresentation : MonoBehaviour
 
     public void ResetPresentation()
     {
-        if (hitStop != null) hitStop.EndSlowMotion();
         if (fillingHealth && boss != null) boss.SetEntranceProgress(1f);
         fillingHealth = false;
         if (!presenting) return;
+        if (hitStop != null) hitStop.EndSlowMotion();
         falling = false;
         SetFraming(0f);
         cameraFollow.ClearCinematicFocus();

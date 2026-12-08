@@ -242,12 +242,43 @@ public static class BossMenuValidation
             body.linearVelocity = Vector2.zero;
             await Until(() => encounter.CurrentPhase == Boss1Encounter.Phase.Combat);
             var boss = Object.FindFirstObjectByType<Boss1Health>();
+            var bossBody = boss.GetComponent<Rigidbody2D>();
+            bossBody.position += Vector2.up * 3f;
+            player.GetComponent<PlayerHitStop>().StopFor(0.12f);
             boss.TryTakeDamage(boss.MaxHealth);
-            Check(encounter.CurrentPhase == Boss1Encounter.Phase.Cleared && BossProgress.IsCleared(Arena), "Actual boss defeat saves its clear status");
-            Object.FindFirstObjectByType<BossClearMenu>().ReturnToLobby();
+            Check(encounter.CurrentPhase == Boss1Encounter.Phase.Defeat && BossProgress.IsCleared(Arena) &&
+                Object.FindFirstObjectByType<BossClearMenu>() == null && !boss.TryTakeDamage(1f),
+                "Defeat saves progress immediately and delays the result menu");
+
+            var camera = Object.FindFirstObjectByType<CityCameraFollow>().ViewCamera;
+            float combatSize = camera.orthographicSize;
+            var art = boss.GetComponent<Boss1SlamSpriteVisual>();
+            var frames = new HashSet<string>();
+            bool sawZoom = false;
+            bool sawSlowMotion = false;
+            bool sawExplosion = false;
+            await Until(() =>
+            {
+                sawZoom |= camera.orthographicSize < combatSize * 0.9f;
+                sawSlowMotion |= Mathf.Approximately(Time.timeScale, scale * 0.3f) && !player.enabled;
+                var sprite = art.BodyRenderer?.sprite;
+                if (sprite != null) frames.Add(sprite.name);
+                var blast = encounter.transform.Find("Boss Defeat Explosions/Boss Core Explosion")?.GetComponent<SpriteRenderer>();
+                sawExplosion |= blast != null && blast.enabled && blast.sprite != null;
+                return encounter.CurrentPhase == Boss1Encounter.Phase.Cleared;
+            });
+            Check(sawZoom && sawSlowMotion && sawExplosion &&
+                frames.IsSupersetOf(new[] { "Recoil", "Stagger", "Kneel", "Collapsed" }),
+                "The defeat sequence plays all four sprites, the camera zoom, slow motion, and the core explosion");
+            var result = Object.FindFirstObjectByType<BossClearMenu>();
+            Check(result != null && Time.timeScale == 0f && !player.enabled && Mathf.Approximately(camera.orthographicSize, combatSize) &&
+                !bossBody.simulated && Mathf.Abs(boss.transform.position.y - 0.02f) < 0.08f,
+                "Results open after the airborne boss settles and encounter framing is restored");
+            result.ReturnToLobby();
             await Until(() => SceneManager.GetActiveScene().name == "Lobby");
             await NextFrame();
             await NextFrame();
+            Check(Mathf.Approximately(Time.timeScale, scale), "Leaving the clear menu restores gameplay speed");
             EffectorMenu.ShowBosses();
             menu = Object.FindFirstObjectByType<EffectorMenu>();
             Check(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0/State").GetComponent<TMP_Text>().text == "클리어", "Returning to lobby displays the saved clear status");

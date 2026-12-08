@@ -133,6 +133,8 @@ public class Boss1Health : Damageable
             if (missiles != null) missiles.enabled = false;
             var rear = GetComponent<Boss1RearMissiles>();
             if (rear != null) rear.enabled = false;
+            var barrage = GetComponent<Boss1MissileBarrage>();
+            if (barrage != null) barrage.enabled = false;
             Defeated?.Invoke();
         }
         else if (!IsPhaseTwo && CurrentHealth <= MaxHealth * 0.5f)
