@@ -164,16 +164,58 @@ public static class AttackVisualsValidation
             Check(trail != null && renderer.sharedMaterial != null && !renderer.enabled,
                 "Player prefab connects the trail material and starts with the trail hidden");
 
+            var animator = player.GetComponent<Animator>();
+            var playerSprite = player.GetComponent<SpriteRenderer>();
+            Vector3[] rightBounds = new Vector3[3];
             foreach (int step in new[] { 1, 2, 3 })
-            foreach (float facing in new[] { 1f, -1f })
             {
-                StartSwing(attack, step, facing);
+                StartSwing(attack, step);
                 Call(trail, "LateUpdate");
-                BoxCollider2D box = attack.CurrentAttackHitbox;
-                Check(renderer.enabled && Vector3.Distance(renderer.bounds.center, box.bounds.center) < 0.0001f &&
-                    Vector3.Distance(renderer.bounds.size, box.bounds.size) < 0.0001f,
-                    $"Attack {step}, facing {facing}: trail reaches the actual hitbox extents");
+                Check(renderer.enabled && playerSprite.sprite.name.StartsWith($"BasicAttack_{step}_"),
+                    $"Attack {step} plays its new sprite sequence and reveals a trail");
+                Bounds facingRight = renderer.bounds;
+                rightBounds[step - 1] = facingRight.size;
+                Capture(camera, $"attack-trail-combo-{step}");
+                StartSwing(attack, step, -1f);
+                Call(attack, "UpdateHitboxDirection");
+                Call(trail, "LateUpdate");
+                Bounds facingLeft = renderer.bounds;
+                Check(playerSprite.flipX && Mathf.Abs(facingRight.center.x + facingLeft.center.x) < 0.0001f &&
+                    Vector3.Distance(facingRight.size, facingLeft.size) < 0.0001f,
+                    $"Attack {step} mirrors its sprite and trail together");
             }
+            Check(rightBounds[1].x > rightBounds[1].y && rightBounds[2].y > rightBounds[2].x &&
+                rightBounds[0].y > rightBounds[1].y,
+                "Return swing stays low, overhead swing rises, and the slam has a tall trail");
+            Check(playerSprite.sprite.name == "BasicAttack_3_07" &&
+                Object.FindObjectsByType<BluntHitBurst>(FindObjectsSortMode.None).Length == 2,
+                "Each slam preview triggers one impact and uses the contact pose");
+
+            animator.SetFloat("AttackProgress", 0.8f);
+            animator.Play("Base Layer.PlayerRockAndRoll");
+            animator.Update(0f);
+            Check(playerSprite.sprite.name.StartsWith("Player_attack3_"), "RockAndRoll still uses its original clip");
+
+            var rhythm = player.GetComponent<PlayerRhythmGauge>();
+            rhythm.enabled = true;
+            Call(rhythm, "SetGauge", 1000f);
+            var echo = player.GetComponent<PlayerEffector>();
+            Set(echo, "echoDelay", 0f);
+            echo.SetEnabled(true);
+            StartSwing(attack, 2);
+            Call(trail, "LateUpdate");
+            Call(echo, "LateUpdate");
+            MeshRenderer echoRenderer = Get<MeshRenderer>(echo, "echoTrailRenderer");
+            Mesh echoMesh = Get<Mesh>(echo, "echoTrailMesh");
+            Check(attack.CurrentAttackSpeedMultiplier > 1f && Mathf.Abs(attack.SwingProgress - 0.6f) < 0.001f &&
+                renderer.enabled && playerSprite.sprite.name.StartsWith("BasicAttack_2_"),
+                "The new sprite and trail stay aligned at a higher rhythm attack speed");
+            Check(echoRenderer.enabled && Get<SpriteRenderer>(echo, "echo").sprite == playerSprite.sprite &&
+                echoMesh.vertexCount == mesh.vertexCount && Vector3.Distance(echoMesh.bounds.size, renderer.bounds.size) < 0.0001f,
+                "The effector replays the new sprite and trail together");
+            echo.SetEnabled(false);
+            rhythm.enabled = false;
+
             foreach (float vertical in new[] { 1f, -1f })
             {
                 StartSwing(attack, 1, 1f, vertical);
@@ -188,7 +230,7 @@ public static class AttackVisualsValidation
             float whiffAlpha = TotalAlpha(mesh);
             double noPulse = Get<double>(trail, "pulseStartedAt");
             Check(target.GetComponent<EnemyHitFlash>() == null && double.IsNegativeInfinity(noPulse),
-                "A whiff draws the range without flashing a target or pulsing the trail");
+                "A whiff draws the swing without flashing a target or pulsing the trail");
             Capture(camera, "attack-trail-whiff");
             attack.TryHit(attack.CurrentAttackHitbox, target.GetComponent<BoxCollider2D>());
             Call(trail, "LateUpdate");
@@ -235,7 +277,7 @@ public static class AttackVisualsValidation
             StartSwing(attack, 1);
             Set(attack, "windupEndTime", Time.time - Get<float>(attack, "activeDuration") - 0.01f);
             await WaitReal(0.12f);
-            Check(!renderer.enabled, "The range trail fades out after the swing");
+            Check(!renderer.enabled, "The trail fades out after the swing");
             StartSwing(attack, 2);
             trail.enabled = false;
             Check(!renderer.enabled, "Disabling trail feedback hides its renderer immediately");

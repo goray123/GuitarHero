@@ -283,8 +283,7 @@ public class EffectorMenu : MonoBehaviour
         bool equipped = EffectorEquipment.HasEffector;
         string selectedId = EffectorEquipment.Ids[selectedEffector];
         equippedIcon.enabled = equipped;
-        equippedIcon.sprite = EffectorEquipment.EchoIcon;
-        equippedIcon.color = EffectorEquipment.Tint(EffectorEquipment.EquippedId);
+        equippedIcon.sprite = EffectorEquipment.Icon(EffectorEquipment.EquippedId);
         equippedButton.interactable = equipped;
         statusLabel.text = equipped ? EffectorEquipment.Name(EffectorEquipment.EquippedId) + "\n장착 중" : "장착된 이펙터 없음";
         actionLabel.text = selectedId == EffectorEquipment.EquippedId ? "해제" : "장착";
@@ -318,8 +317,7 @@ public class EffectorMenu : MonoBehaviour
                 }
             }
             var icon = button.transform.Find("Icon").GetComponent<UIImage>();
-            icon.sprite = EffectorEquipment.EchoIcon;
-            icon.color = EffectorEquipment.Tint(EffectorEquipment.Ids[i]);
+            icon.sprite = EffectorEquipment.Icon(EffectorEquipment.Ids[i]);
             var label = button.transform.Find("Name").GetComponent<TMP_Text>();
             label.text = EffectorEquipment.Name(EffectorEquipment.Ids[i]);
             label.enableAutoSizing = true;

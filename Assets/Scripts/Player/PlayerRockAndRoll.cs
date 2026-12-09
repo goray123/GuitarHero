@@ -143,7 +143,7 @@ public class PlayerRockAndRoll : MonoBehaviour
             playerSprite.flipX = facing < 0f;
             animator.SetBool("IsAttacking", true);
             animator.SetFloat("AttackProgress", 0f);
-            animator.Play("Base Layer.PlayerAttack3", 0, 0f);
+            animator.Play("Base Layer.PlayerRockAndRoll", 0, 0f);
         }
         if (charging && released)
         {

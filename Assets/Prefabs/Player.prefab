@@ -506,6 +506,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 49f415d7453743a794fdaaf168db3443, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHitEffects
+  slamEffectPrefab: {fileID: 8982713638201100070, guid: ab59c81d8db54cb88a4cf1d95af7c604, type: 3}
   hitEffectPrefab: {fileID: 8982713638201100070, guid: f90ea5733602bb54eb63e768b924339d, type: 3}
   basicScale: 1
   thirdScale: 1.5

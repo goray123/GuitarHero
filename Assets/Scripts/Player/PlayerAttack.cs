@@ -123,8 +123,8 @@ public class PlayerAttack : MonoBehaviour
     private bool slamPresented;
 
     // 원본 스프라이트의 준비 / 휘두르기 / 마무리 구간 경계
-    private static readonly float[] SwingStarts = { 11f / 21f, 8f / 15f, 14f / 24f };
-    private static readonly float[] SwingEnds = { 15f / 21f, 11f / 15f, 20f / 24f };
+    private static readonly float[] SwingStarts = { 8f / 20f, 7f / 20f, 10f / 24f };
+    private static readonly float[] SwingEnds = { 18f / 20f, 18f / 20f, 18f / 24f };
 
     public bool IsAttacking => isAttacking;
     // 잔상은 공격 시작 시 고정한 피해 배율과 타격 번호를 사용.
@@ -146,7 +146,7 @@ public class PlayerAttack : MonoBehaviour
         comboStep == 1 ? attack1Hitbox : comboStep == 2 ? attack2Hitbox : attack3Hitbox;
     public Vector2 SwingDirection => verticalAttackDirection != 0f ? Vector2.up * verticalAttackDirection :
         comboStep == 3 ? Vector2.down : Vector2.right;
-    public float SwingProgress => Mathf.Clamp01((Time.time - windupEndTime) / Mathf.Max(0.01f, activeDuration));
+    public float SwingProgress => SwingProgressAt(Time.time);
     private bool IsSliding => movement != null && movement.IsSliding;
     private bool IsUsingSkill => (chordStrike != null && chordStrike.BlocksActions) ||
         (guitarSpin != null && guitarSpin.BlocksActions) || (rockAndRoll != null && rockAndRoll.BlocksActions);
@@ -463,16 +463,24 @@ public class PlayerAttack : MonoBehaviour
         float progress;
         if (currentTime < windupEndTime)
             progress = Mathf.Lerp(0f, swingStart, Mathf.InverseLerp(attackStartTime, windupEndTime, currentTime));
-        else if (isDiveAttack && currentTime < activeEndTime)
-            // 휘두르기를 재생한 뒤 착지 판정이 끝날 때까지 마지막 자세 유지
-            progress = Mathf.Lerp(swingStart, swingEnd,
-                Mathf.InverseLerp(windupEndTime, windupEndTime + activeDuration, currentTime));
         else if (currentTime < activeEndTime)
-            progress = Mathf.Lerp(swingStart, swingEnd, Mathf.InverseLerp(windupEndTime, activeEndTime, currentTime));
+            progress = Mathf.Lerp(swingStart, swingEnd, SwingProgressAt(currentTime));
         else
             progress = Mathf.Lerp(swingEnd, 1f, Mathf.InverseLerp(activeEndTime, attackEndTime, currentTime));
         // Inspector의 각 구간 시간에 애니메이션도 맞춤
         animator.SetFloat("AttackProgress", progress);
+    }
+
+    private float SwingProgressAt(float currentTime)
+    {
+        if (comboStep != 3)
+            return Mathf.InverseLerp(windupEndTime, windupEndTime + activeDuration, currentTime);
+        if (slamPresented)
+            return 1f;
+
+        // When falling past a ledge, hold the pre-impact pose until the actual landing.
+        float descent = Mathf.Max(2f * Time.fixedDeltaTime, hopHeight / Mathf.Max(0.01f, thirdAttackFallSpeed));
+        return 0.99f * Mathf.InverseLerp(windupEndTime, windupEndTime + descent, currentTime);
     }
 
     private void UpdateHitboxes()

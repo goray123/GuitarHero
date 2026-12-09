@@ -19,6 +19,66 @@
       "unity": { "sprite_mode": "Single", "filter": "Point", "mipmaps": false, "max_texture_size": 1024 },
       "technical_checks_passed": true,
       "visual_review": "실제 1920x1080 로비 메뉴에서 아이콘과 투명 배경 확인"
+    },
+    {
+      "id": "distortion-pedal",
+      "path": "Assets/Resources/Effector/DistortionPedal.png",
+      "role": "이펙터 목록, 장착 슬롯, 전투 HUD의 디스토션 페달",
+      "dimensions": [256, 256],
+      "alpha": true,
+      "palette": { "requested_primary": "#E74C3C" },
+      "style": "노브 세 개와 번개 무늬가 있는 픽셀풍 금속 페달",
+      "source": {
+        "kind": "ai-generated",
+        "tool": "Built-in image_gen",
+        "date": "2026-12-09",
+        "prompt_record": "Docs/위키/이펙터 교체 UI.md"
+      },
+      "license": "프로젝트용으로 새로 생성. 생성 도구의 이용약관 적용.",
+      "edits": "최근접 축소, 배경의 낮은 알파 정리, 몸체 주색 보정",
+      "unity": { "sprite_mode": "Single", "filter": "Point", "mipmaps": false, "max_texture_size": 256 },
+      "technical_checks_passed": true,
+      "visual_review": "메뉴 아이콘 크기의 투명 배경과 실루엣 확인"
+    },
+    {
+      "id": "overdrive-pedal",
+      "path": "Assets/Resources/Effector/OverdrivePedal.png",
+      "role": "이펙터 목록, 장착 슬롯, 전투 HUD의 오버드라이브 페달",
+      "dimensions": [256, 256],
+      "alpha": true,
+      "palette": { "requested_primary": "#E6A23C" },
+      "style": "노브 두 개와 사선 두 줄이 있는 픽셀풍 금속 페달",
+      "source": {
+        "kind": "ai-generated",
+        "tool": "Built-in image_gen",
+        "date": "2026-12-09",
+        "prompt_record": "Docs/위키/이펙터 교체 UI.md"
+      },
+      "license": "프로젝트용으로 새로 생성. 생성 도구의 이용약관 적용.",
+      "edits": "최근접 축소, 배경의 낮은 알파 정리, 몸체 주색 보정",
+      "unity": { "sprite_mode": "Single", "filter": "Point", "mipmaps": false, "max_texture_size": 256 },
+      "technical_checks_passed": true,
+      "visual_review": "메뉴 아이콘 크기의 투명 배경과 실루엣 확인"
+    },
+    {
+      "id": "fuzz-pedal",
+      "path": "Assets/Resources/Effector/FuzzPedal.png",
+      "role": "이펙터 목록, 장착 슬롯, 전투 HUD의 퍼즈 페달",
+      "dimensions": [256, 256],
+      "alpha": true,
+      "palette": { "requested_primary": "#9B59B6" },
+      "style": "큰 노브 한 개와 파형 무늬가 있는 픽셀풍 금속 페달",
+      "source": {
+        "kind": "ai-generated",
+        "tool": "Built-in image_gen",
+        "date": "2026-12-09",
+        "prompt_record": "Docs/위키/이펙터 교체 UI.md"
+      },
+      "license": "프로젝트용으로 새로 생성. 생성 도구의 이용약관 적용.",
+      "edits": "최근접 축소, 배경의 낮은 알파 정리, 몸체 주색 보정",
+      "unity": { "sprite_mode": "Single", "filter": "Point", "mipmaps": false, "max_texture_size": 256 },
+      "technical_checks_passed": true,
+      "visual_review": "메뉴 아이콘 크기의 투명 배경과 실루엣 확인"
     }
   ]
 }

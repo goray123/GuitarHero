@@ -186,7 +186,6 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         rect.offsetMin = rect.offsetMax = screenOffset;
 
         equippedPick = CreateImage("Equipped Effector", rect);
-        equippedPick.sprite = EffectorEquipment.EchoIcon;
         equippedPick.preserveAspect = true;
         equippedPick.rectTransform.anchorMin = equippedPick.rectTransform.anchorMax = new Vector2(1f, .5f);
         equippedPick.rectTransform.pivot = new Vector2(0f, .5f);
@@ -431,8 +430,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         if (equippedPick != null)
         {
             equippedPick.enabled = EffectorEquipment.HasEffector;
-            equippedPick.sprite = EffectorEquipment.EchoIcon;
-            equippedPick.color = EffectorEquipment.Tint(EffectorEquipment.EquippedId);
+            equippedPick.sprite = EffectorEquipment.Icon(EffectorEquipment.EquippedId);
         }
         for (int slot = 0; slot < skillIcons.Length; slot++)
         {

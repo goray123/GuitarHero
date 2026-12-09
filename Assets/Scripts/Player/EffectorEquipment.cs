@@ -16,6 +16,14 @@ public static class EffectorEquipment
     public static bool HasEffector => Array.IndexOf(Ids, EquippedId) >= 0;
     public static event Action Changed;
     public static Sprite EchoIcon => Resources.Load<Sprite>("Effector/DelayPedal");
+    public static Sprite Icon(string id) => id switch
+    {
+        EchoPickId => EchoIcon,
+        DistortionId => Resources.Load<Sprite>("Effector/DistortionPedal"),
+        OverdriveId => Resources.Load<Sprite>("Effector/OverdrivePedal"),
+        FuzzId => Resources.Load<Sprite>("Effector/FuzzPedal"),
+        _ => null
+    };
     public static string Name(string id) => id == DistortionId ? "디스토션" : id == OverdriveId ? "오버드라이브" : id == FuzzId ? "퍼즈" : "딜레이";
     public static Color Tint(string id) => id == DistortionId ? new Color32(255, 210, 60, 255) :
         id == OverdriveId ? new Color32(255, 130, 65, 255) : id == FuzzId ? new Color32(200, 120, 255, 255) : Color.white;
