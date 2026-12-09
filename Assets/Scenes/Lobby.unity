@@ -1066,10 +1066,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
-    - target: {fileID: 4040330736985524734, guid: c19dae47dbb250c49a48034338ff45fa, type: 3}
-      propertyPath: m_SortingOrder
-      value: 10
-      objectReference: {fileID: 0}
     - target: {fileID: 7965959627824337527, guid: c19dae47dbb250c49a48034338ff45fa, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

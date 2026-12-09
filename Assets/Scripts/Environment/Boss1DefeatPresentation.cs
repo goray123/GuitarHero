@@ -9,9 +9,12 @@ public sealed class Boss1DefeatPresentation : MonoBehaviour
     [SerializeField, Range(0.1f, 1f)] private float slowMotionScale = 0.3f;
     [SerializeField, Range(0f, 0.25f)] private float zoom = 0.24f;
 
-    private const float Duration = 1.72f;
-    private const float FallDuration = 0.48f;
-    private const float FinalBlastTime = 0.83f;
+    private const float Duration = 3f;
+    private const float FallDuration = 0.85f;
+    private const float PosePlaybackRate = 0.55f;
+    private const float FinalBlastTime = 1.85f;
+    private const float FinalBlastDuration = 0.95f;
+    private const float ZoomReleaseTime = 2.4f;
 
     private CityCameraFollow cameraFollow;
     private PlayerHitStop hitStop;
@@ -57,19 +60,19 @@ public sealed class Boss1DefeatPresentation : MonoBehaviour
         {
             float fall = Mathf.Clamp01(elapsed / FallDuration);
             boss.transform.position = new Vector3(start.x, Mathf.Lerp(start.y, groundY, fall * fall), start.z);
-            art.SetDefeatTime(elapsed);
+            art.SetDefeatTime(elapsed * PosePlaybackRate);
 
-            float framing = Mathf.SmoothStep(0f, 1f, elapsed / 0.32f) *
-                (1f - Mathf.SmoothStep(0f, 1f, (elapsed - 1.23f) / (Duration - 1.23f)));
+            float framing = Mathf.SmoothStep(0f, 1f, elapsed / 0.55f) *
+                (1f - Mathf.SmoothStep(0f, 1f, (elapsed - ZoomReleaseTime) / (Duration - ZoomReleaseTime)));
             cameraFollow.SetCinematicFocus(boss.transform, framing, zoom);
 
             Vector3 origin = boss.transform.position;
             PoseBlast(earlyBlast, origin + new Vector3(facing * height * 0.13f, height * 0.55f), height * 0.45f,
-                elapsed - 0.29f, 0.55f);
+                elapsed - 0.48f, 0.7f);
             PoseBlast(secondBlast, origin + new Vector3(facing * height * -0.21f, height * 0.58f), height * 0.53f,
-                elapsed - 0.56f, 0.58f);
+                elapsed - 0.98f, 0.8f);
             PoseBlast(finalBlast, origin + new Vector3(facing * height * 0.14f, height * 0.29f), height * 1.55f,
-                elapsed - FinalBlastTime, Duration - FinalBlastTime);
+                elapsed - FinalBlastTime, FinalBlastDuration);
             if (!playedFinalBlast && elapsed >= FinalBlastTime)
             {
                 playedFinalBlast = true;
@@ -87,7 +90,7 @@ public sealed class Boss1DefeatPresentation : MonoBehaviour
 
         if (!presenting) yield break;
         boss.transform.position = new Vector3(start.x, groundY, start.z);
-        art.SetDefeatTime(Duration);
+        art.SetDefeatTime(Duration * PosePlaybackRate);
         ResetPresentation();
     }
 
