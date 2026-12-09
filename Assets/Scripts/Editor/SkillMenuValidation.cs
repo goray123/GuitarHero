@@ -43,7 +43,8 @@ public static class SkillMenuValidation
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Skills/SkillMenu.prefab");
             var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
-            Check(root.GetComponent<EffectorMenu>().IsSkillMenu, "Saved menu uses skill equipment mode");
+            var menu = root.GetComponent<EffectorMenu>();
+            Check(menu.IsSkillMenu, "Saved menu uses skill equipment mode");
             var grid = root.GetComponentInChildren<GridLayoutGroup>();
             Check(grid.constraintCount == 6 && grid.transform.childCount == SkillEquipment.SkillCount, "Six-column inventory shows every skill");
             Check(root.transform.Find("EquippedSkill1") != null && root.transform.Find("EquippedSkill2") != null,
@@ -56,6 +57,7 @@ public static class SkillMenuValidation
                 ((RectTransform)root.transform).sizeDelta = size;
                 Canvas.ForceUpdateCanvases();
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)grid.transform);
+                CheckSkillTags(menu);
                 var first = (RectTransform)grid.transform.GetChild(0);
                 for (int i = 0; i < SkillEquipment.SkillCount; i++)
                 {
@@ -81,6 +83,40 @@ public static class SkillMenuValidation
         }
         finally { EditorSceneManager.ClosePreviewScene(preview); }
         Debug.Log("PASS: " + passed + " skill layout and asset checks.");
+    }
+
+    private static void CheckSkillTags(EffectorMenu menu)
+    {
+        string[][] expected =
+        {
+            new[] { "캔슬", "캔슬 가능", "데미지", "이동" },
+            new[] { "캔슬", "데미지", "이동" },
+            new[] { "캔슬 가능", "데미지", "방어" },
+            new[] { "데미지", "버스트딜" }
+        };
+        var details = menu.transform.Find("Details");
+        var title = (RectTransform)details.Find("Title");
+        var description = (RectTransform)details.Find("Description");
+        for (int skill = 0; skill < expected.Length; skill++)
+        {
+            Call(menu, "RefreshSkillTags", skill);
+            var row = (RectTransform)details.Find("SkillTags");
+            var badges = row.Cast<RectTransform>().ToArray();
+            var visible = badges.Where(badge => badge.gameObject.activeSelf).ToArray();
+            Check(visible.Select(badge => badge.Find("Label").GetComponent<TMP_Text>().text).SequenceEqual(expected[skill]),
+                "The selected skill shows its tag labels in order: " + SkillEquipment.Name(skill));
+            Check(badges.Select(badge => badge.GetComponent<Image>().color).Distinct().Count() == 6,
+                "All six skill tags have distinct colors");
+            Canvas.ForceUpdateCanvases();
+            Check(visible.All(badge =>
+            {
+                var label = badge.Find("Label").GetComponent<TMP_Text>();
+                label.ForceMeshUpdate();
+                float right = badge.anchoredPosition.x + badge.rect.width;
+                float bottom = row.anchoredPosition.y + badge.anchoredPosition.y - badge.rect.height;
+                return !label.isTextOverflowing && right <= title.rect.width && bottom >= description.offsetMax.y;
+            }), "Skill tags fit above the description: " + SkillEquipment.Name(skill));
+        }
     }
 
     public static void Run()
@@ -149,6 +185,8 @@ public static class SkillMenuValidation
             Check(EventSystem.current.currentSelectedGameObject.name == "Skill_2", "Left returns to the skill chosen for confirmation");
             Submit();
             Check(menu.transform.Find("Details/Title").GetComponent<TMP_Text>().text == "기타 스핀", "Focus updates skill details");
+            Check(menu.transform.Find("Details/SkillTags/방어").gameObject.activeSelf &&
+                !menu.transform.Find("Details/SkillTags/이동").gameObject.activeSelf, "Focus replaces the visible tags");
             Submit();
             Check(SkillEquipment.IsEquipped(2) && SkillEquipment.Key(2) == "A", "First selected skill occupies A");
             EventSystem.current.SetSelectedGameObject(menu.transform.Find("InventoryViewport/InventoryGrid/Skill_0").gameObject);

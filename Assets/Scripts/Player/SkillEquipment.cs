@@ -4,6 +4,17 @@ using UnityEngine;
 // 스킬 ID와 입력 슬롯을 분리하며, 첫 장착은 A·두 번째 장착은 S입니다.
 public static class SkillEquipment
 {
+    [Flags]
+    public enum Tag
+    {
+        Cancel = 1 << 0,
+        Cancelable = 1 << 1,
+        Damage = 1 << 2,
+        Movement = 1 << 3,
+        Defense = 1 << 4,
+        Burst = 1 << 5
+    }
+
     public const int ChordStrike = 0, AirShot = 1, GuitarSpin = 2, RockAndRoll = 3;
     public const int Capacity = 2, SkillCount = 4;
     public const string SaveKey = "Equipment.Skills";
@@ -16,7 +27,7 @@ public static class SkillEquipment
     private static readonly string[] descriptions =
     {
         "기타 코드를 쳐서 음표를 발사하고 뒤로 물러난다.",
-        "공중으로 도약한 뒤, 바라보는 방향으로 음표를 발사한다.",
+        "공중으로 도약한 뒤, 바라보는 방향으로 음표를 발사한다.\n\n오버드라이브로 강화되면 다른 동작을 캔슬할 수 있다.",
         "기타를 휘두르며 피해를 입힌다.",
         "힘을 모아서 크게 기타를 휘두른다."
     };
@@ -43,6 +54,14 @@ public static class SkillEquipment
     public static string SlotKey(int slot) => slot == 0 ? "A" : "S";
     public static string Key(int skill) => IsEquipped(skill) ? SlotKey(AtSlot(0) == skill ? 0 : 1) : "미장착";
     public static string Description(int skill) => descriptions[skill];
+    public static Tag Tags(int skill) => skill switch
+    {
+        ChordStrike => Tag.Cancel | Tag.Cancelable | Tag.Damage | Tag.Movement,
+        AirShot => Tag.Cancel | Tag.Damage | Tag.Movement,
+        GuitarSpin => Tag.Cancelable | Tag.Damage | Tag.Defense,
+        RockAndRoll => Tag.Damage | Tag.Burst,
+        _ => 0
+    };
     public static Sprite Icon(int skill) => Resources.Load<Sprite>("Skills/" + icons[skill]);
     public static int AtSlot(int slot)
     {
