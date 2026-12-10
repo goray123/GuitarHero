@@ -10,28 +10,34 @@ public class PlayerGuitarSpin : MonoBehaviour
     [SerializeField] private InputActionAsset inputActions;
     [Header("Channel (Seconds)")]
     [Tooltip("키를 누르고 있어도 이 시간이 지나면 종료")]
-    [SerializeField, Min(0.02f)] private float maximumDuration = 4f;
+    [SerializeField, Min(0.02f)] private float maximumDuration = 5f;
     [Tooltip("키를 떼거나 최대 시간이 끝난 순간부터 계산")]
-    [SerializeField, Min(0f)] private float cooldownTime = 6f;
+    [SerializeField, Min(0f)] private float cooldownTime = 20f;
     [Header("Damage")]
     [Tooltip("플레이어 몸체 중심에서 양방향으로 공격하는 반지름(월드 유닛)")]
     [SerializeField, Min(0.1f)] private float attackRadius = 1.6f;
     [Tooltip("연속 타격 간격. 리듬 공격속도와 무관")]
-    [SerializeField, Min(0.02f)] private float hitInterval = 0.15f;
-    [Tooltip("타격당 기본 피해. 현재 리듬의 공격력 배율 적용")]
-    [SerializeField, Min(0f)] private float hitDamage = 3f;
+    [SerializeField, Min(0.02f)] private float hitInterval = 0.5f;
+    [Tooltip("첫 평타 공격력을 기준으로 계산하는 타격당 피해 배율")]
+    [SerializeField, Min(0f)] private float hitDamageMultiplier = 0.5f;
     [SerializeField] private LayerMask targetLayers = ~0;
     [Header("Channel Protection")]
     [Tooltip("회전 중 받는 피해 감소 비율")]
-    [SerializeField, Range(0f, 1f)] private float damageReduction = 0.3f;
+    [SerializeField, Range(0f, 1f)] private float damageReduction = 0.5f;
     [Tooltip("회전 중 좌우 이동 속도 배율")]
-    [SerializeField, Range(0f, 1f)] private float moveSpeedMultiplier = 0.4f;
+    [SerializeField, Range(0f, 1f)] private float moveSpeedMultiplier = 0.5f;
+    [Header("Overdrive")]
+    [Tooltip("강화 기타 스핀의 공격 반지름 배율")]
+    [SerializeField, Min(1f)] private float enhancedRadiusMultiplier = 1.5f;
 
     private PlayerMovement movement;
     private PlayerAttack attack;
     private PlayerChordStrike chordStrike;
+    private PlayerRockAndRoll rockAndRoll;
     private PlayerRhythmGauge rhythm;
     private PlayerHealth health;
+    private PlayerEffector effector;
+    private bool enhanced;
     private Collider2D bodyCollider;
     private InputActionMap actions;
     private InputAction spinAction;
@@ -43,12 +49,13 @@ public class PlayerGuitarSpin : MonoBehaviour
 
     public event System.Action<Vector2, Vector2> HitConfirmed;
     public bool IsSpinning => isActiveAndEnabled && active;
+    public bool IsEnhanced => IsSpinning && enhanced;
     public bool BlocksActions => isActiveAndEnabled && (requested || active);
     public float CooldownRemaining => Mathf.Max(0f, nextUseTime - Time.time);
     public float CooldownFraction => cooldownTime > 0f ? Mathf.Clamp01(CooldownRemaining / cooldownTime) : 0f;
     public float MoveSpeedMultiplier => Mathf.Clamp01(moveSpeedMultiplier);
     public float DamageTakenMultiplier => IsSpinning ? 1f - Mathf.Clamp01(damageReduction) : 1f;
-    public float AttackRadius => Mathf.Max(0.1f, attackRadius);
+    public float AttackRadius => Mathf.Max(0.1f, attackRadius) * (IsEnhanced ? Mathf.Max(1f, enhancedRadiusMultiplier) : 1f);
     public Vector2 Center => bodyCollider != null ? (Vector2)bodyCollider.bounds.center : (Vector2)transform.position;
 
     private void Awake()
@@ -56,8 +63,10 @@ public class PlayerGuitarSpin : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         attack = GetComponent<PlayerAttack>();
         chordStrike = GetComponent<PlayerChordStrike>();
+        rockAndRoll = GetComponent<PlayerRockAndRoll>();
         rhythm = GetComponent<PlayerRhythmGauge>();
         health = GetComponent<PlayerHealth>();
+        effector = GetComponent<PlayerEffector>();
         bodyCollider = GetComponent<Collider2D>();
         if (inputActions == null)
         {
@@ -112,10 +121,10 @@ public class PlayerGuitarSpin : MonoBehaviour
 
     private bool CanBegin(float currentTime) => SkillEquipment.IsEquipped(SkillEquipment.GuitarSpin) &&
         !BlocksActions && currentTime >= nextUseTime &&
-        Time.timeScale > 0f && movement.isActiveAndEnabled && movement.IsOnGround &&
+        Time.timeScale > 0f && movement.isActiveAndEnabled && (movement.IsOnGround || (effector != null && effector.IsOverdriveReady)) &&
         !movement.IsSliding && !movement.IsCrouching &&
         (health == null || !health.IsDead) && (attack == null || !attack.IsAttacking) &&
-        (chordStrike == null || !chordStrike.BlocksActions);
+        (chordStrike == null || !chordStrike.BlocksActions) && (rockAndRoll == null || !rockAndRoll.BlocksActions);
 
     private void RequestSpin()
     {
@@ -133,6 +142,7 @@ public class PlayerGuitarSpin : MonoBehaviour
             requested = false;
             if (!spinAction.IsPressed() || !CanBegin(currentTime)) return;
             active = true;
+            enhanced = effector != null && effector.RegisterSkillUse();
             endTime = currentTime + Mathf.Max(0.02f, maximumDuration);
             nextHitTime = currentTime;
             movement.ClearActionRequests();
@@ -158,6 +168,8 @@ public class PlayerGuitarSpin : MonoBehaviour
         movement.ClearActionRequests();
     }
 
+    public void CancelForSkill() => StopSpin(Time.time);
+
     private void DealDamage()
     {
         var filter = new ContactFilter2D { useTriggers = true };
@@ -165,7 +177,7 @@ public class PlayerGuitarSpin : MonoBehaviour
         Vector2 center = Center;
         Physics2D.OverlapCircle(center, AttackRadius, filter, overlaps);
         hitTargets.Clear();
-        float damage = Mathf.Max(0f, hitDamage) * (rhythm != null ? rhythm.AttackDamageMultiplier : 1f);
+        float damage = (attack != null ? attack.BasicAttackDamage : 0f) * Mathf.Max(0f, hitDamageMultiplier);
         foreach (Collider2D other in overlaps)
         {
             Damageable target = other.GetComponentInParent<Damageable>();
@@ -174,6 +186,7 @@ public class PlayerGuitarSpin : MonoBehaviour
             Vector2 direction = ((Vector2)other.bounds.center - center).normalized;
             Vector2 point = other.ClosestPoint(center);
             if (!target.TryTakeDamage(new AttackHit(damage, point, direction, 0))) continue;
+            effector?.RecordHit(target, damage);
             rhythm?.RecordConfirmedDamage(RhythmHitKind.Skill, damage);
             HitConfirmed?.Invoke(point, direction);
         }

@@ -1,0 +1,50 @@
+{
+  "reference": "Assets/Characters/Player/PC_MainSheet.png and the user’s 1–3 combo pose sketch",
+  "assets": [
+    {
+      "path": "Assets/Characters/Player/PC_BasicAttack.png",
+      "source": "OpenAI ImageGen, 2026-12-09, original project character as reference",
+      "generation_ids": [
+        "9ebf9147-3935-4be3-9915-bda406a24b52",
+        "2a0c177b-1178-49f0-b241-1f67c8f85446",
+        "fd28e50d-ba62-4820-8b09-8a0f93ef279c",
+        "92ebf947-52e2-4cfa-b07f-cf9e54e761aa"
+      ],
+      "license": "Generated for this project from its existing character art and user-supplied poses.",
+      "prompt": "Match the existing burgundy-haired guitarist and her instrument. Draw the right-facing overhead sweep, rising return, and two-handed slam with preparation, intermediate, and recovery poses on transparent sheets.",
+      "edit_history": "Selected approach, swing, and recovery drawings, retained the original idle frame, resampled to the native pixel grid, and registered the pelvis and soles.",
+      "technical_checks_passed": true,
+      "checks": "RGBA 1152 × 384 sheet, 25 populated slices with margin, consistent planted baseline, point filtering, and sprite references in order.",
+      "import": {
+        "frame_width": 128,
+        "frame_height": 128,
+        "frames_per_attack": [
+          8,
+          8,
+          9
+        ],
+        "pixels_per_unit": 40,
+        "filter": "Point"
+      }
+    },
+    {
+      "path": "Assets/Effects/BluntHit/GuitarSlam.png",
+      "source": "OpenAI ImageGen, 2026-12-09, new ground impact based on the user sketch",
+      "generation_ids": [
+        "be986ca0-a011-4133-806d-df13a14658bb"
+      ],
+      "license": "Generated for this project.",
+      "prompt": "A four-frame pixel-art ground impact on alpha, from a compact amber contact flash through lateral lightning and scattering stone fragments.",
+      "edit_history": "Sliced and registered each impact frame to one common ground contact point.",
+      "technical_checks_passed": true,
+      "checks": "RGBA 512 × 64 sheet with transparent margins and preserved contact point.",
+      "import": {
+        "frame_width": 128,
+        "frame_height": 64,
+        "frame_count": 4,
+        "pixels_per_unit": 50,
+        "filter": "Point"
+      }
+    }
+  ]
+}

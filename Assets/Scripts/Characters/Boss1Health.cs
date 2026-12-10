@@ -22,6 +22,7 @@ public class Boss1Health : Damageable
     [SerializeField] private Color damageTrailColor = new Color32(255, 226, 165, 255);
 
     public float CurrentHealth { get; private set; }
+    public override float RemainingHealth => CurrentHealth;
     public float MaxHealth => Mathf.Max(1f, maxHealth);
     public string DisplayName => bossName;
     public Font NameFont => nameFont != null ? nameFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -132,6 +133,8 @@ public class Boss1Health : Damageable
             if (missiles != null) missiles.enabled = false;
             var rear = GetComponent<Boss1RearMissiles>();
             if (rear != null) rear.enabled = false;
+            var barrage = GetComponent<Boss1MissileBarrage>();
+            if (barrage != null) barrage.enabled = false;
             Defeated?.Invoke();
         }
         else if (!IsPhaseTwo && CurrentHealth <= MaxHealth * 0.5f)

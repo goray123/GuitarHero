@@ -42,6 +42,9 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private PlayerMovement movement;
     private PlayerChordStrike chordStrike;
     private PlayerGuitarSpin guitarSpin;
+    private PlayerRockAndRoll rockAndRoll;
+    private PlayerEffector effector;
+    private TMP_Text overdriveState;
     private Image dashCooldown;
     private Image equippedPick;
     private readonly int[] equippedSkills = new int[SkillEquipment.Capacity];
@@ -69,6 +72,8 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         chordStrike = GetComponent<PlayerChordStrike>();
         guitarSpin = GetComponent<PlayerGuitarSpin>();
+        rockAndRoll = GetComponent<PlayerRockAndRoll>();
+        effector = GetComponent<PlayerEffector>();
     }
 
     private void OnEnable()
@@ -93,6 +98,11 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (overdriveState != null)
+        {
+            overdriveState.enabled = EffectorEquipment.HasOverdrive && effector != null;
+            if (overdriveState.enabled) overdriveState.text = effector.IsOverdriveReady ? "강화 준비" : effector.OverdriveUses + " / " + effector.OverdriveRequiredUses;
+        }
         RefreshCooldowns();
         RefreshAura();
         RefreshAuraGhost();
@@ -110,6 +120,11 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
             {
                 remaining = guitarSpin.CooldownRemaining;
                 fraction = guitarSpin.CooldownFraction;
+            }
+            else if (skill == SkillEquipment.RockAndRoll && rockAndRoll != null)
+            {
+                remaining = rockAndRoll.CooldownRemaining;
+                fraction = rockAndRoll.CooldownFraction;
             }
             else if ((skill == SkillEquipment.ChordStrike || skill == SkillEquipment.AirShot) && chordStrike != null)
             {
@@ -171,7 +186,6 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         rect.offsetMin = rect.offsetMax = screenOffset;
 
         equippedPick = CreateImage("Equipped Effector", rect);
-        equippedPick.sprite = EffectorEquipment.EchoIcon;
         equippedPick.preserveAspect = true;
         equippedPick.rectTransform.anchorMin = equippedPick.rectTransform.anchorMax = new Vector2(1f, .5f);
         equippedPick.rectTransform.pivot = new Vector2(0f, .5f);
@@ -193,6 +207,19 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         PlaceOnArtwork(dashCooldown.rectTransform, new RectInt(241, 40, 54, 54));
 
         var font = Resources.Load<TMP_FontAsset>("Effector/EffectorFont");
+        overdriveState = new GameObject("Overdrive State", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
+        overdriveState.transform.SetParent(equippedPick.transform, false);
+        overdriveState.font = font;
+        overdriveState.fontSize = 20;
+        overdriveState.alignment = TextAlignmentOptions.Center;
+        overdriveState.color = EffectorEquipment.Tint(EffectorEquipment.OverdriveId);
+        overdriveState.raycastTarget = false;
+        var stateRect = overdriveState.rectTransform;
+        stateRect.anchorMin = new Vector2(0f, 0f);
+        stateRect.anchorMax = new Vector2(1f, 0f);
+        stateRect.pivot = new Vector2(0.5f, 1f);
+        stateRect.anchoredPosition = Vector2.zero;
+        stateRect.sizeDelta = new Vector2(30f, 28f);
         for (int slot = 0; slot < skillIcons.Length; slot++)
         {
             int x = 320 + 75 * slot;
@@ -400,7 +427,11 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
 
     private void RefreshEquipment()
     {
-        if (equippedPick != null) equippedPick.enabled = EffectorEquipment.HasEchoPick;
+        if (equippedPick != null)
+        {
+            equippedPick.enabled = EffectorEquipment.HasEffector;
+            equippedPick.sprite = EffectorEquipment.Icon(EffectorEquipment.EquippedId);
+        }
         for (int slot = 0; slot < skillIcons.Length; slot++)
         {
             int skill = equippedSkills[slot] = SkillEquipment.AtSlot(slot);

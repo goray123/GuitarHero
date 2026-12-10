@@ -36,6 +36,7 @@ public partial class Boss2Combat : Damageable
     [SerializeField, Min(0)] private float leapRecovery = .3f;
     public Stage CurrentStage { get; private set; }
     public float CurrentHealth { get; private set; }
+    public override float RemainingHealth => CurrentHealth;
     public float MaxHealth => Mathf.Max(1f, maxHealth);
     public bool IsPhaseTwo => CurrentHealth <= MaxHealth * .5f;
     private float PatternInterval => IsPhaseTwo ? phase2PatternInterval : patternInterval;

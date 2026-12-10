@@ -177,7 +177,7 @@ public partial class Boss2Combat
     {
         capturedBody=player.GetComponent<Rigidbody2D>();if(capturedBody==null)return;
         hitThisStrike=true;capturedBodyType=capturedBody.bodyType;capturedGravity=capturedBody.gravityScale;
-        foreach(var control in player.GetComponents<MonoBehaviour>())if(control.enabled && (control is PlayerMovement || control is PlayerAttack || control is PlayerChordStrike || control is PlayerGuitarSpin)){suspendedControls.Add(control);control.enabled=false;}
+        foreach(var control in player.GetComponents<MonoBehaviour>())if(control.enabled && (control is PlayerMovement || control is PlayerAttack || control is PlayerChordStrike || control is PlayerGuitarSpin || control is PlayerRockAndRoll)){suspendedControls.Add(control);control.enabled=false;}
         capturedBody.bodyType=RigidbodyType2D.Kinematic;capturedBody.gravityScale=0;capturedBody.linearVelocity=Vector2.zero;
         float rootToFeet=capturedBody.position.y-playerBody.bounds.min.y;
         capturedBody.position=rb.position+hurricaneCenter+Vector2.down*.5f;

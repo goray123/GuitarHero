@@ -211,8 +211,9 @@ public static class CombatFeelValidation
             PlayerHitStop hitStop = player.GetComponent<PlayerHitStop>();
             Rigidbody2D body = player.GetComponent<Rigidbody2D>();
             TrainingDummy dummy = target.GetComponent<TrainingDummy>();
-            // 기본 타격 검증은 리듬 배율과 프리팹의 연습용 체력에서 분리.
+            // 기본 타격 검증은 리듬 배율, 장착 이펙터, 연습용 체력에서 분리.
             player.GetComponent<PlayerRhythmGauge>().enabled = false;
+            player.GetComponent<PlayerEffector>().enabled = false;
             Set(dummy, "maxHealth", 50f);
             Call(dummy, "Respawn");
             Transform pivot = Get<Transform>(dummy, "reactionPivot");

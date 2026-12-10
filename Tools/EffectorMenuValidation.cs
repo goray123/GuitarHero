@@ -41,8 +41,8 @@ public static class EffectorMenuValidation
             root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             var grid = root.GetComponentInChildren<GridLayoutGroup>();
             var item = grid.transform.GetChild(0).gameObject;
-            Check(grid.transform.childCount == 1, "Saved prefab contains exactly one real effector");
-            for (int i = 1; i < 13; i++) Object.Instantiate(item, grid.transform);
+            Check(grid.transform.childCount == 4, "Saved prefab contains four real effectors");
+            for (int i = 4; i < 13; i++) Object.Instantiate(item, grid.transform);
             foreach (var size in new[] { new Vector2(1920, 1080), new Vector2(2560, 1080), new Vector2(1920, 1440) })
             {
                 ((RectTransform)root.transform).sizeDelta = size;
@@ -92,7 +92,7 @@ public static class EffectorMenuValidation
             var action = menu.transform.Find("EquipToggle").GetComponent<Button>();
             var outline = menu.GetComponentsInChildren<RectTransform>().First(x => x.name == "Selection");
             var actionLabel = action.GetComponentInChildren<TMP_Text>();
-            Check(grid.constraintCount == 6 && grid.transform.childCount == 1, "Inventory has six columns and only the real delay item");
+            Check(grid.constraintCount == 6 && grid.transform.childCount == 4, "Inventory has six columns and four effectors");
             Check(EventSystem.current.currentSelectedGameObject == item.gameObject && outline.parent == item.transform,
                 "Inventory item receives initial blue focus");
             Check(!equipped.interactable && actionLabel.text == "장착", "Empty equipped slot is skipped and action offers equip");
@@ -106,7 +106,7 @@ public static class EffectorMenuValidation
             Submit();
             Check(EffectorEquipment.HasEchoPick && equipped.interactable && actionLabel.text == "해제",
                 "Submit equips and updates slot and action label");
-            Check(grid.transform.childCount == 1 && item.gameObject.activeSelf, "Equipping keeps the owned item in the list");
+            Check(grid.transform.childCount == 4 && item.gameObject.activeSelf, "Equipping keeps owned items in the list");
             var effect = player == null ? null : player.GetComponent<PlayerEffector>();
             Check(effect == null || effect.IsOn, "Equip activates the existing combat effect");
             Move(MoveDirection.Left);
@@ -134,7 +134,7 @@ public static class EffectorMenuValidation
         finally
         {
             if (menu != null && menu.gameObject.activeSelf) menu.Close();
-            if (saved == EffectorEquipment.EchoPickId) EffectorEquipment.EquipEcho();
+            if (Array.IndexOf(EffectorEquipment.Ids, saved) >= 0) EffectorEquipment.Equip(saved);
             else EffectorEquipment.Unequip();
             if (hadSave) PlayerPrefs.SetString("Equipment.Effector", saved);
             else PlayerPrefs.DeleteKey("Equipment.Effector");

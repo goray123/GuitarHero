@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using SkillTag = SkillEquipment.Tag;
 using UIButton = UnityEngine.UI.Button;
 using UIImage = UnityEngine.UI.Image;
 
@@ -25,6 +26,8 @@ public class EffectorMenu : MonoBehaviour
 
     [SerializeField] private TMP_FontAsset font;
     [SerializeField] private UIButton pickButton, equipButton, equippedButton, closeButton;
+    [SerializeField] private UIButton[] effectorButtons;
+    private int selectedEffector;
     [SerializeField] private UIImage equippedIcon;
     [SerializeField] private TMP_Text actionLabel, statusLabel;
     [SerializeField] private GameObject detail, selection;
@@ -33,6 +36,16 @@ public class EffectorMenu : MonoBehaviour
     [SerializeField] private UIImage[] skillSlotIcons;
     [SerializeField] private TMP_Text[] skillSlotLabels;
     [SerializeField] private TMP_Text skillTitle, skillDescription, skillCount;
+    private static readonly (SkillTag tag, string label, Color32 color)[] skillTagStyles =
+    {
+        (SkillTag.Cancel, "캔슬", new Color32(219, 186, 255, 255)),
+        (SkillTag.Cancelable, "캔슬 가능", new Color32(168, 202, 255, 255)),
+        (SkillTag.Damage, "데미지", new Color32(255, 186, 132, 255)),
+        (SkillTag.Movement, "이동", new Color32(115, 227, 215, 255)),
+        (SkillTag.Defense, "방어", new Color32(184, 226, 134, 255)),
+        (SkillTag.Burst, "버스트딜", new Color32(255, 151, 175, 255))
+    };
+    private RectTransform[] skillTagBadges;
     [SerializeField] private bool isBossMenu;
     [SerializeField] private BossEntry[] bosses;
     [SerializeField] private UIButton[] bossButtons;
@@ -99,9 +112,18 @@ public class EffectorMenu : MonoBehaviour
         }
         else
         {
-            pickButton.onClick.AddListener(SelectEcho);
-            equippedButton.onClick.AddListener(() => Focus(equippedButton));
-            TrackFocus(pickButton);
+            EnsureEffectorChoices();
+            for (int i = 0; i < effectorButtons.Length; i++)
+            {
+                int index = i;
+                effectorButtons[i].onClick.AddListener(() => SelectEffector(index));
+                TrackFocus(effectorButtons[i]);
+            }
+            equippedButton.onClick.AddListener(() =>
+            {
+                int index = System.Array.IndexOf(EffectorEquipment.Ids, EffectorEquipment.EquippedId);
+                if (index >= 0) SelectEffector(index);
+            });
             TrackFocus(equippedButton);
         }
         equipButton.onClick.AddListener(ToggleEquip);
@@ -128,12 +150,14 @@ public class EffectorMenu : MonoBehaviour
             Suspend(player.GetComponent<PlayerAttack>());
             Suspend(player.GetComponent<PlayerChordStrike>());
             Suspend(player.GetComponent<PlayerGuitarSpin>());
+            Suspend(player.GetComponent<PlayerRockAndRoll>());
             Suspend(player);
         }
         previousScale = Time.timeScale;
         Time.timeScale = 0f;
         hasPause = true;
         selectedSkill = 0;
+        selectedEffector = 0;
         selectedBoss = 0;
         bossSelectedFrame = openedFrame;
         transitioning = false;
@@ -212,6 +236,16 @@ public class EffectorMenu : MonoBehaviour
                 Refresh();
             }
         }
+        else
+        {
+            int index = System.Array.IndexOf(effectorButtons, button);
+            if (button == equippedButton) index = System.Array.IndexOf(EffectorEquipment.Ids, EffectorEquipment.EquippedId);
+            if (index >= 0 && selectedEffector != index)
+            {
+                selectedEffector = index;
+                Refresh();
+            }
+        }
         var rect = (RectTransform)selection.transform;
         rect.SetParent(button.transform, false);
         rect.anchorMin = Vector2.zero;
@@ -222,7 +256,14 @@ public class EffectorMenu : MonoBehaviour
 
     public void SelectEcho()
     {
+        SelectEffector(0);
+    }
+
+    private void SelectEffector(int index)
+    {
+        selectedEffector = index;
         detail.SetActive(true);
+        Refresh();
         Focus(equipButton);
     }
 
@@ -235,8 +276,9 @@ public class EffectorMenu : MonoBehaviour
             else SkillEquipment.TryEquip(selectedSkill);
             return;
         }
-        if (EffectorEquipment.HasEchoPick) EffectorEquipment.Unequip();
-        else EffectorEquipment.EquipEcho();
+        string id = EffectorEquipment.Ids[selectedEffector];
+        if (EffectorEquipment.EquippedId == id) EffectorEquipment.Unequip();
+        else EffectorEquipment.Equip(id);
     }
 
     public void Unequip()
@@ -249,17 +291,51 @@ public class EffectorMenu : MonoBehaviour
     {
         if (isBossMenu) { RefreshBosses(); return; }
         if (isSkillMenu) { RefreshSkills(); return; }
-        bool equipped = EffectorEquipment.HasEchoPick;
+        bool equipped = EffectorEquipment.HasEffector;
+        string selectedId = EffectorEquipment.Ids[selectedEffector];
         equippedIcon.enabled = equipped;
+        equippedIcon.sprite = EffectorEquipment.Icon(EffectorEquipment.EquippedId);
         equippedButton.interactable = equipped;
-        statusLabel.text = equipped ? "딜레이\n장착 중" : "장착된 이펙터 없음";
-        actionLabel.text = equipped ? "해제" : "장착";
-        Navigate(pickButton, equipped ? equippedButton : closeButton, null, null, equipButton);
+        statusLabel.text = equipped ? EffectorEquipment.Name(EffectorEquipment.EquippedId) + "\n장착 중" : "장착된 이펙터 없음";
+        actionLabel.text = selectedId == EffectorEquipment.EquippedId ? "해제" : "장착";
+        detail.transform.Find("Title").GetComponent<TMP_Text>().text = EffectorEquipment.Name(selectedId);
+        detail.transform.Find("Description").GetComponent<TMP_Text>().text = EffectorEquipment.Description(selectedId);
+        for (int i = 0; i < effectorButtons.Length; i++)
+            Navigate(effectorButtons[i], equipped ? equippedButton : closeButton, null,
+                i > 0 ? effectorButtons[i - 1] : null, i + 1 < effectorButtons.Length ? effectorButtons[i + 1] : equipButton);
         Navigate(equippedButton, closeButton, pickButton, null, equipButton);
-        Navigate(equipButton, equipped ? equippedButton : pickButton, null, pickButton, null);
+        Navigate(equipButton, equipped ? equippedButton : pickButton, null, effectorButtons[selectedEffector], null);
         Navigate(closeButton, null, equipped ? equippedButton : pickButton, null, equipButton);
         if (!equipped && EventSystem.current.currentSelectedGameObject == equippedButton.gameObject)
             Focus(pickButton);
+    }
+
+    public void EnsureEffectorChoices()
+    {
+        if (effectorButtons != null && effectorButtons.Length == EffectorEquipment.Ids.Length) return;
+        effectorButtons = new UIButton[EffectorEquipment.Ids.Length];
+        for (int i = 0; i < effectorButtons.Length; i++)
+        {
+            var button = i == 0 ? pickButton : Instantiate(pickButton, pickButton.transform.parent);
+            button.name = i == 0 ? "Delay" : EffectorEquipment.Ids[i];
+            if (i > 0)
+            {
+                var border = button.transform.Find("Selection");
+                if (border != null)
+                {
+                    border.gameObject.SetActive(false);
+                    if (Application.isPlaying) Destroy(border.gameObject); else DestroyImmediate(border.gameObject);
+                }
+            }
+            var icon = button.transform.Find("Icon").GetComponent<UIImage>();
+            icon.sprite = EffectorEquipment.Icon(EffectorEquipment.Ids[i]);
+            var label = button.transform.Find("Name").GetComponent<TMP_Text>();
+            label.text = EffectorEquipment.Name(EffectorEquipment.Ids[i]);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 22;
+            label.fontSizeMax = 34;
+            effectorButtons[i] = button;
+        }
     }
 
     private void SelectSkill(int skill)
@@ -344,6 +420,7 @@ public class EffectorMenu : MonoBehaviour
         int count = SkillEquipment.EquippedCount;
         skillCount.text = $"장착 스킬 {count} / {SkillEquipment.Capacity}";
         skillTitle.text = SkillEquipment.Name(selectedSkill);
+        RefreshSkillTags(selectedSkill);
         skillDescription.text = $"사용 키  {SkillEquipment.Key(selectedSkill)}\n\n{SkillEquipment.Description(selectedSkill)}";
         for (int i = 0; i < skillButtons.Length; i++)
             skillButtons[i].transform.Find("Key").GetComponent<TMP_Text>().text = SkillEquipment.Key(i);
@@ -371,6 +448,57 @@ public class EffectorMenu : MonoBehaviour
         Navigate(closeButton, null, upper == closeButton ? skillButtons[0] : upper, null, equipButton);
         if (focusedSlot >= 0 && SkillEquipment.AtSlot(focusedSlot) != selectedSkill)
             Focus(skillButtons[selectedSkill]);
+    }
+
+    private void RefreshSkillTags(int skill)
+    {
+        const float inset = 40f, top = 116f, height = 48f, gap = 10f;
+        if (skillTagBadges == null)
+        {
+            var row = new GameObject("SkillTags", typeof(RectTransform)).GetComponent<RectTransform>();
+            row.SetParent(detail.transform, false);
+            Place(row, new Rect(inset, top, 0f, 0f));
+            var sprite = detail.GetComponent<UIImage>().sprite;
+            skillTagBadges = new RectTransform[skillTagStyles.Length];
+            for (int i = 0; i < skillTagStyles.Length; i++)
+            {
+                var (_, caption, color) = skillTagStyles[i];
+                var border = Image(caption, row, new Rect(), sprite);
+                border.type = UIImage.Type.Sliced;
+                border.color = color;
+                border.pixelsPerUnitMultiplier = .5f;
+                var fill = Image("Fill", border.transform, new Rect(), sprite);
+                fill.type = UIImage.Type.Sliced;
+                fill.pixelsPerUnitMultiplier = border.pixelsPerUnitMultiplier;
+                fill.color = Color.Lerp(new Color32(25, 23, 33, 255), color, .09f);
+                Stretch(fill.rectTransform, Vector2.zero, Vector2.one, Vector2.one * 2f, Vector2.one * -2f);
+                var label = Label("Label", border.transform, new Rect(), caption, 26f);
+                Stretch(label.rectTransform, Vector2.zero, Vector2.one);
+                label.color = color;
+                border.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(label.GetPreferredValues(caption).x) + 24f, height);
+                skillTagBadges[i] = border.rectTransform;
+            }
+        }
+
+        var tags = SkillEquipment.Tags(skill);
+        float x = 0f, y = 0f;
+        float availableWidth = skillTitle.rectTransform.rect.width;
+        for (int i = 0; i < skillTagStyles.Length; i++)
+        {
+            var badge = skillTagBadges[i];
+            bool visible = (tags & skillTagStyles[i].tag) != 0;
+            badge.gameObject.SetActive(visible);
+            if (!visible) continue;
+            if (x > 0f && availableWidth > 0f && x + badge.sizeDelta.x > availableWidth)
+            {
+                x = 0f;
+                y += height + gap;
+            }
+            badge.anchoredPosition = new Vector2(x, -y);
+            x += badge.sizeDelta.x + gap;
+        }
+        var description = skillDescription.rectTransform;
+        description.offsetMax = new Vector2(description.offsetMax.x, -206f - y);
     }
 
     private static void Navigate(UIButton button, Selectable up, Selectable down, Selectable left, Selectable right)
@@ -622,6 +750,8 @@ public class EffectorMenu : MonoBehaviour
         }
     }
 
+#endif
+
     private static void Stretch(RectTransform rect, Vector2 min, Vector2 max, Vector2 offsetMin = default, Vector2 offsetMax = default)
     {
         rect.anchorMin = min;
@@ -648,6 +778,7 @@ public class EffectorMenu : MonoBehaviour
         return image;
     }
 
+#if UNITY_EDITOR
     private static UIButton Button(string name, Transform parent, Rect bounds)
     {
         var image = Image(name, parent, bounds, null);
@@ -661,6 +792,7 @@ public class EffectorMenu : MonoBehaviour
         button.colors = colors;
         return button;
     }
+#endif
 
     private TMP_Text Label(string name, Transform parent, Rect bounds, string value, float size)
     {
@@ -675,5 +807,4 @@ public class EffectorMenu : MonoBehaviour
         label.raycastTarget = false;
         return label;
     }
-#endif
 }

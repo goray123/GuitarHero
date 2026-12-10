@@ -11,6 +11,7 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
     [SerializeField] private AnimationClip rushAnimation;
     [SerializeField] private AnimationClip leapAnimation;
     [SerializeField] private AnimationClip backstepAnimation;
+    [SerializeField] private AnimationClip defeatAnimation;
     [SerializeField] private float idleReferenceSpriteHeight = 7.8625f;
     [Tooltip("클립에서 양 주먹이 처음 바닥에 닿는 시간")]
     [SerializeField, Min(0f)] private float contactTime = 0.82f;
@@ -35,6 +36,9 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
     // Other presentation components attach to the sampled sprite, including its pivot and facing.
     public SpriteRenderer BodyRenderer => visual;
     public float EntranceCompression { get; set; }
+    private float defeatTime = -1f;
+
+    public void SetDefeatTime(float time) => defeatTime = time;
 
     private void OnEnable()
     {
@@ -67,6 +71,18 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (Application.isPlaying && defeatTime >= 0f && defeatAnimation != null)
+        {
+            CreateVisual();
+            defeatAnimation.SampleAnimation(visual.gameObject, Mathf.Min(defeatTime, defeatAnimation.length));
+            float defeatScale = 3.45f * owner.Height / Mathf.Max(0.01f, idleReferenceSpriteHeight);
+            visual.transform.localScale = new Vector3(defeatScale, defeatScale, 1f);
+            visual.flipX = owner.Facing < 0f;
+            visual.enabled = true;
+            prototype.SetBodyVisible(false);
+            return;
+        }
+
         // 등장 연출처럼 전투 제어가 꺼져 있어도 실제 원화를 유지한다.
         if (owner != null && idleSprite != null && (!Application.isPlaying || !owner.isActiveAndEnabled))
         {

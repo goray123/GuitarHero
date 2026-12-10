@@ -14,6 +14,12 @@ public class ChordNoteProjectile : MonoBehaviour
     private readonly List<Collider2D> overlaps = new List<Collider2D>(16);
     private Transform owner;
     private PlayerRhythmGauge rhythm;
+    private PlayerEffector effector;
+    private Damageable homingTarget;
+    private Vector2 homingDirection;
+    private bool homing;
+    [Tooltip("유도탄의 초당 최대 회전 각도")]
+    [SerializeField, Min(1f)] private float homingTurnSpeed = 540f;
     private uint ownerLifeVersion;
     private ContactFilter2D filter;
     private SpriteRenderer noteSprite;
@@ -29,15 +35,17 @@ public class ChordNoteProjectile : MonoBehaviour
 
     public void Launch(Transform shooter, float direction, float lane, float spread, float curve,
         float maxRange, float travelSpeed, float hitDamage, LayerMask layers, int sortingLayer, int sortingOrder,
-        float downwardAngle = 0f)
+        float downwardAngle = 0f, bool applyDistortion = true)
     {
         owner = shooter;
         rhythm = shooter != null ? shooter.GetComponentInParent<PlayerRhythmGauge>() : null;
+        effector = shooter != null ? shooter.GetComponentInParent<PlayerEffector>() : null;
+        homing = false;
         ownerLifeVersion = rhythm != null ? rhythm.LifeVersion : 0;
         facing = direction < 0f ? -1f : 1f;
         origin = transform.position;
         speed = Mathf.Max(0.1f, travelSpeed);
-        damage = Mathf.Max(0f, hitDamage);
+        damage = Mathf.Max(0f, hitDamage) * (applyDistortion && rhythm != null ? rhythm.DistortionDamageMultiplier : 1f);
         range = Mathf.Max(0.1f, maxRange);
         travelled = 0f;
         segment = 0;
@@ -71,10 +79,21 @@ public class ChordNoteProjectile : MonoBehaviour
         launched = true;
     }
 
+    public void LaunchHoming(Transform shooter, Damageable target, Vector2 direction, float maxRange,
+        float travelSpeed, float hitDamage, LayerMask layers, int sortingLayer, int sortingOrder)
+    {
+        Launch(shooter, 1f, 0f, 0f, 0f, maxRange, travelSpeed, hitDamage, layers, sortingLayer, sortingOrder);
+        homing = true;
+        homingTarget = target;
+        homingDirection = direction.normalized;
+        noteSprite.color = EffectorEquipment.Tint(EffectorEquipment.OverdriveId);
+    }
+
     private void FixedUpdate()
     {
         if (!launched || spent) return;
         if (owner == null) { Consume(); return; }
+        if (homing) { UpdateHoming(); return; }
         float targetDistance = Mathf.Min(range, travelled + speed * Time.fixedDeltaTime);
         // 빠른 음표도 경로의 작은 구간마다 검사해 적이나 얇은 벽을 통과하지 않음
         while (travelled < targetDistance && !spent)
@@ -94,6 +113,26 @@ public class ChordNoteProjectile : MonoBehaviour
             if (segment == PathSegments) break;
         }
         if (travelled >= range - 0.0001f || segment == PathSegments) Consume();
+    }
+
+    private void UpdateHoming()
+    {
+        if (homingTarget != null && homingTarget.isActiveAndEnabled && homingTarget.RemainingHealth > 0f)
+        {
+            var collider = homingTarget.GetComponent<Collider2D>();
+            Vector2 target = collider != null ? (Vector2)collider.bounds.center : (Vector2)homingTarget.transform.position;
+            Vector2 desired = target - (Vector2)transform.position;
+            float angle = Vector2.SignedAngle(homingDirection, desired);
+            homingDirection = Quaternion.Euler(0f, 0f, Mathf.Clamp(angle,
+                -homingTurnSpeed * Time.fixedDeltaTime, homingTurnSpeed * Time.fixedDeltaTime)) * homingDirection;
+        }
+        float step = Mathf.Min(range - travelled, speed * Time.fixedDeltaTime);
+        Vector2 from = transform.position;
+        Vector2 to = from + homingDirection * step;
+        if (CheckCollision(from, to)) return;
+        transform.position = to;
+        travelled += step;
+        if (travelled >= range - 0.0001f) Consume();
     }
 
     private bool CheckCollision(Vector2 from, Vector2 to)
@@ -118,8 +157,11 @@ public class ChordNoteProjectile : MonoBehaviour
             if (!target.isActiveAndEnabled) return false;
             // 음표 하나는 첫 대상에게 한 번만 피해.
             if (target.TryTakeDamage(new AttackHit(damage, point, direction, 0)) &&
-                rhythm != null && rhythm.LifeVersion == ownerLifeVersion)
-                rhythm.RecordConfirmedDamage(RhythmHitKind.Note, damage);
+                (rhythm == null || rhythm.LifeVersion == ownerLifeVersion))
+            {
+                if (effector != null && effector.isActiveAndEnabled) effector.RecordHit(target, damage);
+                rhythm?.RecordConfirmedDamage(RhythmHitKind.Note, damage);
+            }
             Consume();
             return true;
         }

@@ -14,6 +14,13 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     private const int Segments = 32;
     private static readonly float[] Radii = { 0.2f, 0.55f, 0.82f, 0.96f, 1f };
     private static readonly float[] Opacities = { 0f, 0.18f, 0.5f, 1f, 0f };
+    // Bézier curves in player-local space, traced along the guitar body in each swing.
+    private static readonly Vector2[][] SweepPaths =
+    {
+        new[] { new Vector2(-0.40f, 0.47f), new Vector2(0.31f, 1.22f), new Vector2(1.23f, 0.63f), new Vector2(0.91f, -0.56f) },
+        new[] { new Vector2(-0.30f, -0.78f), new Vector2(0.40f, -0.72f), new Vector2(1.49f, -0.44f), new Vector2(0.76f, -0.04f) },
+        new[] { new Vector2(-0.15f, 0.90f), new Vector2(0.52f, 1.02f), new Vector2(1.10f, 0.12f), new Vector2(0.87f, -0.79f) }
+    };
     private readonly Vector3[] vertices = new Vector3[(Segments + 1) * Radii.Length];
     private readonly Color[] colors = new Color[(Segments + 1) * Radii.Length];
     private PlayerAttack attack;
@@ -22,10 +29,10 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     private MeshRenderer trailRenderer;
     private BoxCollider2D hitbox;
     private Color swingColor;
-    private float fadeElapsed;
+    private float fadeStartedAt;
     private float fadeTime;
     private double pulseStartedAt = double.NegativeInfinity;
-    private bool reverse;
+    private bool directionalSwing;
     private bool playing;
 
     // 잔상은 완성된 휘두르기 모양을 시간차로 복사.
@@ -36,10 +43,10 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     {
         attack = GetComponent<PlayerAttack>();
         playerSprite = GetComponent<SpriteRenderer>();
-        var child = new GameObject("Attack Range Trail", typeof(MeshFilter), typeof(MeshRenderer));
+        var child = new GameObject("Attack Trail", typeof(MeshFilter), typeof(MeshRenderer));
         child.layer = gameObject.layer;
         child.transform.SetParent(transform, false);
-        mesh = new Mesh { name = "Player Attack Range Trail" };
+        mesh = new Mesh { name = "Player Attack Trail" };
         mesh.MarkDynamic();
         mesh.vertices = vertices;
         mesh.colors = colors;
@@ -90,27 +97,63 @@ public sealed class PlayerAttackTrail : MonoBehaviour
             Hide();
             return;
         }
+        directionalSwing = comboStep == 0;
         trailRenderer.sharedMaterial = trailMaterial;
-        trailRenderer.transform.SetParent(hitbox.transform, false);
-        trailRenderer.transform.localPosition = hitbox.offset;
-        Vector2 direction = attack.SwingDirection;
-        for (int ring = 0; ring < Radii.Length; ring++)
-        for (int segment = 0; segment <= Segments; segment++)
-        {
-            float angle = Mathf.Lerp(-Mathf.PI * 0.5f, Mathf.PI * 0.5f, segment / (float)Segments);
-            Vector2 point = new Vector2(-1f + 2f * Radii[ring] * Mathf.Cos(angle), Radii[ring] * Mathf.Sin(angle));
-            if (direction.y != 0f) point = new Vector2(-direction.y * point.y, direction.y * point.x);
-            vertices[ring * (Segments + 1) + segment] = Vector2.Scale(point, hitbox.size * 0.5f);
-        }
+        trailRenderer.transform.SetParent(directionalSwing ? hitbox.transform : transform, false);
+        trailRenderer.transform.localPosition = directionalSwing ? (Vector3)hitbox.offset : Vector3.zero;
+        trailRenderer.transform.localScale =
+            !directionalSwing && playerSprite.flipX ? new Vector3(-1f, 1f, 1f) : Vector3.one;
+        if (directionalSwing)
+            BuildDirectionalSweep(attack.SwingDirection.y);
+        else
+            BuildGuitarSweep(comboStep);
+
         mesh.vertices = vertices;
         mesh.RecalculateBounds();
         swingColor = comboStep == 3 ? thirdColor : basicColor;
-        reverse = comboStep == 2;
-        fadeElapsed = 0f;
+        fadeStartedAt = float.PositiveInfinity;
         fadeTime = fadeDuration / Mathf.Max(0.01f, attack.CurrentAttackSpeedMultiplier);
         pulseStartedAt = double.NegativeInfinity;
         playing = true;
         LateUpdate();
+    }
+
+    private void BuildDirectionalSweep(float direction)
+    {
+        for (int ring = 0; ring < Radii.Length; ring++)
+        for (int segment = 0; segment <= Segments; segment++)
+        {
+            float angle = Mathf.Lerp(-Mathf.PI * 0.5f, Mathf.PI * 0.5f, segment / (float)Segments);
+            float x = -1f + 2f * Radii[ring] * Mathf.Cos(angle);
+            float y = Radii[ring] * Mathf.Sin(angle);
+            vertices[ring * (Segments + 1) + segment] = Vector2.Scale(
+                new Vector2(-direction * y, direction * x), hitbox.size * 0.5f);
+        }
+    }
+
+    private void BuildGuitarSweep(int comboStep)
+    {
+        Vector2[] path = SweepPaths[comboStep - 1];
+        float maxWidth = comboStep == 3 ? 0.38f : comboStep == 2 ? 0.23f : 0.30f;
+        for (int segment = 0; segment <= Segments; segment++)
+        {
+            float t = segment / (float)Segments;
+            Vector2 a = Vector2.Lerp(path[0], path[1], t);
+            Vector2 b = Vector2.Lerp(path[1], path[2], t);
+            Vector2 c = Vector2.Lerp(path[2], path[3], t);
+            Vector2 inner = Vector2.Lerp(a, b, t);
+            Vector2 outer = Vector2.Lerp(b, c, t);
+            Vector2 point = Vector2.Lerp(inner, outer, t);
+            Vector2 tangent = (outer - inner).normalized;
+            Vector2 normal = new Vector2(-tangent.y, tangent.x);
+            if (comboStep == 2) normal = -normal;
+
+            float taper = Mathf.SmoothStep(0f, 1f, t / 0.38f) *
+                (1f - Mathf.SmoothStep(0f, 1f, (t - 0.81f) / 0.19f));
+            float width = maxWidth * Mathf.Lerp(0.04f, 1f, taper);
+            for (int ring = 0; ring < Radii.Length; ring++)
+                vertices[ring * (Segments + 1) + segment] = point + normal * (Radii[ring] - 0.82f) * width / 0.8f;
+        }
     }
 
     private void OnHit(Vector2 point, Vector2 direction, int comboStep)
@@ -127,19 +170,23 @@ public sealed class PlayerAttackTrail : MonoBehaviour
             return;
         }
         float progress = attack.SwingProgress;
-        if (progress >= 1f) fadeElapsed += Time.deltaTime;
-        float opacity = 1f - Mathf.Clamp01(fadeElapsed / Mathf.Max(0.01f, fadeTime));
+        if (progress >= 1f && float.IsPositiveInfinity(fadeStartedAt))
+            fadeStartedAt = Time.time;
+        float opacity = 1f - Mathf.Clamp01((Time.time - fadeStartedAt) / Mathf.Max(0.01f, fadeTime));
         // The sweep freezes with the pose; its brief impact pulse finishes in real time.
         float pulse = 1f - Mathf.Clamp01((float)(Time.unscaledTimeAsDouble - pulseStartedAt) / Mathf.Max(0.01f, hitPulseDuration));
-        float head = reverse ? 1f - progress : progress;
+        float head = directionalSwing ? progress : Mathf.Lerp(0.16f, 1.03f, progress);
+        Color impactColor = new Color(1f, 0.96f, 0.82f, 1f);
         for (int ring = 0; ring < Radii.Length; ring++)
         for (int segment = 0; segment <= Segments; segment++)
         {
             float position = segment / (float)Segments;
             float taper = Mathf.Clamp01(Mathf.Min(position, 1f - position) * 8f);
             float sweep = 0.5f + 0.5f * (1f - Mathf.Clamp01(Mathf.Abs(position - head) * 3f));
-            Color color = Color.Lerp(swingColor, new Color(1f, 0.96f, 0.82f, 1f), pulse);
-            color.a = Opacities[ring] * taper * Mathf.Lerp(swingColor.a * sweep * opacity, 0.95f, pulse);
+            float reveal = directionalSwing ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (position - head) / 0.08f);
+            float brightEdge = directionalSwing ? 0f : Mathf.Clamp01((Radii[ring] - 0.78f) * 3.5f) * sweep;
+            Color color = Color.Lerp(Color.Lerp(swingColor, impactColor, brightEdge), impactColor, pulse);
+            color.a = Opacities[ring] * taper * reveal * Mathf.Lerp(swingColor.a * sweep * opacity, 0.95f, pulse);
             colors[ring * (Segments + 1) + segment] = color;
         }
         mesh.colors = colors;

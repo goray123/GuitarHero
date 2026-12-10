@@ -119,9 +119,9 @@ public static class GuitarSpinValidation
             Check(frames.Length == 4 && Array.TrueForAll(frames, frame => frame != null &&
                 AssetDatabase.GetAssetPath(frame) == "Assets/Characters/Player/PC_MainSheet.png"),
                 "Every spin pose uses the current guitarist, with no legacy ninja sprites");
-            Near(Get<float>(spin, "maximumDuration"), 4f, "Maximum duration is 4 seconds");
-            Near(Get<float>(spin, "cooldownTime"), 6f, "Cooldown is 6 seconds after ending");
-            Near(Get<float>(spin, "hitInterval"), 0.15f, "Tick interval is 0.15 seconds");
+            Near(Get<float>(spin, "maximumDuration"), 5f, "Maximum duration is 5 seconds");
+            Near(Get<float>(spin, "cooldownTime"), 20f, "Cooldown is 20 seconds after ending");
+            Near(Get<float>(spin, "hitInterval"), 0.5f, "Tick interval is 0.5 seconds");
             body.position = new Vector2(0f, 2f);
             for (int i = 0; i < 120; i++)
             {
@@ -137,22 +137,23 @@ public static class GuitarSpinValidation
             Keys(keyboard, Key.S);
             Check(spin.BlocksActions && !spin.IsSpinning, "Real S press reserves skill before the physics step");
             float start = Time.time;
+            float expectedDamage = attack.BasicAttackDamage * 0.5f;
             Call(spin, "UpdateSpin", start);
             Check(spin.IsSpinning, "Holding S starts channel on ground");
-            Near(left.TotalDamage, 3f, "Left target takes one tick despite two colliders");
-            Near(right.TotalDamage, 3f, "Right target takes the same tick");
+            Near(left.TotalDamage, expectedDamage, "Left target takes one tick despite two colliders");
+            Near(right.TotalDamage, expectedDamage, "Right target takes the same tick");
             Near(outside.TotalDamage, 0f, "Outside target takes no damage");
             Near(health.CurrentHealth, health.MaxHealth, "Spin never damages its owner");
             Near(rhythm.CurrentGauge, 75f, "Successful skill ticks use half normal rhythm gain per target");
-            Call(spin, "UpdateSpin", start + 0.14f);
-            Near(left.TotalDamage, 3f, "No damage between ticks");
-            Call(spin, "UpdateSpin", start + 0.15f);
-            Near(left.TotalDamage, 6f, "Next tick damages each target once again");
+            Call(spin, "UpdateSpin", start + 0.49f);
+            Near(left.TotalDamage, expectedDamage, "No damage between ticks");
+            Call(spin, "UpdateSpin", start + 0.5f);
+            Near(left.TotalDamage, 2f * expectedDamage, "Next tick damages each target once again");
             Set(rhythm, "currentGauge", 750f);
-            Call(spin, "UpdateSpin", start + 0.30f);
-            Near(left.TotalDamage, 10.5f, "Fever multiplies skill damage by 1.5");
+            Call(spin, "UpdateSpin", start + 1f);
+            Near(left.TotalDamage, 3.5f * expectedDamage, "Fever multiplies skill damage by 1.5");
 
-            Keys(keyboard, Key.S, Key.RightArrow, Key.Z, Key.C, Key.X, Key.A, Key.D, Key.DownArrow);
+            Keys(keyboard, Key.S, Key.RightArrow, Key.Z, Key.C, Key.X, Key.D, Key.DownArrow);
             Call(movement, "Update");
             Call(movement, "UpdateMovement", Time.time);
             Call(attack, "UpdateAttack", Time.time);
@@ -160,8 +161,8 @@ public static class GuitarSpinValidation
             Check(!Get<bool>(movement, "jumpRequested") && !Get<bool>(movement, "slideRequested") &&
                 !movement.IsSliding && !movement.IsCrouching, "Jump, dash and crouch are blocked during spin");
             Check(!attack.IsAttacking && !Get<bool>(attack, "attackRequested") && !chord.BlocksActions,
-                "Basic attacks, A and S are blocked during spin");
-            Near(body.linearVelocity.x, Get<float>(movement, "moveSpeed") * 0.4f, "Sideways movement runs at 40 percent");
+                "Basic attacks are blocked during spin");
+            Near(body.linearVelocity.x, Get<float>(movement, "moveSpeed") * 0.5f, "Sideways movement runs at 50 percent");
             Near(body.linearVelocity.y, 0f, "Jump input cannot launch the player");
             Call(visual, "LateUpdate");
             Check(Get<GameObject>(visual, "visualRoot").activeSelf, "Spin effects appear");
@@ -172,8 +173,8 @@ public static class GuitarSpinValidation
             health.Damaged += hit => eventDamage = hit.Damage;
             health.ResetHealth();
             Check(health.TryTakeDamage(new AttackHit(20f, origin, Vector2.left, 0)), "Incoming hit is accepted during spin");
-            Near(health.CurrentHealth, 86f, "20 incoming damage becomes 14 during spin");
-            Near(eventDamage, 14f, "Damage event reports the reduced amount");
+            Near(health.CurrentHealth, 90f, "20 incoming damage becomes 10 during spin");
+            Near(eventDamage, 10f, "Damage event reports the reduced amount");
             Check(!health.TryTakeDamage(20f), "Existing post-hit invulnerability still prevents duplicate damage");
             Check(spin.IsSpinning, "Nonlethal damage does not cancel channel");
             Call(visual, "LateUpdate");
@@ -191,7 +192,7 @@ public static class GuitarSpinValidation
 
             Keys(keyboard);
             Check(!spin.IsSpinning && !spin.BlocksActions, "Releasing S stops immediately without another physics step");
-            Near(Get<float>(spin, "nextUseTime"), Time.time + 6f, "Release starts the 6 second cooldown");
+            Near(Get<float>(spin, "nextUseTime"), Time.time + 20f, "Release starts the 20 second cooldown");
             Near(spin.DamageTakenMultiplier, 1f, "Release immediately removes damage reduction");
             Call(visual, "LateUpdate");
             Check(!Get<GameObject>(visual, "visualRoot").activeSelf, "Release hides spin effects");
@@ -212,9 +213,9 @@ public static class GuitarSpinValidation
             Keys(keyboard, Key.S);
             Call(spin, "UpdateSpin", start);
             Check(spin.IsSpinning, "Fresh press starts again after cooldown");
-            Call(spin, "UpdateSpin", start + 4f);
+            Call(spin, "UpdateSpin", start + 5f);
             Check(!spin.IsSpinning, "Holding S ends at maximum duration");
-            Near(Get<float>(spin, "nextUseTime"), start + 10f, "Maximum duration starts cooldown at its end");
+            Near(Get<float>(spin, "nextUseTime"), start + 25f, "Maximum duration starts cooldown at its end");
             Set(spin, "nextUseTime", 0f);
             Call(spin, "UpdateSpin", start + 20f);
             Check(!spin.BlocksActions, "Continued hold cannot automatically start another channel");

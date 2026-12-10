@@ -4956,6 +4956,7 @@ GameObject:
   - component: {fileID: 2044822801}
   - component: {fileID: 2044822800}
   - component: {fileID: 2044822802}
+  - component: {fileID: 2044822803}
   m_Layer: 0
   m_Name: Boss1Encounter
   m_TagString: Untagged
@@ -5028,6 +5029,22 @@ MonoBehaviour:
   impactClip: {fileID: 8300000, guid: 96364e166b814bd9bf601b5faee104c2, type: 3}
   combatClip: {fileID: 8300000, guid: d94a52d7b50b4c5aa22969154d4a970c, type: 3}
   dustPrefab: {fileID: 8982713638201100070, guid: f90ea5733602bb54eb63e768b924339d, type: 3}
+--- !u!114 &2044822803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2044822799}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f4e4dcfddb4475cad20b1a95a746f05, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Boss1DefeatPresentation
+  explosion: {fileID: 7400000, guid: 724a70e14e895de4c9378aec171ece12, type: 2}
+  explosionSound: {fileID: 8300000, guid: a30d1c1134b6483195f18a6374aac4eb, type: 3}
+  slowMotionScale: 0.3
+  zoom: 0.24
 --- !u!1 &2066341432
 GameObject:
   m_ObjectHideFlags: 0

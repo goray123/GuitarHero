@@ -209,6 +209,7 @@ GameObject:
   - component: {fileID: 900100043}
   - component: {fileID: 6699514772750210337}
   - component: {fileID: 3856986658317362937}
+  - component: {fileID: 900300017}
   - component: {fileID: 900300001}
   m_Layer: 0
   m_Name: Player
@@ -217,25 +218,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &900300001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1192302248440939473}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4ca5eba14c7844a3b1c4aac2f2f8d4ab, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerEffector
-  effectorOn: 0
-  echoDelay: 0.25
-  damageMultiplier: 0.25
-  echoColor: {r: 0.15, g: 0.5, b: 1, a: 0.5}
-  targetLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
 --- !u!4 &7965959627824337527
 Transform:
   m_ObjectHideFlags: 0
@@ -299,7 +281,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_MaskInteraction: 0
   m_Sprite: {fileID: -1421709904, guid: 95ab221a886fefe41b2489450d4f3a46, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -430,6 +412,8 @@ MonoBehaviour:
   slideCooldown: 2
   slideColliderHeight: 0.6
   showSlideCooldown: 0
+  enhancedSlideDuration: 0.12
+  slideAfterimageDuration: 0.2
   crouchColliderHeight: 0.8
 --- !u!114 &1114076653635513264
 MonoBehaviour:
@@ -503,6 +487,7 @@ MonoBehaviour:
   basicVolume: 1
   thirdHitClip: {fileID: 8300000, guid: a30d1c1134b6483195f18a6374aac4eb, type: 3}
   thirdVolume: 1
+  echoVolumeMultiplier: 0.4
   swingClip: {fileID: 8300000, guid: 34e04664cde7468bbd1ba381af045cca, type: 3}
   swingVolume: 0.12
   resonanceClip: {fileID: 8300000, guid: d94a52d7b50b4c5aa22969154d4a970c, type: 3}
@@ -521,6 +506,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 49f415d7453743a794fdaaf168db3443, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHitEffects
+  slamEffectPrefab: {fileID: 8982713638201100070, guid: ab59c81d8db54cb88a4cf1d95af7c604, type: 3}
   hitEffectPrefab: {fileID: 8982713638201100070, guid: f90ea5733602bb54eb63e768b924339d, type: 3}
   basicScale: 1
   thirdScale: 1.5
@@ -560,14 +546,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerChordStrike
   inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   notePrefab: {fileID: 400, guid: 78b61161d1bd4517b5049c9f56f465eb, type: 3}
-  cooldownTime: 5
+  cooldownTime: 7
   recoilDistance: 4
   recoilHeight: 1.25
   recoilDuration: 0.4
   downwardJumpHeight: 3.5
   downwardRiseTime: 0.5
   downwardAimAngle: 60
-  noteDamage: 5
+  noteDamageMultiplier: 0.5
   noteRange: 3
   noteSpeed: 10
   spreadAngle: 36
@@ -576,6 +562,11 @@ MonoBehaviour:
   collisionLayers:
     serializedVersion: 2
     m_Bits: 4294967295
+  enhancedSpreadMultiplier: 1.5
+  enhancedRecoilMultiplier: 1.5
+  homingNoteDamage: 5
+  homingSpawnRadius: 0.8
+  homingRange: 30
 --- !u!114 &900100039
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -604,6 +595,7 @@ MonoBehaviour:
     attackSpeed: 2
     attackDamage: 1.5
     decayPerSecond: 100
+  distortionConversion: 0.5
   basicHitGain: 75
   enhancedHitMultiplier: 2
   noteHitMultiplier: 0.5
@@ -627,6 +619,27 @@ MonoBehaviour:
   screenOffset: {x: 24, y: 24}
   screenWidthDivisor: 3.36
   screenHeightDivisor: 6.05
+  characterSizeMultiplier: 1
+  auraBaseAlpha: 0.08
+  auraMaxAlpha: 0.55
+  auraPulseSpeed: 2.2
+  auraPulseAmount: 0.06
+  auraHeightOffset: 0.15
+  auraSortingOrderOffset: 5
+  ghostCount: 7
+  ghostInterval: 0.04
+  ghostBaseAlpha: 0.58
+  ghostFade: 0.95
+  edgeBaseAlpha: 0.12
+  edgeMaxAlpha: 0.48
+  edgeWidth: 0.08
+  edgePulseSpeed: 2.8
+  edgePulseAmount: 0.08
+  rhythmShades:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
 --- !u!114 &900100041
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -694,16 +707,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerGuitarSpin
   inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
-  maximumDuration: 4
-  cooldownTime: 6
+  maximumDuration: 5
+  cooldownTime: 20
   attackRadius: 1.6
-  hitInterval: 0.15
-  hitDamage: 3
+  hitInterval: 0.5
+  hitDamageMultiplier: 0.5
   targetLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  damageReduction: 0.3
-  moveSpeedMultiplier: 0.4
+  damageReduction: 0.5
+  moveSpeedMultiplier: 0.5
+  enhancedRadiusMultiplier: 1.5
 --- !u!114 &3856986658317362937
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -726,6 +740,53 @@ MonoBehaviour:
   hitEffect: {fileID: 8982713638201100070, guid: f90ea5733602bb54eb63e768b924339d, type: 3}
   turnsPerSecond: 2.5
   stormColor: {r: 0.66, g: 0.72, b: 1, a: 0.78}
+--- !u!114 &900300017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192302248440939473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c3fc6529df54c31b7d1b1442b02df70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerRockAndRoll
+  inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+  maximumChargeTime: 3
+  cooldownTime: 30
+  swingDuration: 0.22
+  damageMultipliers: {x: 1, y: 10}
+  hitboxSize: {x: 2.8, y: 1.7}
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  enhancedRangeMultiplier: 1.5
+--- !u!114 &900300001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192302248440939473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ca5eba14c7844a3b1c4aac2f2f8d4ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerEffector
+  effectorOn: 0
+  echoDelay: 0.25
+  damageMultiplier: 0.25
+  echoColor: {r: 0.15, g: 0.5, b: 1, a: 0.5}
+  echoTrailColor: {r: 0.15, g: 0.5, b: 1, a: 0.5}
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  overdriveRequiredUses: 3
+  fuzzDamageRatios: {x: 0.2, y: 0.25, z: 0.33, w: 0.5}
+  fuzzDuration: 0.25
+  fuzzTicks: 5
+  fuzzLifeSteal: 0.5
 --- !u!1 &1421525041279666300
 GameObject:
   m_ObjectHideFlags: 0

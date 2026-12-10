@@ -34,6 +34,8 @@ public class PlayerRhythmGauge : MonoBehaviour
     [SerializeField] private StageSettings fever = new StageSettings(2f, 1.5f, 100f);
 
     [Header("Confirmed Damage Rewards")]
+    [Tooltip("디스토션이 공격속도 증가분을 공격력으로 바꾸는 비율")]
+    [SerializeField, Range(0f, 1f)] private float distortionConversion = 0.5f;
     [SerializeField, Min(0f)] private float basicHitGain = 75f;
     [SerializeField, Min(0f)] private float enhancedHitMultiplier = 2f;
     [SerializeField, Min(0f)] private float noteHitMultiplier = 0.5f;
@@ -45,8 +47,12 @@ public class PlayerRhythmGauge : MonoBehaviour
     public float CurrentGauge => currentGauge;
     public float NormalizedGauge => currentGauge / MaximumGauge;
     public RhythmStage Stage => (RhythmStage)Mathf.Min(3, (int)(currentGauge / StageWidth));
-    public float AttackSpeedMultiplier => Mathf.Max(0.01f, Settings(Stage).attackSpeed);
-    public float AttackDamageMultiplier => Mathf.Max(0f, Settings(Stage).attackDamage);
+    public float AttackSpeedMultiplier => EffectorEquipment.HasDistortion
+        ? Mathf.Min(1f, RawAttackSpeed) : RawAttackSpeed;
+    private float RawAttackSpeed => Mathf.Max(0.01f, Settings(Stage).attackSpeed);
+    public float DistortionDamageMultiplier => EffectorEquipment.HasDistortion
+        ? 1f + Mathf.Max(0f, RawAttackSpeed - 1f) * Mathf.Clamp01(distortionConversion) : 1f;
+    public float AttackDamageMultiplier => Mathf.Max(0f, Settings(Stage).attackDamage) * DistortionDamageMultiplier;
     public float DecayPerSecond => Mathf.Max(0f, Settings(Stage).decayPerSecond);
     public uint LifeVersion { get; private set; }
 

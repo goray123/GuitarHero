@@ -580,12 +580,12 @@ public static class RhythmGaugeValidation
             }
 
             var skill = player.GetComponent<PlayerChordStrike>();
-            Near(Get<float>(skill, "cooldownTime"), 5f, "A skill defaults to a five-second cooldown");
+            Near(Get<float>(skill, "cooldownTime"), 7f, "Chord Strike and Air Shot have seven-second cooldowns");
             Keys(Key.A);
             Call(skill, "FixedUpdate");
             Check(skill.BlocksActions, "A skill starts when ready");
             float nextUse = Get<float>(skill, "nextUseTime");
-            Near(nextUse - Get<float>(skill, "startedAt"), 5f, "Cooldown begins at actual skill activation");
+            Near(nextUse - Get<float>(skill, "startedAt"), 7f, "Cooldown begins at actual skill activation");
             Keys();
             Set(skill, "startedAt", Time.time - Get<float>(skill, "duration") - 0.01f);
             Call(skill, "FixedUpdate");
@@ -690,14 +690,14 @@ public static class RhythmGaugeValidation
                 Check(movement.IsOnGround == (test == 0), "S starting contact state is ground, then airborne");
                 starts[test] = body.position.y;
                 body.linearVelocity = new Vector2(4f, speeds[test]);
-                Keys(Key.S, Key.RightArrow);
+                Keys(Key.S, test == 1 ? Key.RightArrow : Key.LeftArrow);
                 float start = Time.time;
                 Call(skill, "UpdateSkill", start);
                 Check(skill.BlocksActions && Get<bool>(skill, "downward"), "S starts independently of A cooldown: " + test);
-                Near(Get<float>(skill, "nextDownwardUseTime") - start, 5f, "S cooldown starts at activation");
+                Near(Get<float>(skill, "nextDownwardUseTime") - start, 7f, "S cooldown starts at activation");
                 Check(Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None).Length == 0,
                     "S does not fire before the apex");
-                Keys(Key.S, Key.LeftArrow, Key.Z, Key.C, Key.X, Key.A);
+                Keys(Key.S, test == 1 ? Key.LeftArrow : Key.RightArrow, Key.Z, Key.C, Key.X, Key.A);
                 float duration = Get<float>(skill, "duration");
                 int steps = Mathf.RoundToInt(duration / dt);
                 for (int i = 0; i < steps; i++)
@@ -712,7 +712,7 @@ public static class RhythmGaugeValidation
                 Near(body.position.y - starts[test], Get<float>(skill, "downwardJumpHeight"),
                     "S rises the same height regardless of starting height or velocity: " + test);
                 Check(!movement.IsSliding && !attack.IsAttacking && sprite.flipX == (test == 1),
-                    "Jump, slide, attack, A and facing changes stay blocked during S");
+                    "Air Shot blocks other actions while allowing horizontal aim");
                 Set(skill, "startedAt", Time.time - duration);
                 Call(skill, "LateUpdate");
                 float expectedTilt = test == 1 ? 60f : -60f;
@@ -726,6 +726,7 @@ public static class RhythmGaugeValidation
                 var angles = new List<float>();
                 Call(dummy, "Respawn");
                 float health = dummy.CurrentHealth;
+                float expectedDamage = attack.BasicAttackDamage * 0.5f;
                 foreach (var note in notes)
                 {
                     Vector2[] path = Get<Vector2[]>(note, "path");
@@ -739,7 +740,7 @@ public static class RhythmGaugeValidation
                 angles.Sort();
                 if (angles.Count == 3)
                     for (int i = 0; i < 3; i++) Near(angles[i], 42f + 18f * i, "S fan covers 42, 60 and 78 degrees below horizontal");
-                Near(health - dummy.CurrentHealth, 3f * Get<float>(skill, "noteDamage"), "Three S notes apply the existing per-note damage");
+                Near(health - dummy.CurrentHealth, 3f * expectedDamage, "Three S notes each deal half the first basic attack damage");
                 Near(gauge.CurrentGauge, 112.5f, "Three accepted S hits use the existing rhythm rewards");
                 Keys(Key.RightArrow);
                 Call(movement, "UpdateMovement", start + duration);

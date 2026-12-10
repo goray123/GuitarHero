@@ -4,6 +4,7 @@ using UnityEngine;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Boss1EntrancePresentation))]
+[RequireComponent(typeof(Boss1DefeatPresentation))]
 public class Boss1Encounter : MonoBehaviour
 {
     [Header("Scene References")]
@@ -22,12 +23,13 @@ public class Boss1Encounter : MonoBehaviour
     [Tooltip("조작 해제 후 보스 체력바가 차오르는 시간(초)")]
     [SerializeField, Min(0.01f)] private float healthFillDuration = 0.8f;
 
-    public enum Phase { Approach, Entrance, Combat, Cleared }
+    public enum Phase { Approach, Entrance, Combat, Cleared, Defeat }
     public Phase CurrentPhase { get; private set; }
 
     private double combatStartedAt;
     private Vector2 approachCameraBounds;
     private Boss1EntrancePresentation presentation;
+    private Boss1DefeatPresentation defeatPresentation;
     private Behaviour[] combat, controls;
     private bool[] combatEnabled, controlsEnabled;
     private static readonly HashSet<string> seenEntrances = new HashSet<string>();
@@ -42,6 +44,7 @@ public class Boss1Encounter : MonoBehaviour
         boss.Defeated += OnBossDefeated;
         approachCameraBounds = cameraFollow.HorizontalBounds;
         presentation = GetComponent<Boss1EntrancePresentation>();
+        defeatPresentation = GetComponent<Boss1DefeatPresentation>();
     }
 
     private void Update()
@@ -53,9 +56,25 @@ public class Boss1Encounter : MonoBehaviour
     private void OnBossDefeated()
     {
         if (CurrentPhase != Phase.Combat) return;
-        CurrentPhase = Phase.Cleared;
+        CurrentPhase = Phase.Defeat;
+        double clearTime = Time.realtimeSinceStartupAsDouble - combatStartedAt;
         BossProgress.MarkCleared(gameObject.scene.name);
-        BossClearMenu.Show(Time.realtimeSinceStartupAsDouble - combatStartedAt);
+        StopAllCoroutines();
+        presentation.ResetPresentation();
+        StartCoroutine(PlayDefeat(clearTime));
+    }
+
+    private IEnumerator PlayDefeat(double clearTime)
+    {
+        // The damage caller still needs to dispatch the final hit's feedback.
+        yield return null;
+        SuspendPlayerControls();
+        yield return defeatPresentation.Play(player, boss, cameraFollow, landingPoint.position.y);
+        boss.SetEntranceProgress(0f);
+        Restore(controls, controlsEnabled);
+        controls = null;
+        CurrentPhase = Phase.Cleared;
+        BossClearMenu.Show(clearTime);
     }
 
     private void OnDestroy()
@@ -76,15 +95,7 @@ public class Boss1Encounter : MonoBehaviour
             boss.GetComponent<Boss1MissileBarrage>(), boss.GetComponent<Boss1RearMissiles>(), boss
         };
         combatEnabled = Suspend(combat);
-        controls = new Behaviour[] {
-            player, player.GetComponent<PlayerAttack>(), player.GetComponent<PlayerChordStrike>(),
-            player.GetComponent<PlayerGuitarSpin>(),
-            player.GetComponent<PlayerRhythmGaugeUI>()
-        };
-        controlsEnabled = Suspend(controls);
-        var playerBody = player.GetComponent<Rigidbody2D>();
-        playerBody.linearVelocity = new Vector2(0f, playerBody.linearVelocity.y);
-        player.GetComponent<Animator>().SetBool("IsMoving", false);
+        SuspendPlayerControls();
         yield return presentation.Anticipate(player, boss, landingPoint, cameraFollow, seenEntrances.Contains(boss.DisplayName));
 
         var body = boss.GetComponent<Rigidbody2D>();
@@ -125,6 +136,19 @@ public class Boss1Encounter : MonoBehaviour
         return states;
     }
 
+    private void SuspendPlayerControls()
+    {
+        controls = new Behaviour[] {
+            player, player.GetComponent<PlayerAttack>(), player.GetComponent<PlayerChordStrike>(),
+            player.GetComponent<PlayerGuitarSpin>(), player.GetComponent<PlayerRockAndRoll>(),
+            player.GetComponent<PlayerRhythmGaugeUI>()
+        };
+        controlsEnabled = Suspend(controls);
+        var body = player.GetComponent<Rigidbody2D>();
+        body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
+        player.GetComponent<Animator>().SetBool("IsMoving", false);
+    }
+
     private static void Restore(Behaviour[] components, bool[] states)
     {
         if (components == null) return;
@@ -136,10 +160,13 @@ public class Boss1Encounter : MonoBehaviour
     {
         StopAllCoroutines();
         if (presentation != null) presentation.ResetPresentation();
-        if (CurrentPhase != Phase.Entrance) return;
+        if (defeatPresentation != null) defeatPresentation.ResetPresentation();
         Restore(controls, controlsEnabled);
+        controls = null;
+        if (CurrentPhase == Phase.Defeat) CurrentPhase = Phase.Cleared;
+        if (CurrentPhase != Phase.Entrance) return;
         Restore(combat, combatEnabled);
-        controls = combat = null;
+        combat = null;
         if (boss != null) boss.gameObject.SetActive(false);
         SetGates(false);
         if (cameraFollow != null) cameraFollow.SetHorizontalBounds(approachCameraBounds.x, approachCameraBounds.y);
