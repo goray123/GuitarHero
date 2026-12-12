@@ -1091,6 +1091,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35dfae64bc5bac645bb4aa562ea29463, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossClearMenu
+  headingLabel: {fileID: 2301821541823702086}
   timeLabel: {fileID: 5719685537002612248}
   lobbyButton: {fileID: 3967069462027730363}
   retryButton: {fileID: 713483174715567925}

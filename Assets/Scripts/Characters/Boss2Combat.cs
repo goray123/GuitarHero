@@ -6,7 +6,7 @@ public partial class Boss2Combat : Damageable
 {
     public enum Stage { Waiting, Windup, Strike, LeapWindup, Leap, Recovery, Dead, Transition, HangingMove, RushPrepare, RushAim, RushDive, RushRebound, ReturnToView,
         KickApproach, KickPrepare, KickSpin, KickLand, HurricanePrepare, HurricaneTravel, HurricaneOpen, HurricaneSpin, HurricaneThrow, HurricaneLand,
-        WhirlwindPrepare, WhirlwindActive, WhirlwindRecovery, RebarClimb, RebarEquip, RebarVolley }
+        WhirlwindPrepare, WhirlwindActive, WhirlwindRecovery, RebarClimb, RebarEquip, RebarVolley, PlayerDefeated }
     [Header("References")]
     [SerializeField] private PlayerMovement player;
     [SerializeField] private SpriteRenderer visual;
@@ -63,7 +63,7 @@ public partial class Boss2Combat : Damageable
     }
     public override bool TryTakeDamage(float damage)
     {
-        if(CurrentStage==Stage.Dead||!isActiveAndEnabled||damage<=0||float.IsNaN(damage)||float.IsInfinity(damage))return false;
+        if(CurrentStage==Stage.Dead||CurrentStage==Stage.PlayerDefeated||!isActiveAndEnabled||damage<=0||float.IsNaN(damage)||float.IsInfinity(damage))return false;
         bool wasPhaseTwo=IsPhaseTwo;
         CurrentHealth=Mathf.Max(0,CurrentHealth-damage);
         // Preserve elapsed waiting time when damage crosses the phase boundary.
@@ -75,8 +75,20 @@ public partial class Boss2Combat : Damageable
     }
     private void FixedUpdate()
     {
-        if(player==null || health==null || health.IsDead || CurrentStage==Stage.Dead){ReleasePlayer();CloseAttack();return;}
+        if(CurrentStage==Stage.Dead || CurrentStage==Stage.PlayerDefeated)return;
+        if(player==null || health==null){ReleasePlayer();CloseAttack();return;}
         if(Time.timeScale<=0)return;
+        if(health.IsDead)
+        {
+            CurrentStage=Stage.PlayerDefeated;
+            CleanupFinalPatterns();
+            ReleasePlayer();
+            CloseAttack();
+            RestorePose();
+            Pose(idle);
+            BossClearMenu.ShowDefeat();
+            return;
+        }
         float dt=Time.fixedDeltaTime;
         if(TickFinalPatterns(dt))return;
         if(TickStructurePatterns(dt))return;

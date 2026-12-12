@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 public class BossClearMenu : MonoBehaviour
 {
-    [SerializeField] private TMP_Text timeLabel;
+    [SerializeField] private TMP_Text headingLabel, timeLabel;
     [SerializeField] private UnityEngine.UI.Button lobbyButton, retryButton;
     private readonly List<Behaviour> suspended = new List<Behaviour>();
     private bool paused, leaving;
@@ -29,6 +29,15 @@ public class BossClearMenu : MonoBehaviour
         if (FindFirstObjectByType<BossClearMenu>() != null) return;
         var menu = Instantiate(Resources.Load<BossClearMenu>("UI/BossClearMenu"));
         menu.timeLabel.text = FormatTime(seconds);
+    }
+
+    public static void ShowDefeat()
+    {
+        if (FindFirstObjectByType<BossClearMenu>() != null) return;
+        var menu = Instantiate(Resources.Load<BossClearMenu>("UI/BossClearMenu"));
+        menu.headingLabel.text = "패배";
+        menu.timeLabel.gameObject.SetActive(false);
+        EventSystem.current.SetSelectedGameObject(menu.retryButton.gameObject);
     }
 
     private void Awake()
