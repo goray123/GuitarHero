@@ -129,7 +129,7 @@ public class Boss1MissileBarrage : MonoBehaviour
             {
                 var player = collider.GetComponentInParent<PlayerMovement>();
                 if (player != null && player.isActiveAndEnabled && rocket.hit.Add(player))
-                    damage.DeliverHit(player, collider.ClosestPoint(rocket.position), rocket.direction, 0.06f, 7);
+                    damage.DeliverHit(player, collider.ClosestPoint(rocket.position), rocket.direction, 0.06f, 7, AttackHitSource.BossMissile);
             }
         }
     }

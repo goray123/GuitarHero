@@ -155,7 +155,7 @@ public class Boss1AimedMissile : MonoBehaviour
         {
             var player = collider.GetComponentInParent<PlayerMovement>();
             if (player == null || !player.isActiveAndEnabled || !hitPlayers.Add(player)) continue;
-            damage.DeliverHit(player, collider.ClosestPoint(ExplosionPoint), Direction, 0.06f, 6);
+            damage.DeliverHit(player, collider.ClosestPoint(ExplosionPoint), Direction, 0.06f, 6, AttackHitSource.BossMissile);
         }
     }
 

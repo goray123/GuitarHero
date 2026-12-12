@@ -52,6 +52,14 @@ public static class BossMenuValidation
             var grid = root.GetComponentInChildren<GridLayoutGroup>();
             Check(grid.constraintCount == 3 && grid.transform.childCount == 1, "Three-column grid contains only the real boss");
             Check(root.transform.Find("Details/Portrait").GetComponent<Image>().sprite != null, "Details use the existing boss sprite");
+            var difficulty = root.transform.Find("Details/Difficulty").GetComponent<TMP_Text>();
+            var objectives = root.transform.Find("Details/Objectives");
+            Check(difficulty.text == "난이도  ◆◆" && difficulty.font.HasCharacter('◆', true, true), "The difficulty row uses supported diamond glyphs");
+            Check(objectives.GetComponentsInChildren<BossStarIcon>().Length == BossProgress.StarCount, "Each objective has a star");
+            Check(Boss1Encounter.EvaluateStars(180, 2, false) == BossStars.All &&
+                Boss1Encounter.EvaluateStars(180.01, 3, true) == BossStars.None &&
+                Boss1Encounter.EvaluateStars(1, 3, false) == (BossStars.FastClear | BossStars.NoMissileHits),
+                "Time and hit limits are inclusive and the three goals are evaluated independently");
             var item = grid.transform.GetChild(0).gameObject;
             for (int i = 1; i < 4; i++) Object.Instantiate(item, grid.transform);
             root.GetComponent<CanvasScaler>().enabled = false;
@@ -68,6 +76,7 @@ public static class BossMenuValidation
                     var expected = first.anchoredPosition + new Vector2(i % 3 * 384, -(i / 3) * 448);
                     Check(Vector2.Distance(cell.anchoredPosition, expected) < .1f, "Three-column layout at " + size + ", cell " + i);
                     Check(cell.Cast<Transform>().Count(x => x.name == "State") == 1, "One status label per card");
+                    Check(cell.GetComponentsInChildren<BossStarIcon>().Length == BossProgress.StarCount, "Three stars per card");
                 }
                 Check(((RectTransform)grid.transform.parent).rect.width >= 1144, "Three large cards fit at " + size);
                 foreach (var label in root.GetComponentsInChildren<TMP_Text>())
@@ -136,12 +145,14 @@ public static class BossMenuValidation
     private static async void RunChecks()
     {
         results.Clear();
-        var keys = new[] { BossProgress.SaveKey(Arena), BossProgress.SaveKey(Prerequisite) };
+        var keys = new[] { BossProgress.SaveKey(Arena), BossProgress.StarsKey(Arena), BossProgress.SaveKey(Prerequisite) };
         var hadSave = keys.Select(PlayerPrefs.HasKey).ToArray();
         var saves = keys.Select(x => PlayerPrefs.GetInt(x)).ToArray();
         var settings = InputSystem.settings;
         var previousEditorInput = settings.editorInputBehaviorInPlayMode;
         var previousBackground = settings.backgroundBehavior;
+        bool previousRunInBackground = Application.runInBackground;
+        Application.runInBackground = true;
         settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard = InputSystem.AddDevice<Keyboard>();
@@ -213,12 +224,16 @@ public static class BossMenuValidation
             board.Interact();
             Check(menu.transform.Find("Details/Title").GetComponent<TMP_Text>().text == "???" &&
                 menu.transform.Find("Details/Portrait").GetComponent<Image>().color == Color.black, "Locked boss hides its name and shows a silhouette");
+            Check(!menu.transform.Find("Details/Difficulty").gameObject.activeSelf &&
+                !menu.transform.Find("Details/Objectives").gameObject.activeSelf, "Locked boss hides difficulty and star goals");
             Check(menu.transform.Find("EquipToggle/ActionLabel").GetComponent<TMP_Text>().text == "잠김" &&
                 menu.transform.Find("Details/Description").GetComponent<TMP_Text>().text.Contains("해금"), "Locked boss explains its unlock condition");
             await Press(keyboard, Key.Enter);
             await Press(keyboard, Key.Enter);
             Check(SceneManager.GetActiveScene().name == "Lobby", "Locked boss cannot be challenged");
             BossProgress.MarkCleared(Prerequisite);
+            Check(BossProgress.IsCleared(Prerequisite) && BossProgress.GetStars(Prerequisite) == BossStars.None,
+                "An existing clear without star data still unlocks the next boss");
             menu.Close();
             await NextFrame();
             board.Interact();
@@ -227,8 +242,13 @@ public static class BossMenuValidation
             menu.Close();
             await NextFrame();
             board.Interact();
-            await Press(keyboard, Key.Enter);
-            await Press(keyboard, Key.Enter);
+            Check(menu.gameObject.activeSelf, "The boss menu can reopen for a new challenge");
+            ExecuteEvents.Execute(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0").gameObject,
+                new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+            await NextFrame();
+            Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle", "Selecting the boss focuses the challenge button");
+            ExecuteEvents.Execute(EventSystem.current.currentSelectedGameObject,
+                new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
             await Until(() => SceneManager.GetActiveScene().name == Arena);
             await NextFrame();
             Check(!EffectorMenu.IsOpen && Mathf.Approximately(Time.timeScale, scale), "Second confirmation loads the arena and restores time");
@@ -243,12 +263,28 @@ public static class BossMenuValidation
             await Until(() => encounter.CurrentPhase == Boss1Encounter.Phase.Combat);
             var boss = Object.FindFirstObjectByType<Boss1Health>();
             var bossBody = boss.GetComponent<Rigidbody2D>();
+            var hitboxes = boss.GetComponent<Boss1AttackHitboxes>();
+            var playerHealth = player.GetComponent<PlayerHealth>();
+            var hitStop = player.GetComponent<PlayerHitStop>();
+            hitStop.enabled = false;
+            float initialHealth = playerHealth.CurrentHealth;
+            hitboxes.DeliverHit(player, body.position, Vector2.left, 0.06f, 1);
+            float healthAfterFirstHit = playerHealth.CurrentHealth;
+            hitboxes.DeliverHit(player, body.position, Vector2.left, 0.06f, 6, AttackHitSource.BossMissile);
+            Check(healthAfterFirstHit < initialHealth && playerHealth.CurrentHealth == healthAfterFirstHit,
+                "Only the first hit is accepted during damage immunity");
+            playerHealth.ResetHealth();
+            hitboxes.DeliverHit(player, body.position, Vector2.left, 0.06f, 6, AttackHitSource.BossMissile);
+            Check(playerHealth.CurrentHealth < initialHealth, "A missile outside damage immunity applies damage");
+            hitStop.enabled = true;
             bossBody.position += Vector2.up * 3f;
-            player.GetComponent<PlayerHitStop>().StopFor(0.12f);
+            hitStop.StopFor(0.12f);
             boss.TryTakeDamage(boss.MaxHealth);
             Check(encounter.CurrentPhase == Boss1Encounter.Phase.Defeat && BossProgress.IsCleared(Arena) &&
                 Object.FindFirstObjectByType<BossClearMenu>() == null && !boss.TryTakeDamage(1f),
                 "Defeat saves progress immediately and delays the result menu");
+            Check(BossProgress.GetStars(Arena) == (BossStars.FastClear | BossStars.LowHits),
+                "Two accepted hits including a missile earn the time and low-hit stars");
 
             var camera = Object.FindFirstObjectByType<CityCameraFollow>().ViewCamera;
             float combatSize = camera.orthographicSize;
@@ -267,13 +303,12 @@ public static class BossMenuValidation
                 sawExplosion |= blast != null && blast.enabled && blast.sprite != null;
                 return encounter.CurrentPhase == Boss1Encounter.Phase.Cleared;
             });
-            Check(sawZoom && sawSlowMotion && sawExplosion &&
-                frames.IsSupersetOf(new[] { "Recoil", "Stagger", "Kneel", "Collapsed" }),
-                "The defeat sequence plays all four sprites, the camera zoom, slow motion, and the core explosion");
             var result = Object.FindFirstObjectByType<BossClearMenu>();
-            Check(result != null && Time.timeScale == 0f && !player.enabled && Mathf.Approximately(camera.orthographicSize, combatSize) &&
-                !bossBody.simulated && Mathf.Abs(boss.transform.position.y - 0.02f) < 0.08f,
-                "Results open after the airborne boss settles and encounter framing is restored");
+            Check(result != null && Time.timeScale == 0f && !player.enabled, "The result pauses gameplay");
+            bool presentationReset = Mathf.Approximately(camera.orthographicSize, combatSize) &&
+                !bossBody.simulated && Mathf.Abs(boss.transform.position.y - 0.02f) < 0.08f;
+            Check(result.GetComponentsInChildren<BossStarIcon>().Select(star => star.Earned).SequenceEqual(new[] { true, true, false }),
+                "The result shows the current attempt's stars");
             result.ReturnToLobby();
             await Until(() => SceneManager.GetActiveScene().name == "Lobby");
             await NextFrame();
@@ -282,6 +317,18 @@ public static class BossMenuValidation
             EffectorMenu.ShowBosses();
             menu = Object.FindFirstObjectByType<EffectorMenu>();
             Check(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0/State").GetComponent<TMP_Text>().text == "클리어", "Returning to lobby displays the saved clear status");
+            Check(menu.transform.Find("Details/Objectives").GetComponentsInChildren<BossStarIcon>()
+                .Select(star => star.Earned).SequenceEqual(new[] { true, true, false }), "The boss detail shows the saved objectives");
+            Check(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0").GetComponentsInChildren<BossStarIcon>()
+                .Select(star => star.Earned).SequenceEqual(new[] { true, true, false }), "The boss card shows the saved stars");
+            BossProgress.MarkCleared(Arena, BossStars.NoMissileHits);
+            BossProgress.MarkCleared(Arena);
+            Check(BossProgress.GetStars(Arena) == BossStars.All, "Later clears add stars and preserve earlier goals");
+            Check(presentationReset, "Results open after the airborne boss settles and encounter framing is restored");
+            Check(sawZoom && sawSlowMotion && sawExplosion &&
+                frames.IsSupersetOf(new[] { "Recoil", "Stagger", "Kneel", "Collapsed" }),
+                "The defeat sequence plays all four sprites, the camera zoom, slow motion, and the core explosion. " +
+                $"Observed zoom={sawZoom}, slow motion={sawSlowMotion}, core explosion={sawExplosion}, sprites={string.Join(", ", frames)}");
             success = true;
         }
         catch (Exception error)
@@ -295,6 +342,7 @@ public static class BossMenuValidation
             InputSystem.RemoveDevice(keyboard);
             settings.editorInputBehaviorInPlayMode = previousEditorInput;
             settings.backgroundBehavior = previousBackground;
+            Application.runInBackground = previousRunInBackground;
             for (int i = 0; i < keys.Length; i++)
             {
                 if (hadSave[i]) PlayerPrefs.SetInt(keys[i], saves[i]); else PlayerPrefs.DeleteKey(keys[i]);

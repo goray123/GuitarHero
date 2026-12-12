@@ -66,7 +66,7 @@ public class PlayerHealth : Damageable
         // Set protection before publishing the hit so simultaneous contacts cannot deal damage twice.
         invulnerableUntil = Time.unscaledTimeAsDouble + Mathf.Max(0f, invulnerabilityDuration);
         HealthChanged?.Invoke();
-        Damaged?.Invoke(new AttackHit(damage, hit.Point, hit.DisplayPoint, hit.Direction, hit.ComboStep));
+        Damaged?.Invoke(new AttackHit(damage, hit.Point, hit.DisplayPoint, hit.Direction, hit.ComboStep, hit.Source));
         return true;
     }
 }

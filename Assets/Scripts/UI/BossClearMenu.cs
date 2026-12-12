@@ -24,11 +24,17 @@ public class BossClearMenu : MonoBehaviour
         return $"{ticks / 6000:00}:{ticks / 100 % 60:00}:{ticks % 100:00}";
     }
 
-    public static void Show(double seconds)
+    public static void Show(double seconds, BossStars stars)
     {
         if (FindFirstObjectByType<BossClearMenu>() != null) return;
         var menu = Instantiate(Resources.Load<BossClearMenu>("UI/BossClearMenu"));
         menu.timeLabel.text = FormatTime(seconds);
+        for (int i = 0; i < BossProgress.StarCount; i++)
+        {
+            var icon = BossStarIcon.Create("RunStar" + i, menu.timeLabel.transform.parent,
+                new Vector2(.5f, .5f), new Vector2((i - 1) * 36f, -44f), 28f);
+            icon.SetEarned(BossProgress.HasStar(stars, i));
+        }
     }
 
     private void Awake()

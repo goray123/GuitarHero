@@ -144,7 +144,7 @@ public class Boss1RearMissiles : MonoBehaviour
                 {
                     var player = collider.GetComponentInParent<PlayerMovement>();
                     if (player == null || !player.isActiveAndEnabled || !hitPlayers[i].Add(player)) continue;
-                    damage.DeliverHit(player, collider.ClosestPoint(targets[i]), Vector2.up, 0.06f, 5);
+                    damage.DeliverHit(player, collider.ClosestPoint(targets[i]), Vector2.up, 0.06f, 5, AttackHitSource.BossMissile);
                 }
             }
         }

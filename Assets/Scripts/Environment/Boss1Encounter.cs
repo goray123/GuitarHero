@@ -7,6 +7,9 @@ using UnityEngine;
 [RequireComponent(typeof(Boss1DefeatPresentation))]
 public class Boss1Encounter : MonoBehaviour
 {
+    public const int StarTimeLimitSeconds = 180;
+    public const int StarMaxHits = 2;
+
     [Header("Scene References")]
     [SerializeField] private PlayerMovement player;
     [SerializeField] private Boss1Health boss;
@@ -27,6 +30,9 @@ public class Boss1Encounter : MonoBehaviour
     public Phase CurrentPhase { get; private set; }
 
     private double combatStartedAt;
+    private PlayerHealth playerHealth;
+    private int bossHits;
+    private bool tookMissileHit;
     private Vector2 approachCameraBounds;
     private Boss1EntrancePresentation presentation;
     private Boss1DefeatPresentation defeatPresentation;
@@ -42,6 +48,8 @@ public class Boss1Encounter : MonoBehaviour
         boss.gameObject.SetActive(false);
         SetGates(false);
         boss.Defeated += OnBossDefeated;
+        playerHealth = player.GetComponent<PlayerHealth>();
+        playerHealth.Damaged += OnPlayerDamaged;
         approachCameraBounds = cameraFollow.HorizontalBounds;
         presentation = GetComponent<Boss1EntrancePresentation>();
         defeatPresentation = GetComponent<Boss1DefeatPresentation>();
@@ -58,13 +66,30 @@ public class Boss1Encounter : MonoBehaviour
         if (CurrentPhase != Phase.Combat) return;
         CurrentPhase = Phase.Defeat;
         double clearTime = Time.realtimeSinceStartupAsDouble - combatStartedAt;
-        BossProgress.MarkCleared(gameObject.scene.name);
+        BossStars stars = EvaluateStars(clearTime, bossHits, tookMissileHit);
+        BossProgress.MarkCleared(gameObject.scene.name, stars);
         StopAllCoroutines();
         presentation.ResetPresentation();
-        StartCoroutine(PlayDefeat(clearTime));
+        StartCoroutine(PlayDefeat(clearTime, stars));
     }
 
-    private IEnumerator PlayDefeat(double clearTime)
+    public static BossStars EvaluateStars(double clearTime, int hits, bool missileHit)
+    {
+        BossStars stars = BossStars.None;
+        if (clearTime <= StarTimeLimitSeconds) stars |= BossStars.FastClear;
+        if (hits <= StarMaxHits) stars |= BossStars.LowHits;
+        if (!missileHit) stars |= BossStars.NoMissileHits;
+        return stars;
+    }
+
+    private void OnPlayerDamaged(AttackHit hit)
+    {
+        if (CurrentPhase != Phase.Combat || hit.Source == AttackHitSource.Unspecified) return;
+        bossHits++;
+        tookMissileHit |= hit.Source == AttackHitSource.BossMissile;
+    }
+
+    private IEnumerator PlayDefeat(double clearTime, BossStars stars)
     {
         // The damage caller still needs to dispatch the final hit's feedback.
         yield return null;
@@ -74,12 +99,13 @@ public class Boss1Encounter : MonoBehaviour
         Restore(controls, controlsEnabled);
         controls = null;
         CurrentPhase = Phase.Cleared;
-        BossClearMenu.Show(clearTime);
+        BossClearMenu.Show(clearTime, stars);
     }
 
     private void OnDestroy()
     {
         if (boss != null) boss.Defeated -= OnBossDefeated;
+        if (playerHealth != null) playerHealth.Damaged -= OnPlayerDamaged;
     }
     private IEnumerator Enter()
     {
@@ -120,6 +146,8 @@ public class Boss1Encounter : MonoBehaviour
         controls = combat = null;
         seenEntrances.Add(boss.DisplayName);
         combatStartedAt = Time.realtimeSinceStartupAsDouble;
+        bossHits = 0;
+        tookMissileHit = false;
         CurrentPhase = Phase.Combat;
         yield return presentation.FillHealthBar(healthFillDuration);
     }

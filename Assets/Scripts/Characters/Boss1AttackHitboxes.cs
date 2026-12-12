@@ -107,10 +107,11 @@ public class Boss1AttackHitboxes : MonoBehaviour
         Gizmos.color = oldColor;
     }
 
-    public void DeliverHit(PlayerMovement player, Vector2 point, Vector2 direction, float fraction, int attack)
+    public void DeliverHit(PlayerMovement player, Vector2 point, Vector2 direction, float fraction, int attack,
+        AttackHitSource source = AttackHitSource.Boss)
     {
         if (!isActiveAndEnabled || (targetLayers.value & (1 << player.gameObject.layer)) == 0) return;
-        var hit = new AttackHit(referencePlayerMaxHealth * fraction, point, direction, attack);
+        var hit = new AttackHit(referencePlayerMaxHealth * fraction, point, direction, attack, source);
         var receiver = player.GetComponent<Damageable>();
         if (receiver != null && receiver.isActiveAndEnabled) receiver.TryTakeDamage(hit);
         PlayerHit?.Invoke(player, hit);

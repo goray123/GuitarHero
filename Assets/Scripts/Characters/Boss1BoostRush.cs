@@ -202,7 +202,7 @@ public class Boss1BoostRush : MonoBehaviour
             var player = other.GetComponentInParent<PlayerMovement>();
             if (player == null || !player.isActiveAndEnabled || player.transform.root == transform.root || !hitPlayers.Add(player)) continue;
             var hit = new AttackHit(referencePlayerMaxHealth * damageFraction,
-                other.ClosestPoint(bounds.center), Vector2.right * Facing, 0);
+                other.ClosestPoint(bounds.center), Vector2.right * Facing, 0, AttackHitSource.Boss);
             var receiver = player.GetComponent<Damageable>();
             if (receiver != null && (!receiver.isActiveAndEnabled || !receiver.TryTakeDamage(hit))) continue;
             // 현재 프로토타입에는 플레이어 체력이 없어 이벤트/로그로 피격을 확인한다.

@@ -19,6 +19,8 @@ public class EffectorMenu : MonoBehaviour
         [Tooltip("보스 이름 위에 표시할 이명")] public string subtitle;
         [Tooltip("전투 장소 이름")] public string location;
         [TextArea, Tooltip("보스 특징 설명")] public string description;
+        [Range(1, 5), Tooltip("난이도 마름모 개수")] public int difficulty = 1;
+        [Tooltip("획득 가능한 별 조건을 위에서부터 순서대로 표시")] public string[] objectives;
         [Tooltip("목록과 상세에서 공유할 보스 초상")] public Sprite portrait;
         [Tooltip("빌드 목록에 등록한 보스 씬 이름")] public string sceneName;
         [Tooltip("해금에 필요한 보스 씬. 비워 두면 처음부터 도전 가능")] public string prerequisiteScene;
@@ -50,7 +52,10 @@ public class EffectorMenu : MonoBehaviour
     [SerializeField] private BossEntry[] bosses;
     [SerializeField] private UIButton[] bossButtons;
     [SerializeField] private TMP_Text[] bossStates;
-    [SerializeField] private TMP_Text bossTitle, bossSubtitle, bossLocation, bossDescription;
+    [SerializeField] private TMP_Text bossTitle, bossSubtitle, bossDifficulty, bossLocation, bossDescription;
+    [SerializeField] private TMP_Text[] bossObjectives;
+    [SerializeField] private BossStarIcon[] bossObjectiveStars, bossCardStars;
+    [SerializeField] private GameObject bossObjectivePanel;
     [SerializeField] private UIImage bossPortrait;
     private int selectedBoss, bossSelectedFrame;
     private bool transitioning;
@@ -361,15 +366,35 @@ public class EffectorMenu : MonoBehaviour
         bool unlocked = IsBossUnlocked(boss);
         bossTitle.text = unlocked ? boss.displayName : "???";
         bossSubtitle.text = unlocked ? boss.subtitle : "미확인 보스";
+        bossDifficulty.gameObject.SetActive(unlocked);
+        bossDifficulty.text = DifficultyText(boss.difficulty);
         bossLocation.text = unlocked ? "전투 장소 · " + boss.location : "잠긴 의뢰";
         bossPortrait.sprite = boss.portrait;
         bossPortrait.color = unlocked ? Color.white : Color.black;
         bossDescription.text = unlocked ? boss.description : UnlockDescription(boss);
+        bool showObjectives = unlocked && boss.objectives != null && boss.objectives.Length == BossProgress.StarCount;
+        bossObjectivePanel.SetActive(showObjectives);
+        if (showObjectives)
+        {
+            BossStars stars = BossProgress.GetStars(boss.sceneName);
+            for (int i = 0; i < BossProgress.StarCount; i++)
+            {
+                bossObjectives[i].text = boss.objectives[i];
+                bossObjectiveStars[i].SetEarned(BossProgress.HasStar(stars, i));
+            }
+        }
         actionLabel.text = unlocked ? "도전하기" : "잠김";
         for (int i = 0; i < bosses.Length; i++)
         {
             bool available = IsBossUnlocked(bosses[i]);
             bossStates[i].text = !available ? "잠김" : BossProgress.IsCleared(bosses[i].sceneName) ? "클리어" : "도전 가능";
+            BossStars stars = BossProgress.GetStars(bosses[i].sceneName);
+            for (int j = 0; j < BossProgress.StarCount; j++)
+            {
+                var icon = bossCardStars[i * BossProgress.StarCount + j];
+                icon.gameObject.SetActive(available && bosses[i].objectives?.Length == BossProgress.StarCount);
+                icon.SetEarned(BossProgress.HasStar(stars, j));
+            }
             bossButtons[i].transform.Find("Icon").GetComponent<UIImage>().color = available ? Color.white : Color.black;
             bossButtons[i].transform.Find("Name").GetComponent<TMP_Text>().text = available ? bosses[i].displayName : "???";
             Navigate(bossButtons[i], i >= 3 ? bossButtons[i - 3] : closeButton,
@@ -382,6 +407,8 @@ public class EffectorMenu : MonoBehaviour
         // 잠긴 항목도 설명과 해금 조건을 보고 목록으로 돌아갈 수 있게 합니다.
         equipButton.interactable = true;
     }
+
+    private static string DifficultyText(int difficulty) => "난이도  " + new string('◆', Mathf.Clamp(difficulty, 1, 5));
 
     private string UnlockDescription(BossEntry boss)
     {
@@ -551,6 +578,7 @@ public class EffectorMenu : MonoBehaviour
         grid.spacing = new Vector2(24, 28);
         bossButtons = new UIButton[entries.Length];
         bossStates = new TMP_Text[entries.Length];
+        bossCardStars = new BossStarIcon[entries.Length * BossProgress.StarCount];
         for (int i = 0; i < entries.Length; i++)
         {
             var button = i == 0 ? pickButton : Instantiate(pickButton, grid.transform);
@@ -558,16 +586,20 @@ public class EffectorMenu : MonoBehaviour
             if (i > 0) DestroyImmediate(button.transform.Find("Selection").gameObject);
             var icon = button.transform.Find("Icon").GetComponent<UIImage>();
             icon.sprite = entries[i].portrait;
-            Place(icon.rectTransform, new Rect(20, 8, 320, 288));
+            Place(icon.rectTransform, new Rect(20, 8, 320, 274));
             var label = button.transform.Find("Name").GetComponent<TMP_Text>();
-            Place(label.rectTransform, new Rect(8, 300, 344, 72));
+            Place(label.rectTransform, new Rect(8, 282, 344, 60));
             label.text = entries[i].displayName;
             label.fontSize = label.fontSizeMax = 32;
             label.fontSizeMin = 26;
             label.enableAutoSizing = true;
             bossButtons[i] = button;
-            bossStates[i] = i == 0 ? Label("State", button.transform, new Rect(8, 378, 344, 40), "도전 가능", 26)
+            bossStates[i] = i == 0 ? Label("State", button.transform, new Rect(8, 345, 344, 34), "도전 가능", 26)
                 : button.transform.Find("State").GetComponent<TMP_Text>();
+            for (int j = 0; j < BossProgress.StarCount; j++)
+                bossCardStars[i * BossProgress.StarCount + j] = i == 0
+                    ? BossStarIcon.Create("Star" + j, button.transform, Vector2.up, new Vector2(180 + (j - 1) * 34, -399), 24)
+                    : button.transform.Find("Star" + j).GetComponent<BossStarIcon>();
         }
         Stretch((RectTransform)detail.transform, new Vector2(.65f, .145f), new Vector2(.985f, .90f));
         bossSubtitle = Label("Subtitle", detail.transform, new Rect(40, 24, 560, 44), entries[0].subtitle, 28);
@@ -578,17 +610,42 @@ public class EffectorMenu : MonoBehaviour
         bossTitle.fontSize = bossTitle.fontSizeMax = 50;
         bossTitle.fontSizeMin = 38;
         bossTitle.enableAutoSizing = true;
-        Stretch(bossTitle.rectTransform, Vector2.up, Vector2.one, new Vector2(40, -198), new Vector2(-40, -78));
+        Stretch(bossTitle.rectTransform, Vector2.up, Vector2.one, new Vector2(40, -147), new Vector2(-40, -78));
+        bossDifficulty = Label("Difficulty", detail.transform, new Rect(), DifficultyText(entries[0].difficulty), 28);
+        bossDifficulty.alignment = TextAlignmentOptions.MidlineLeft;
+        bossDifficulty.color = new Color32(181, 226, 255, 255);
+        Stretch(bossDifficulty.rectTransform, Vector2.up, Vector2.one, new Vector2(40, -188), new Vector2(-40, -147));
         bossPortrait = Image("Portrait", detail.transform, new Rect(), entries[0].portrait);
-        Stretch(bossPortrait.rectTransform, new Vector2(.08f, .34f), new Vector2(.92f, .73f));
+        Stretch(bossPortrait.rectTransform, new Vector2(.08f, 0), new Vector2(.92f, 1), new Vector2(0, 354), new Vector2(0, -198));
         bossLocation = Label("Location", detail.transform, new Rect(), "전투 장소 · " + entries[0].location, 28);
         bossLocation.alignment = TextAlignmentOptions.MidlineLeft;
-        Stretch(bossLocation.rectTransform, new Vector2(.06f, .26f), new Vector2(.94f, .32f));
+        Stretch(bossLocation.rectTransform, Vector2.zero, Vector2.right, new Vector2(40, 312), new Vector2(-40, 350));
         bossDescription = detail.transform.Find("Description").GetComponent<TMP_Text>();
         bossDescription.text = entries[0].description;
-        bossDescription.fontSize = 30;
+        bossDescription.fontSize = 27;
         bossDescription.lineSpacing = 5;
-        Stretch(bossDescription.rectTransform, new Vector2(.06f, .05f), new Vector2(.94f, .245f));
+        Stretch(bossDescription.rectTransform, Vector2.zero, Vector2.right, new Vector2(40, 235), new Vector2(-40, 309));
+
+        bossObjectivePanel = new GameObject("Objectives", typeof(RectTransform));
+        bossObjectivePanel.transform.SetParent(detail.transform, false);
+        Stretch((RectTransform)bossObjectivePanel.transform, Vector2.zero, Vector2.right, new Vector2(40, 30), new Vector2(-40, 217));
+        var objectivesTitle = Label("Heading", bossObjectivePanel.transform, new Rect(), "별 달성 조건", 27);
+        objectivesTitle.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(objectivesTitle.rectTransform, Vector2.up, Vector2.one, new Vector2(0, -36), Vector2.zero);
+        bossObjectives = new TMP_Text[BossProgress.StarCount];
+        bossObjectiveStars = new BossStarIcon[BossProgress.StarCount];
+        bool hasObjectives = entries[0].objectives?.Length == BossProgress.StarCount;
+        bossObjectivePanel.SetActive(hasObjectives);
+        for (int i = 0; i < BossProgress.StarCount; i++)
+        {
+            int top = 44 + i * 48;
+            var label = Label("Objective" + i, bossObjectivePanel.transform, new Rect(), hasObjectives ? entries[0].objectives[i] : "", 27);
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            Stretch(label.rectTransform, Vector2.up, Vector2.one, new Vector2(0, -top - 44), new Vector2(-48, -top));
+            bossObjectives[i] = label;
+            bossObjectiveStars[i] = BossStarIcon.Create("Star" + i, bossObjectivePanel.transform, Vector2.one,
+                new Vector2(-15, -top - 22), 28);
+        }
         Stretch((RectTransform)equipButton.transform, new Vector2(.69f, .035f), new Vector2(.945f, .125f));
         actionLabel.text = "도전하기";
         Stretch(transform.Find("Controls").GetComponent<RectTransform>(), new Vector2(.025f, .015f), new Vector2(.63f, .065f));

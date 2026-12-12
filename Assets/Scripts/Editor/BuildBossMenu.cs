@@ -27,6 +27,13 @@ public static class BuildBossMenu
             subtitle = "중장갑 전투 병기",
             location = "공장",
             description = "미사일 포격과 강력한 돌진으로\n빈틈을 압박하는 중장갑 병기.",
+            difficulty = 2,
+            objectives = new[]
+            {
+                $"{Boss1Encounter.StarTimeLimitSeconds / 60}분 이내에 처치",
+                $"보스에게 {Boss1Encounter.StarMaxHits}회 이하로 피격",
+                "미사일에 한 번도 맞지 않기"
+            },
             portrait = portrait,
             sceneName = "Boss01_Arena"
         } };
