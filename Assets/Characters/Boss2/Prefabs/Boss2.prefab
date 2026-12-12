@@ -136,7 +136,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c95bc85ebf2f2dc4ca36f6a375d030b0, type: 2}
+  - {fileID: 2100000, guid: 039d99799a77bdb4cb63142772383ff3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -340,6 +340,7 @@ MonoBehaviour:
   whirlwindPullRadius: 5
   whirlwindRotationSpeed: 720
   rebarSprite: {fileID: 21300000, guid: f3496dae39550fc479d01d8cb7ddb619, type: 3}
+  rebarMaterial: {fileID: 2100000, guid: c95bc85ebf2f2dc4ca36f6a375d030b0, type: 2}
   rebarClimbTime: 0.3
   rebarEquipTime: 0.3
   rebarThrowInterval: 0.4

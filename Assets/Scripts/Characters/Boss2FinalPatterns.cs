@@ -13,6 +13,7 @@ public partial class Boss2Combat
     [SerializeField, Min(0)] private float whirlwindRotationSpeed=720;
     [Header("Phase 2 — Rebar throw")]
     [SerializeField] private Sprite rebarSprite;
+    [SerializeField] private Material rebarMaterial;
     [SerializeField, Min(.01f)] private float rebarClimbTime=.3f, rebarEquipTime=.3f, rebarThrowInterval=.4f;
     [SerializeField, Min(1)] private int rebarThrowCount=5;
     [Tooltip("World units per second. 40 travels 8 tiles in 0.2 seconds.")]
@@ -102,7 +103,15 @@ public partial class Boss2Combat
     private void ShowHeldRebar()
     {
         if(rebarSprite==null)return;
-        if(heldRebar==null){var go=new GameObject("Held rebar");go.transform.SetParent(transform);heldRebar=go.AddComponent<SpriteRenderer>();heldRebar.sprite=rebarSprite;heldRebar.sharedMaterial=visual.sharedMaterial;heldRebar.sortingOrder=visual.sortingOrder+1;}
+        if (heldRebar == null)
+        {
+            var go = new GameObject("Held rebar");
+            go.transform.SetParent(transform);
+            heldRebar = go.AddComponent<SpriteRenderer>();
+            heldRebar.sprite = rebarSprite;
+            heldRebar.sharedMaterial = rebarMaterial != null ? rebarMaterial : visual.sharedMaterial;
+            heldRebar.sortingOrder = visual.sortingOrder + 1;
+        }
         heldRebar.enabled=true;
         heldRebar.transform.localScale=new Vector3(rebarArtSize.x/rebarSprite.bounds.size.x,rebarArtSize.y/rebarSprite.bounds.size.y,1);
         heldRebar.transform.position=(Vector3)RebarOrigin()-Vector3.Scale(rebarSprite.bounds.center,heldRebar.transform.localScale);
@@ -114,7 +123,9 @@ public partial class Boss2Combat
         Vector2 target=playerBody.bounds.center;target.y=Mathf.Min(target.y,origin.y-.1f);
         var go=new GameObject("Boss2 thrown rebar");go.transform.position=origin;
         var projectile=go.AddComponent<Boss2RebarProjectile>();
-        projectile.Initialize(rebarSprite,visual.sharedMaterial,rebarArtSize,rebarHitbox,(target-origin).normalized,rebarSpeed,rebarDamage,rebarLifetime,playerBody,health,transform);
+        var material = rebarMaterial != null ? rebarMaterial : visual.sharedMaterial;
+        projectile.Initialize(rebarSprite, material, rebarArtSize, rebarHitbox, (target - origin).normalized,
+            rebarSpeed, rebarDamage, rebarLifetime, playerBody, health, transform);
         thrownRebars.RemoveAll(p=>p==null);thrownRebars.Add(projectile);rebarShots++;HideHeldRebar();
     }
     private void CleanupFinalPatterns()
