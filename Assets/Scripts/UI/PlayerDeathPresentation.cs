@@ -11,13 +11,17 @@ public sealed class PlayerDeathPresentation : MonoBehaviour
     private const float FocusSeconds = 0.92f;
     private const float RevealSeconds = 1.02f;
     private const float MenuFadeSeconds = 0.38f;
-    private static readonly Color32 Rose = new Color32(244, 113, 126, 255);
-    private static readonly Color32 Paper = new Color32(250, 232, 233, 255);
+
+    [SerializeField] private Image backdrop, playerImage;
+    [SerializeField] private CanvasGroup result;
+    [SerializeField] private TMP_Text healthLabel;
 
     private Canvas canvas;
-    private CanvasGroup result;
+    private Color backdropColor;
     private RectTransform resultLayout;
-    private Image backdrop, playerImage;
+    private Vector2 resultPosition;
+    private Vector3 resultScale;
+    private float resultOpacity;
     private SpriteRenderer actor;
     private Sprite[] frames;
     private Camera view;
@@ -41,24 +45,26 @@ public sealed class PlayerDeathPresentation : MonoBehaviour
         return null;
     }
 
-    internal void Play(PlayerHealth player, int? bossHealthPercent, Image dim, GameObject clearPanel,
-        TMP_Text heading, TMP_Text healthLabel, Button retry, Button lobby)
+    internal void Play(PlayerHealth player, int? bossHealthPercent)
     {
         canvas = GetComponent<Canvas>();
-        canvas.sortingOrder = 2000;
-        GetComponent<CanvasScaler>().matchWidthOrHeight = 1f;
-        backdrop = dim;
-        backdrop.color = Color.clear;
+        backdropColor = backdrop.color;
+        resultLayout = (RectTransform)result.transform;
+        resultPosition = resultLayout.anchoredPosition;
+        resultScale = resultLayout.localScale;
+        resultOpacity = result.alpha;
+        result.interactable = false;
+        result.blocksRaycasts = false;
 
-        var portrait = new GameObject("Player Collapse", typeof(RectTransform), typeof(Image));
-        playerImage = portrait.GetComponent<Image>();
-        Place(playerImage.rectTransform, transform, 0f, 0f, 0f, 0f);
-        playerImage.raycastTarget = false;
+        if (bossHealthPercent.HasValue)
+            healthLabel.text = healthLabel.text.Replace("{0}", bossHealthPercent.Value.ToString());
+        else
+            healthLabel.gameObject.SetActive(false);
+
         frames = Resources.LoadAll<Sprite>("UI/PlayerCollapse");
         Array.Sort(frames, (a, b) => int.Parse(a.name.Substring(a.name.LastIndexOf('_') + 1))
             .CompareTo(int.Parse(b.name.Substring(b.name.LastIndexOf('_') + 1))));
 
-        BuildResult(clearPanel, heading, healthLabel, retry, lobby, bossHealthPercent);
         FrameActor(player);
         startedAt = Time.unscaledTimeAsDouble;
         playing = true;
@@ -79,7 +85,8 @@ public sealed class PlayerDeathPresentation : MonoBehaviour
         if (actor != null)
         {
             actorWasEnabled = actor.enabled;
-            playerImage.rectTransform.localScale = new Vector3(actor.flipX ? -1f : 1f, actor.flipY ? -1f : 1f, 1f);
+            var flip = new Vector3(actor.flipX ? -1f : 1f, actor.flipY ? -1f : 1f, 1f);
+            playerImage.rectTransform.localScale = Vector3.Scale(playerImage.rectTransform.localScale, flip);
             playerImage.sprite = actor.sprite;
             actor.enabled = false;
         }
@@ -101,66 +108,6 @@ public sealed class PlayerDeathPresentation : MonoBehaviour
         endSize = Mathf.Min(startSize * 0.62f, 2.2f * actorScale.y);
     }
 
-    private void BuildResult(GameObject clearPanel, TMP_Text heading, TMP_Text healthLabel,
-        Button retry, Button lobby, int? bossHealthPercent)
-    {
-        var root = new GameObject("Defeat Result", typeof(RectTransform), typeof(CanvasGroup));
-        resultLayout = (RectTransform)root.transform;
-        Place(resultLayout, transform, 0f, 0f, 0f, 0f);
-        result = root.GetComponent<CanvasGroup>();
-        result.alpha = 0f;
-        result.interactable = false;
-        result.blocksRaycasts = false;
-
-        Place(heading.rectTransform, root.transform, 0f, -184f, 600f, 82f);
-        heading.text = "패배";
-        heading.fontSize = 76f;
-        heading.fontStyle = FontStyles.Bold;
-        heading.color = Paper;
-
-        var rule = new GameObject("Rose Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-        Place(rule.rectTransform, root.transform, 0f, -235f, 70f, 2f);
-        rule.color = Rose;
-        rule.raycastTarget = false;
-
-        Place(healthLabel.rectTransform, root.transform, 0f, -274f, 600f, 54f);
-        healthLabel.gameObject.SetActive(bossHealthPercent.HasValue);
-        healthLabel.text = $"남은 보스 체력 : <color=#F4717E>{bossHealthPercent}%</color>";
-        healthLabel.color = Paper;
-        healthLabel.fontSize = 30f;
-
-        Place((RectTransform)retry.transform, root.transform, -147f, -357f, 276f, 70f);
-        Place((RectTransform)lobby.transform, root.transform, 147f, -357f, 276f, 70f);
-        StyleButton(retry, new Color32(103, 27, 44, 255), new Color32(171, 50, 71, 255));
-        StyleButton(lobby, new Color32(30, 24, 33, 255), new Color32(80, 47, 61, 255));
-        clearPanel.SetActive(false);
-    }
-
-    private static void Place(RectTransform item, Transform parent, float x, float y, float width, float height)
-    {
-        item.SetParent(parent, false);
-        item.anchorMin = item.anchorMax = item.pivot = new Vector2(0.5f, 0.5f);
-        item.anchoredPosition = new Vector2(x, y);
-        item.sizeDelta = new Vector2(width, height);
-    }
-
-    private static void StyleButton(Button button, Color normal, Color focus)
-    {
-        var image = (Image)button.targetGraphic;
-        image.sprite = null;
-        image.color = Color.white;
-        var colors = button.colors;
-        colors.normalColor = normal;
-        colors.highlightedColor = colors.selectedColor = focus;
-        colors.pressedColor = Rose;
-        colors.colorMultiplier = 1f;
-        button.colors = colors;
-        var label = button.GetComponentInChildren<TMP_Text>();
-        label.color = Paper;
-        label.fontSize = 27f;
-        label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 254f);
-    }
-
     private void LateUpdate()
     {
         if (playing) Draw((float)(Time.unscaledTimeAsDouble - startedAt));
@@ -169,8 +116,8 @@ public sealed class PlayerDeathPresentation : MonoBehaviour
     private void Draw(float elapsed)
     {
         float focus = Mathf.SmoothStep(0f, 1f, elapsed / FocusSeconds);
-        float black = Mathf.SmoothStep(0f, 1f, (elapsed - 0.08f) / FocusSeconds);
-        backdrop.color = new Color(0f, 0f, 0f, black);
+        float dim = Mathf.SmoothStep(0f, 1f, (elapsed - 0.08f) / FocusSeconds);
+        backdrop.color = new Color(backdropColor.r, backdropColor.g, backdropColor.b, backdropColor.a * dim);
 
         if (view != null)
         {
@@ -191,10 +138,11 @@ public sealed class PlayerDeathPresentation : MonoBehaviour
         }
 
         float reveal = Mathf.SmoothStep(0f, 1f, (elapsed - RevealSeconds) / MenuFadeSeconds);
-        result.alpha = reveal;
-        resultLayout.anchoredPosition = new Vector2(0f, -18f * (1f - reveal));
+        result.alpha = resultOpacity * reveal;
+        resultLayout.anchoredPosition = resultPosition + Vector2.down * (18f * (1f - reveal));
         float availableWidth = canvas.pixelRect.width / canvas.scaleFactor;
-        resultLayout.localScale = Vector3.one * Mathf.Min(1f, availableWidth / 632f);
+        float contentWidth = resultLayout.rect.width * Mathf.Abs(resultScale.x);
+        resultLayout.localScale = resultScale * (availableWidth < contentWidth ? availableWidth / contentWidth : 1f);
         if (reveal < 1f || result.interactable) return;
         result.interactable = result.blocksRaycasts = true;
         GetComponent<BossClearMenu>().EnableRetryInput();

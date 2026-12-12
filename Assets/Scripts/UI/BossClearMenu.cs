@@ -9,10 +9,8 @@ using UnityEngine.UI;
 
 public class BossClearMenu : MonoBehaviour
 {
-    [SerializeField] private TMP_Text headingLabel, timeLabel;
+    [SerializeField] private TMP_Text timeLabel;
     [SerializeField] private Button lobbyButton, retryButton;
-    [SerializeField] private Image backdrop;
-    [SerializeField] private GameObject clearPanel;
     private readonly List<Behaviour> suspended = new List<Behaviour>();
     private bool paused, leaving, inputReady, defeat;
     private float previousScale;
@@ -45,13 +43,12 @@ public class BossClearMenu : MonoBehaviour
     public static void ShowDefeat(PlayerHealth player, int? bossHealthPercent)
     {
         if (FindFirstObjectByType<BossClearMenu>() != null) return;
-        var menu = Instantiate(Resources.Load<BossClearMenu>("UI/BossClearMenu"));
+        var menu = Instantiate(Resources.Load<BossClearMenu>("UI/PlayerDefeatMenu"));
         menu.defeat = true;
         menu.Open(player.GetComponent<PlayerMovement>());
         menu.retryScene = player.gameObject.scene.path;
         EventSystem.current.SetSelectedGameObject(null);
-        menu.gameObject.AddComponent<PlayerDeathPresentation>().Play(player, bossHealthPercent,
-            menu.backdrop, menu.clearPanel, menu.headingLabel, menu.timeLabel, menu.retryButton, menu.lobbyButton);
+        menu.GetComponent<PlayerDeathPresentation>().Play(player, bossHealthPercent);
     }
 
     private void Open(PlayerMovement player)
