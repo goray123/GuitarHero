@@ -50,7 +50,7 @@ public static class BossMenuValidation
             Check(root.transform.Find("EquippedEffector") == null, "Boss selection has no equipment slot");
             Check(Mathf.Approximately(root.transform.Find("ScreenDimmer").GetComponent<Image>().color.a, .8f), "Shared 80 percent background dimmer");
             var grid = root.GetComponentInChildren<GridLayoutGroup>();
-            Check(grid.constraintCount == 3 && grid.transform.childCount == 1, "Three-column grid contains only the real boss");
+            Check(grid.constraintCount == 3 && grid.transform.childCount == 2, "Three-column grid contains both bosses");
             Check(root.transform.Find("Details/Portrait").GetComponent<Image>().sprite != null, "Details use the existing boss sprite");
             var difficulty = root.transform.Find("Details/Difficulty").GetComponent<TMP_Text>();
             var objectives = root.transform.Find("Details/Objectives");
@@ -61,7 +61,7 @@ public static class BossMenuValidation
                 Boss1Encounter.EvaluateStars(1, 3, false) == (BossStars.FastClear | BossStars.NoMissileHits),
                 "Time and hit limits are inclusive and the three goals are evaluated independently");
             var item = grid.transform.GetChild(0).gameObject;
-            for (int i = 1; i < 4; i++) Object.Instantiate(item, grid.transform);
+            for (int i = grid.transform.childCount; i < 4; i++) Object.Instantiate(item, grid.transform);
             root.GetComponent<CanvasScaler>().enabled = false;
             root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             foreach (var size in new[] { new Vector2(1920, 1080), new Vector2(2560, 1080), new Vector2(1920, 1440) })
@@ -76,7 +76,7 @@ public static class BossMenuValidation
                     var expected = first.anchoredPosition + new Vector2(i % 3 * 384, -(i / 3) * 448);
                     Check(Vector2.Distance(cell.anchoredPosition, expected) < .1f, "Three-column layout at " + size + ", cell " + i);
                     Check(cell.Cast<Transform>().Count(x => x.name == "State") == 1, "One status label per card");
-                    Check(cell.GetComponentsInChildren<BossStarIcon>().Length == BossProgress.StarCount, "Three stars per card");
+                    Check(cell.GetComponentsInChildren<BossStarIcon>(true).Length == BossProgress.StarCount, "Three star slots per card");
                 }
                 Check(((RectTransform)grid.transform.parent).rect.width >= 1144, "Three large cards fit at " + size);
                 foreach (var label in root.GetComponentsInChildren<TMP_Text>())
@@ -90,6 +90,7 @@ public static class BossMenuValidation
             var menus = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(x => x.GetComponentsInChildren<EffectorMenu>(true));
             Check(menus.Count(x => x.IsBossMenu && !x.gameObject.activeSelf) == 1, "Lobby saves one inactive reusable boss menu");
             Check(EditorBuildSettings.scenes.Any(x => x.enabled && x.path == "Assets/Scenes/" + Arena + ".unity"), "Selected arena is in build settings");
+            Check(EditorBuildSettings.scenes.Any(x => x.enabled && x.path == "Assets/Scenes/SteelFrame_Backdrop.unity"), "Boss2 arena is in build settings");
             string report = "PASS: " + results.Count + " boss menu layout and asset checks.";
             Directory.CreateDirectory("Temp/BossSelection");
             File.WriteAllText("Temp/BossSelection/layout-results.txt", report + "\n" + string.Join("\n", results));

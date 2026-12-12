@@ -366,7 +366,7 @@ public class EffectorMenu : MonoBehaviour
         bool unlocked = IsBossUnlocked(boss);
         bossTitle.text = unlocked ? boss.displayName : "???";
         bossSubtitle.text = unlocked ? boss.subtitle : "미확인 보스";
-        bossDifficulty.gameObject.SetActive(unlocked);
+        bossDifficulty.gameObject.SetActive(unlocked && boss.difficulty > 0);
         bossDifficulty.text = DifficultyText(boss.difficulty);
         bossLocation.text = unlocked ? "전투 장소 · " + boss.location : "잠긴 의뢰";
         bossPortrait.sprite = boss.portrait;

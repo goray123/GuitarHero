@@ -16,6 +16,7 @@ public class PlayerHealth : Damageable
     public event System.Action<AttackHit> Damaged;
 
     public event System.Action HealthChanged;
+    public event System.Action Died;
 
     private Collider2D bodyCollider;
     private PlayerMovement movement;
@@ -67,6 +68,17 @@ public class PlayerHealth : Damageable
         invulnerableUntil = Time.unscaledTimeAsDouble + Mathf.Max(0f, invulnerabilityDuration);
         HealthChanged?.Invoke();
         Damaged?.Invoke(new AttackHit(damage, hit.Point, hit.DisplayPoint, hit.Direction, hit.ComboStep, hit.Source));
+        if (IsDead && movement != null && Application.isPlaying)
+            StartCoroutine(ShowDefeat(PlayerDeathPresentation.GetRemainingBossHealth(gameObject.scene)));
         return true;
+    }
+
+    private System.Collections.IEnumerator ShowDefeat(int? bossHealthPercent)
+    {
+        // Let the lethal hit finish dispatching its feedback before the result takes over.
+        yield return null;
+        if (!IsDead) yield break;
+        Died?.Invoke();
+        BossClearMenu.ShowDefeat(this, bossHealthPercent);
     }
 }

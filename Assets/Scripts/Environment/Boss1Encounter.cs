@@ -26,7 +26,7 @@ public class Boss1Encounter : MonoBehaviour
     [Tooltip("조작 해제 후 보스 체력바가 차오르는 시간(초)")]
     [SerializeField, Min(0.01f)] private float healthFillDuration = 0.8f;
 
-    public enum Phase { Approach, Entrance, Combat, Cleared, Defeat }
+    public enum Phase { Approach, Entrance, Combat, Cleared, Defeat, PlayerDefeated }
     public Phase CurrentPhase { get; private set; }
 
     private double combatStartedAt;
@@ -49,7 +49,11 @@ public class Boss1Encounter : MonoBehaviour
         SetGates(false);
         boss.Defeated += OnBossDefeated;
         playerHealth = player.GetComponent<PlayerHealth>();
-        playerHealth.Damaged += OnPlayerDamaged;
+        if (playerHealth != null)
+        {
+            playerHealth.Damaged += OnPlayerDamaged;
+            playerHealth.Died += OnPlayerDied;
+        }
         approachCameraBounds = cameraFollow.HorizontalBounds;
         presentation = GetComponent<Boss1EntrancePresentation>();
         defeatPresentation = GetComponent<Boss1DefeatPresentation>();
@@ -105,7 +109,19 @@ public class Boss1Encounter : MonoBehaviour
     private void OnDestroy()
     {
         if (boss != null) boss.Defeated -= OnBossDefeated;
-        if (playerHealth != null) playerHealth.Damaged -= OnPlayerDamaged;
+        if (playerHealth != null)
+        {
+            playerHealth.Damaged -= OnPlayerDamaged;
+            playerHealth.Died -= OnPlayerDied;
+        }
+    }
+
+    private void OnPlayerDied()
+    {
+        CurrentPhase = Phase.PlayerDefeated;
+        StopAllCoroutines();
+        presentation.ResetPresentation();
+        defeatPresentation.ResetPresentation();
     }
     private IEnumerator Enter()
     {

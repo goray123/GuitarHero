@@ -21,22 +21,36 @@ public static class BuildBossMenu
         var portrait = AssetDatabase.LoadAllAssetsAtPath("Assets/Characters/Boss1/Animations/Sprites/Sweep/Sweep_prepare.png")
             .OfType<Sprite>().First();
         var boss = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Boss1.prefab").GetComponent<Boss1Health>();
-        var entries = new[] { new EffectorMenu.BossEntry
+        var boss2Portrait = AssetDatabase.LoadAllAssetsAtPath("Assets/Characters/Boss2/Sprites/Idle/idle.png")
+            .OfType<Sprite>().First();
+        var entries = new[]
         {
-            displayName = boss.DisplayName,
-            subtitle = "중장갑 전투 병기",
-            location = "공장",
-            description = "미사일 포격과 강력한 돌진으로\n빈틈을 압박하는 중장갑 병기.",
-            difficulty = 2,
-            objectives = new[]
+            new EffectorMenu.BossEntry
             {
-                $"{Boss1Encounter.StarTimeLimitSeconds / 60}분 이내에 처치",
-                $"보스에게 {Boss1Encounter.StarMaxHits}회 이하로 피격",
-                "미사일에 한 번도 맞지 않기"
+                displayName = boss.DisplayName,
+                subtitle = "중장갑 전투 병기",
+                location = "공장",
+                description = "미사일 포격과 강력한 돌진으로\n빈틈을 압박하는 중장갑 병기.",
+                difficulty = 2,
+                objectives = new[]
+                {
+                    $"{Boss1Encounter.StarTimeLimitSeconds / 60}분 이내에 처치",
+                    $"보스에게 {Boss1Encounter.StarMaxHits}회 이하로 피격",
+                    "미사일에 한 번도 맞지 않기"
+                },
+                portrait = portrait,
+                sceneName = "Boss01_Arena"
             },
-            portrait = portrait,
-            sceneName = "Boss01_Arena"
-        } };
+            new EffectorMenu.BossEntry
+            {
+                displayName = "Boss2",
+                subtitle = "철근을 타는 원숭이 로봇",
+                location = "공사장",
+                description = "철근을 넘나드는 돌진과 회전 공격으로\n플레이어를 압박하는 날렵한 로봇.",
+                portrait = boss2Portrait,
+                sceneName = "SteelFrame_Backdrop"
+            }
+        };
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Resources/Effector/EffectorFont.asset");
         if (font == null) throw new Exception("Missing shared menu font.");
         var preview = EditorSceneManager.NewPreviewScene();

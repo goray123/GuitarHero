@@ -1,0 +1,158 @@
+using UnityEngine;
+
+// Body collider receives damage but never blocks or damages the player.
+[DefaultExecutionOrder(500), RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
+public partial class Boss2Combat : Damageable
+{
+    public enum Stage { Waiting, Windup, Strike, LeapWindup, Leap, Recovery, Dead, Transition, HangingMove, RushPrepare, RushAim, RushDive, RushRebound, ReturnToView,
+        KickApproach, KickPrepare, KickSpin, KickLand, HurricanePrepare, HurricaneTravel, HurricaneOpen, HurricaneSpin, HurricaneThrow, HurricaneLand,
+        WhirlwindPrepare, WhirlwindActive, WhirlwindRecovery, RebarClimb, RebarEquip, RebarVolley, PlayerDefeated }
+    [Header("References")]
+    [SerializeField] private PlayerMovement player;
+    [SerializeField] private SpriteRenderer visual;
+    [SerializeField] private BoxCollider2D attackBox;
+    [SerializeField] private Sprite idle, jump, leapReady, leapAttack;
+    [SerializeField] private Sprite[] preparations = new Sprite[3], strikes = new Sprite[3];
+    [Header("Arena (tile units)")]
+    [SerializeField] private float leftEdge = -13.5f, rightEdge = 13.5f, groundY;
+    [Header("Health / Pattern selection")]
+    [SerializeField, Min(1)] private float maxHealth = 200;
+    [SerializeField, Min(0)] private float patternInterval = 1;
+    [SerializeField, Min(0)] private float phase2PatternInterval = .8f;
+    [SerializeField, Min(0)] private float meleeDistance = 3;
+    [Header("Triple attack")]
+    [SerializeField, Min(.01f)] private float windupTime = .4f;
+    [SerializeField, Min(.01f)] private float activeTime = .4f;
+    [SerializeField, Min(.01f)] private float phase2WindupTime = .35f;
+    [SerializeField, Min(.01f)] private float phase2ActiveTime = .35f;
+    [SerializeField, Min(0)] private float advanceDistance = 1;
+    [SerializeField, Min(.01f)] private float advanceTime = .1f;
+    [SerializeField, Min(0)] private float rightDamage = 10, leftDamage = 10, tailDamage = 15;
+    [Header("Jump scratch")]
+    [SerializeField, Min(.01f)] private float leapWindupTime = .3f, leapDuration = .65f;
+    [SerializeField, Min(0)] private float leapHeight = 1;
+    [SerializeField, Range(.5f,1)] private float scratchStart = .7f;
+    [SerializeField, Min(0)] private float scratchDamage = 15;
+    [SerializeField, Min(0)] private float leapRecovery = .3f;
+    public Stage CurrentStage { get; private set; }
+    public float CurrentHealth { get; private set; }
+    public override float RemainingHealth => CurrentHealth;
+    public float MaxHealth => Mathf.Max(1f, maxHealth);
+    public bool IsPhaseTwo => CurrentHealth <= MaxHealth * .5f;
+    private float PatternInterval => IsPhaseTwo ? phase2PatternInterval : patternInterval;
+    private float WindupDuration => IsPhaseTwo ? phase2WindupTime : windupTime;
+    private float ActiveDuration => IsPhaseTwo ? phase2ActiveTime : activeTime;
+    public int ComboStep => combo + 1;
+    public float Gap => playerBody == null ? float.PositiveInfinity : Mathf.Max(0, Mathf.Abs(body.bounds.center.x-playerBody.bounds.center.x)-body.bounds.extents.x-playerBody.bounds.extents.x);
+    private Rigidbody2D rb;
+    private BoxCollider2D body;
+    private Collider2D playerBody;
+    private PlayerHealth health;
+    private float timer, facing = -1;
+    private int combo, lastPattern = -1;
+    private bool hitThisStrike;
+    private Vector2 moveStart, leapTarget;
+
+    private void Awake()
+    {
+        rb=GetComponent<Rigidbody2D>(); body=GetComponent<BoxCollider2D>(); body.isTrigger=true;
+        originalVisualScale=referenceVisualScale;
+        if(player==null)player=FindFirstObjectByType<PlayerMovement>();
+        if(player!=null){playerBody=player.GetComponent<BoxCollider2D>();health=player.GetComponent<PlayerHealth>();}
+        CurrentHealth=MaxHealth; timer=PatternInterval; Pose(idle); CloseAttack();
+    }
+    public override bool TryTakeDamage(float damage)
+    {
+        if(CurrentStage==Stage.Dead||CurrentStage==Stage.PlayerDefeated||!isActiveAndEnabled||damage<=0||float.IsNaN(damage)||float.IsInfinity(damage))return false;
+        bool wasPhaseTwo=IsPhaseTwo;
+        CurrentHealth=Mathf.Max(0,CurrentHealth-damage);
+        // Preserve elapsed waiting time when damage crosses the phase boundary.
+        if(!wasPhaseTwo && IsPhaseTwo && CurrentStage==Stage.Waiting)
+            timer=Mathf.Max(0,timer+phase2PatternInterval-patternInterval);
+        RefreshHealthHud();
+        if(CurrentHealth==0){CleanupFinalPatterns();ReleasePlayer();CurrentStage=Stage.Dead;CloseAttack();body.enabled=false;RestorePose();Pose(idle);}
+        return true;
+    }
+    private void FixedUpdate()
+    {
+        if(CurrentStage==Stage.Dead || CurrentStage==Stage.PlayerDefeated)return;
+        if(player==null || health==null){ReleasePlayer();CloseAttack();return;}
+        if(health.IsDead)
+        {
+            OnPlayerDied();
+            return;
+        }
+        if(Time.timeScale<=0)return;
+        float dt=Time.fixedDeltaTime;
+        if(TickFinalPatterns(dt))return;
+        if(TickStructurePatterns(dt))return;
+        if(TickHanging(dt))return;
+        if(CurrentStage==Stage.Waiting){timer-=dt;if(timer<=0){
+            if(TryTransition())return;
+            SelectGroundPattern();
+        }return;}        timer+=dt;
+        switch(CurrentStage){
+        case Stage.Windup:
+            if(timer>=WindupDuration){timer=0;CurrentStage=Stage.Strike;moveStart=rb.position;hitThisStrike=false;Pose(At(strikes,combo));}break;
+        case Stage.Strike:
+            Move(new Vector2(moveStart.x+facing*advanceDistance*Mathf.Clamp01(timer/Mathf.Max(.01f,advanceTime)),groundY));
+            AttackShape(combo,combo==0?rightDamage:combo==1?leftDamage:tailDamage);
+            if(timer>=ActiveDuration){CloseAttack();combo++;if(combo<3){FacePlayer();timer=0;CurrentStage=Stage.Windup;Pose(At(preparations,combo));}else Finish();}break;
+        case Stage.LeapWindup:
+            if(timer>=leapWindupTime){timer=0;CurrentStage=Stage.Leap;moveStart=rb.position;Pose(jump);}break;
+        case Stage.Leap:
+            float t=Mathf.Clamp01(timer/Mathf.Max(.01f,leapDuration));
+            Vector2 pos=Vector2.Lerp(moveStart,leapTarget,t);pos.y=groundY+4*leapHeight*t*(1-t);Move(pos);
+            if(t>=scratchStart){Pose(leapAttack);AttackShape(3,scratchDamage);}
+            if(t>=1){CloseAttack();timer=0;CurrentStage=Stage.Recovery;Pose(idle);}break;
+        case Stage.Recovery:if(timer>=leapRecovery)Finish();break;
+        }
+    }
+    private void Begin(int pattern)
+    {
+        FacePlayer();lastPattern=pattern;timer=0;combo=0;hitThisStrike=false;
+        if(pattern==0){CurrentStage=Stage.Windup;Pose(At(preparations,0));}
+        else {CurrentStage=Stage.LeapWindup;Pose(leapReady);
+            // Lock the destination at activation: the player can escape after seeing the windup.
+            float x=playerBody.bounds.center.x-facing*(body.bounds.extents.x+hitboxes[3].width*.5f);
+            leapTarget=new Vector2(ClampX(x),groundY);}
+    }
+    private void Finish(){patternsSinceTransition++;CloseAttack();CurrentStage=Stage.Waiting;timer=PatternInterval;Pose(idle);}
+    private void FacePlayer(){facing=player.transform.position.x<transform.position.x?-1:1; if(visual!=null)visual.flipX=facing>0;}
+    private float ClampX(float x)=>Mathf.Clamp(x,leftEdge+body.bounds.extents.x,rightEdge-body.bounds.extents.x);
+    private void Move(Vector2 p){p.x=ClampX(p.x);rb.MovePosition(p);}
+    private Sprite At(Sprite[] sprites,int i)=>sprites!=null&&i<sprites.Length&&sprites[i]!=null?sprites[i]:idle;
+    private void Pose(Sprite sprite){if(visual!=null&&sprite!=null){visual.sprite=sprite;visual.transform.localScale=ScaleForSprite(sprite);}}
+    private void CloseAttack(){if(attackBox!=null)attackBox.enabled=false;}
+    private void OnEnable()
+    {
+        if (health != null) health.Died += OnPlayerDied;
+        if (healthHud != null) healthHud.SetActive(true);
+    }
+
+    private void OnPlayerDied()
+    {
+        if (CurrentStage == Stage.Dead || CurrentStage == Stage.PlayerDefeated) return;
+        CurrentStage = Stage.PlayerDefeated;
+        CleanupFinalPatterns();
+        ReleasePlayer();
+        CloseAttack();
+        RestorePose();
+        Pose(idle);
+    }
+
+    private void OnDisable()
+    {
+        if (health != null) health.Died -= OnPlayerDied;
+        CleanupFinalPatterns();
+        ReleasePlayer();
+        CloseAttack();
+        if (healthHud != null) healthHud.SetActive(false);
+    }
+    private void OnDrawGizmosSelected(){if(attackBox!=null){Gizmos.color=Color.red;Gizmos.matrix=attackBox.transform.localToWorldMatrix;Gizmos.DrawWireCube(attackBox.offset,attackBox.size);}}
+}
+
+
+
+
+
