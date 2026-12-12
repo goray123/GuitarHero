@@ -77,18 +77,12 @@ public partial class Boss2Combat : Damageable
     {
         if(CurrentStage==Stage.Dead || CurrentStage==Stage.PlayerDefeated)return;
         if(player==null || health==null){ReleasePlayer();CloseAttack();return;}
-        if(Time.timeScale<=0)return;
         if(health.IsDead)
         {
-            CurrentStage=Stage.PlayerDefeated;
-            CleanupFinalPatterns();
-            ReleasePlayer();
-            CloseAttack();
-            RestorePose();
-            Pose(idle);
-            BossClearMenu.ShowDefeat();
+            OnPlayerDied();
             return;
         }
+        if(Time.timeScale<=0)return;
         float dt=Time.fixedDeltaTime;
         if(TickFinalPatterns(dt))return;
         if(TickStructurePatterns(dt))return;
@@ -130,7 +124,31 @@ public partial class Boss2Combat : Damageable
     private Sprite At(Sprite[] sprites,int i)=>sprites!=null&&i<sprites.Length&&sprites[i]!=null?sprites[i]:idle;
     private void Pose(Sprite sprite){if(visual!=null&&sprite!=null){visual.sprite=sprite;visual.transform.localScale=ScaleForSprite(sprite);}}
     private void CloseAttack(){if(attackBox!=null)attackBox.enabled=false;}
-    private void OnDisable(){CleanupFinalPatterns();ReleasePlayer();CloseAttack();if(healthHud!=null)healthHud.SetActive(false);}
+    private void OnEnable()
+    {
+        if (health != null) health.Died += OnPlayerDied;
+        if (healthHud != null) healthHud.SetActive(true);
+    }
+
+    private void OnPlayerDied()
+    {
+        if (CurrentStage == Stage.Dead || CurrentStage == Stage.PlayerDefeated) return;
+        CurrentStage = Stage.PlayerDefeated;
+        CleanupFinalPatterns();
+        ReleasePlayer();
+        CloseAttack();
+        RestorePose();
+        Pose(idle);
+    }
+
+    private void OnDisable()
+    {
+        if (health != null) health.Died -= OnPlayerDied;
+        CleanupFinalPatterns();
+        ReleasePlayer();
+        CloseAttack();
+        if (healthHud != null) healthHud.SetActive(false);
+    }
     private void OnDrawGizmosSelected(){if(attackBox!=null){Gizmos.color=Color.red;Gizmos.matrix=attackBox.transform.localToWorldMatrix;Gizmos.DrawWireCube(attackBox.offset,attackBox.size);}}
 }
 

@@ -77,7 +77,6 @@ public partial class Boss2Combat
         return true;
     }
 
-    private void OnEnable() { if(healthHud != null) healthHud.SetActive(true); }
     private void OnDestroy() { if(healthHud != null) Destroy(healthHud); }
 
     private static RectTransform HealthRect(string name, Transform parent)
