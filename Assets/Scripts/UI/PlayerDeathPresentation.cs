@@ -96,8 +96,8 @@ public sealed class PlayerDeathPresentation : MonoBehaviour
         }
 
         // 마지막 프레임의 몸 중심을 화면 가운데에 둔다.
-        endPosition = new Vector3(actorPosition.x + 0.32f * actorScale.x * playerImage.rectTransform.localScale.x,
-            actorPosition.y - 0.24f * actorScale.y, startPosition.z);
+        endPosition = new Vector3(actorPosition.x + 0.18f * actorScale.x * playerImage.rectTransform.localScale.x,
+            actorPosition.y - 0.48f * actorScale.y, startPosition.z);
         endSize = Mathf.Min(startSize * 0.62f, 2.2f * actorScale.y);
     }
 
