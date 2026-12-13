@@ -48,7 +48,7 @@ public class PlayerHitCameraShake : MonoBehaviour
     private void OnHit(Vector2 point, Vector2 direction, int comboStep) =>
         Kick(direction, comboStep == 3 ? thirdAmplitude : basicAmplitude, duration);
 
-    private void OnLanding(Vector2 point) => Kick(Vector2.down, landingAmplitude, duration);
+    private void OnLanding(Vector2 point, bool isRockAndRoll) => Kick(Vector2.down, landingAmplitude, duration);
 
     private void OnDamaged(AttackHit hit) => Kick(hit.Direction, damageAmplitude, damageDuration);
 

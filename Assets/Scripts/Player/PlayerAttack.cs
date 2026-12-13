@@ -10,7 +10,7 @@ public class PlayerAttack : MonoBehaviour
     // 실제 피해가 적용된 순간에만 타격 연출 전달
     public event System.Action<Vector2, Vector2, int> HitConfirmed;
     public event System.Action<Damageable> TargetHitConfirmed;
-    public event System.Action<Vector2> SlamLanded;
+    public event System.Action<Vector2, bool> SlamLanded;
     public event System.Action<int> SwingStarted;
 
     [SerializeField] private InputActionAsset inputActions;
@@ -316,8 +316,10 @@ public class PlayerAttack : MonoBehaviour
         Vector2 point = bodyCollider != null ?
             new Vector2(bodyCollider.bounds.center.x, bodyCollider.bounds.min.y) : (Vector2)transform.position;
         // 착지 연출은 피해와 분리. 이미 맞은 대상에게 추가 피해를 주지 않음.
-        SlamLanded?.Invoke(point);
+        NotifySlamLanded(point);
     }
+
+    internal void NotifySlamLanded(Vector2 point, bool isRockAndRoll = false) => SlamLanded?.Invoke(point, isRockAndRoll);
 
     public bool CanCancelWithSlide(float currentTime)
     {

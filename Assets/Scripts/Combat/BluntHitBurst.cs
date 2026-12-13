@@ -17,8 +17,13 @@ public class BluntHitBurst : MonoBehaviour
     private float flashElapsed;
     private float lifetime;
     private bool playing;
+    private Vector3 origin;
+    private Vector2 travel;
 
-    public void Play(Vector2 direction, float scale, int sortingLayer, int sortingOrder, bool groundShock = false)
+    internal Material EffectMaterial => effectMaterial;
+
+    public void Play(Vector2 direction, float scale, int sortingLayer, int sortingOrder, bool groundShock = false,
+        Vector2? stretch = null, Vector2 travel = default)
     {
         if (frames == null || frames.Length == 0 || effectMaterial == null)
         {
@@ -27,6 +32,8 @@ public class BluntHitBurst : MonoBehaviour
         }
         elapsed = 0f;
         flashElapsed = 0f;
+        origin = transform.position;
+        this.travel = travel;
         lifetime = Mathf.Max(0.05f, groundShock ? duration * 0.7f : duration);
         effectRenderer = GetComponent<SpriteRenderer>();
         if (effectRenderer == null) effectRenderer = gameObject.AddComponent<SpriteRenderer>();
@@ -37,6 +44,8 @@ public class BluntHitBurst : MonoBehaviour
         float angle = direction.sqrMagnitude > 0f ? Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg : 0f;
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
         transform.localScale = Vector3.one * Mathf.Max(.01f, size * scale);
+        if (stretch.HasValue)
+            transform.localScale = Vector3.Scale(transform.localScale, new Vector3(stretch.Value.x, stretch.Value.y, 1f));
         if (groundShock)
         {
             transform.localScale = Vector3.Scale(transform.localScale, new Vector3(1.8f, 0.55f, 1f));
@@ -67,8 +76,11 @@ public class BluntHitBurst : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+        float progress = elapsed / tailTime;
+        if (travel != Vector2.zero)
+            transform.position = origin + (Vector3)travel * (1f - (1f - progress) * (1f - progress));
         if (effectRenderer != null)
             effectRenderer.sprite = frames[Mathf.Min(frames.Length - 1,
-                flashFrames + (int)(elapsed / tailTime * (frames.Length - flashFrames)))];
+                flashFrames + (int)(progress * (frames.Length - flashFrames)))];
     }
 }

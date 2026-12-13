@@ -302,7 +302,7 @@ public class PlayerMovement : MonoBehaviour
             UpdateCrouch(false);
             lastGroundedTime = float.NegativeInfinity;
             if (IsUsingRockAndRoll)
-                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                rb.linearVelocity = rockAndRoll.GetSkillVelocity(rb.linearVelocity.y);
             else if (guitarSpin.IsEnhanced)
                 rb.linearVelocity = Vector2.ClampMagnitude(MovementInput, 1f) * MoveSpeed - Physics2D.gravity * rb.gravityScale * Time.fixedDeltaTime;
             else

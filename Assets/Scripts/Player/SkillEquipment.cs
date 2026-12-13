@@ -29,7 +29,7 @@ public static class SkillEquipment
         "기타 코드를 쳐서 음표를 발사하고 뒤로 물러난다.",
         "공중으로 도약해 최고점에서 아래로 음표를 세 발 쏜다.\n\n오버드라이브로 강화되면 다른 동작을 캔슬하고, 세 방향으로 한 발씩 3회 연사한다.",
         "기타를 휘두르며 피해를 입힌다.",
-        "힘을 모아서 크게 기타를 휘두른다."
+        "공중에서 수직으로 내려찍어 착지 지점 주변에 큰 피해를 준다.\n\n오버드라이브로 강화되면 공격 범위가 넓어진다."
     };
     public static event Action Changed;
     private static int Loadout

@@ -454,7 +454,7 @@ public static class CombatFeelValidation
             float startingY = player.transform.position.y;
             float highestY = startingY;
             int landings = 0;
-            attack.SlamLanded += point => landings++;
+            attack.SlamLanded += (point, isRockAndRoll) => landings++;
             Set(attack, "comboStep", 2);
             Call(attack, "StartAttack", Time.time, 0f);
             await WaitUntil(() =>

@@ -337,6 +337,8 @@ public static class SkillMenuValidation
         var chord = player.GetComponent<PlayerChordStrike>();
         var spin = player.GetComponent<PlayerGuitarSpin>();
         var rock = player.GetComponent<PlayerRockAndRoll>();
+        var body = player.GetComponent<Rigidbody2D>();
+        var attack = player.GetComponent<PlayerAttack>();
         void Keys(params Key[] keys)
         {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
@@ -356,11 +358,84 @@ public static class SkillMenuValidation
             spin.enabled = true;
             rock.enabled = true;
         }
+        void CheckDive(Key key)
+        {
+            Keys(key);
+            Check(!rock.BlocksActions, "Rock and Roll rejects input on the ground");
+            Keys();
+            var previousSimulation = Physics2D.simulationMode;
+            int landings = 0;
+            void OnLanding(Vector2 point, bool isRockAndRoll) { if (isRockAndRoll) landings++; }
+            PlayerHealth MakeTarget(float offset)
+            {
+                Bounds bounds = player.GetComponent<BoxCollider2D>().bounds;
+                var target = new GameObject("Rock and Roll test target");
+                target.transform.position = new Vector2(bounds.center.x + offset, bounds.min.y + 0.4f);
+                var hurtbox = target.AddComponent<BoxCollider2D>();
+                hurtbox.size = Vector2.one * 0.4f;
+                hurtbox.isTrigger = true;
+                return target.AddComponent<PlayerHealth>();
+            }
+            var leftTarget = MakeTarget(-1f);
+            var rightTarget = MakeTarget(1f);
+            attack.SlamLanded += OnLanding;
+            try
+            {
+                Physics2D.simulationMode = SimulationMode2D.Script;
+                body.position += Vector2.up * 2f;
+                body.linearVelocity = Vector2.up * 5f;
+                Physics2D.Simulate(Time.fixedDeltaTime);
+                float now = Time.time;
+                Keys(key);
+                Check(Requested(rock) && !Requested(chord) && !Requested(spin), $"{key} reserves the assigned aerial dive");
+                if (key == Key.A) Keys(); // A는 탭, S는 착지까지 누른 채로 검사
+                Call(rock, "UpdateDive", now);
+                Call(player, "UpdateMovement", now);
+                Check(rock.IsPresenting && body.linearVelocity == Vector2.down * 20f &&
+                    rock.CooldownRemaining == 0f && landings == 0 && leftTarget.CurrentHealth == leftTarget.MaxHealth &&
+                    rightTarget.CurrentHealth == rightTarget.MaxHealth, "A single press starts the vertical dive without damage in the air");
+                Keys(key == Key.A ? Key.S : Key.A, Key.X, Key.Z, Key.C, Key.RightArrow);
+                Call(attack, "UpdateAttack", now);
+                Check(!Requested(chord) && !Requested(spin) && !attack.IsAttacking && !player.IsSliding,
+                    "The dive blocks other actions");
+                if (key == Key.S) Keys(Key.S);
+                for (int i = 0; i < 20 && !player.IsOnGround; i++)
+                {
+                    Call(player, "UpdateMovement", now);
+                    Physics2D.Simulate(Time.fixedDeltaTime);
+                }
+                Check(player.IsOnGround, "The dive reaches solid ground through physics");
+                float expectedHealth = Mathf.Max(0f, leftTarget.MaxHealth - attack.BasicAttackDamage * 10f);
+                Call(rock, "UpdateDive", now);
+                Call(rock, "UpdateDive", now);
+                Check(landings == 1 && Mathf.Abs(rock.CooldownRemaining - 30f) < 0.001f,
+                    "Ground contact triggers a single impact and starts the cooldown");
+                Check(Mathf.Approximately(leftTarget.CurrentHealth, expectedHealth) &&
+                    Mathf.Approximately(rightTarget.CurrentHealth, expectedHealth), "Landing deals full burst damage on both sides");
+                Call(rock, "UpdateDive", now + 1f);
+                Check(!rock.BlocksActions, "Landing recovery releases the action lock");
+                Keys();
+                body.position += Vector2.up;
+                body.linearVelocity = Vector2.zero;
+                Physics2D.Simulate(Time.fixedDeltaTime);
+                Keys(key);
+                Check(!Requested(rock), "Cooldown blocks another aerial dive");
+                for (int i = 0; i < 30 && !player.IsOnGround; i++)
+                    Physics2D.Simulate(Time.fixedDeltaTime);
+                Check(player.IsOnGround, "Player returns to the ground for the next slot");
+            }
+            finally
+            {
+                Physics2D.simulationMode = previousSimulation;
+                attack.SlamLanded -= OnLanding;
+                Object.DestroyImmediate(leftTarget.gameObject);
+                Object.DestroyImmediate(rightTarget.gameObject);
+            }
+        }
         try
         {
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            var body = player.GetComponent<Rigidbody2D>();
             var floor = GameObject.Find("LobbyGround").GetComponent<BoxCollider2D>();
             body.position += Vector2.up * (floor.bounds.max.y - player.GetComponent<BoxCollider2D>().bounds.min.y + .002f);
             body.linearVelocity = Vector2.zero;
@@ -405,30 +480,7 @@ public static class SkillMenuValidation
                             Check(!spin.BlocksActions, "Releasing the assigned key stops spin");
                         }
                         else if (skill == SkillEquipment.RockAndRoll)
-                        {
-                            float now = Time.time;
-                            Check(Requested(rock) && !Requested(chord) && !Requested(spin), $"{key} reserves assigned charge");
-                            Call(rock, "UpdateCharge", now);
-                            Check(rock.IsPresenting && rock.CooldownRemaining == 0f, "Charge begins before cooldown");
-                            Call(rock, "UpdateCharge", now + 4f);
-                            Check(rock.IsPresenting && rock.CooldownRemaining == 0f, "Holding beyond three seconds never auto-fires");
-                            Check(Mathf.Abs((float)Call(rock, "ChargeFraction", now + 1.5f) - 0.5f) < 0.001f &&
-                                (float)Call(rock, "ChargeFraction", now + 4f) == 1f, "Charge scales linearly and caps at three seconds");
-                            Keys(key, key == Key.A ? Key.S : Key.A, Key.X, Key.Z, Key.C, Key.RightArrow);
-                            Call(player, "Update");
-                            Call(player, "UpdateMovement", now);
-                            var attack = player.GetComponent<PlayerAttack>();
-                            Call(attack, "UpdateAttack", now);
-                            Check(!Requested(chord) && !Requested(spin) && !attack.IsAttacking && !player.IsSliding &&
-                                body.linearVelocity == Vector2.zero, "Charge blocks the other skill, attacks, jumps and movement");
-                            Keys();
-                            Call(rock, "UpdateCharge", now);
-                            Check(Mathf.Abs(rock.CooldownRemaining - 30f) < 0.001f, "Releasing the assigned key starts the cooldown");
-                            Call(rock, "UpdateCharge", now + 1f);
-                            Check(!rock.BlocksActions, "Swing follow-through releases action lock");
-                            Keys(key);
-                            Check(!Requested(rock), "Cooldown blocks new charges");
-                        }
+                            CheckDive(key);
                         else if (skill >= 0)
                         {
                             bool downward = (bool)typeof(PlayerChordStrike).GetField("requestedDownward", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(chord);

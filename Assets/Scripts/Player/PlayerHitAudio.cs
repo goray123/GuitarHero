@@ -95,7 +95,7 @@ public class PlayerHitAudio : MonoBehaviour
             swingSource.PlayOneShot(swingClip, swingVolume);
     }
 
-    private void OnLanding(Vector2 point)
+    private void OnLanding(Vector2 point, bool isRockAndRoll)
     {
         landingPending = true;
     }

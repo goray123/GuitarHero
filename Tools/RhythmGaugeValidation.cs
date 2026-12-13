@@ -340,7 +340,7 @@ public static class RhythmGaugeValidation
         await WaitUntil(() => movement.IsOnGround);
         int landings = 0;
         float landedAt = 0f;
-        attack.SlamLanded += point => { landings++; landedAt = Time.time; };
+        attack.SlamLanded += (point, isRockAndRoll) => { landings++; landedAt = Time.time; };
         Call(gauge, "SetGauge", 750f);
         Set(attack, "comboStep", 2);
         Call(attack, "StartAttack", Time.time, 0f);
