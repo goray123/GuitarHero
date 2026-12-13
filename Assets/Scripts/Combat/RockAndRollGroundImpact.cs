@@ -38,8 +38,8 @@ public sealed class RockAndRollGroundImpact : MonoBehaviour
             float startX = side * Range(random, 0.05f, 0.48f);
             float angle = Range(random, -85f, 85f);
             float speedX = side * (large ? Range(random, 0.7f, 2.2f) : Range(random, 1.8f, 4.1f));
-            float speedY = large ? Range(random, 7.6f, 9.7f) : Range(random, 4.8f, 7.8f);
-            float scale = large ? Range(random, 0.9f, 1.35f) : Range(random, 0.38f, 0.78f);
+            float speedY = large ? Range(random, 8.5f, 10.2f) : Range(random, 6.1f, 8.3f);
+            float scale = large ? Range(random, 1.25f, 1.7f) : Range(random, 0.52f, 0.96f);
             SpriteRenderer shard = CreateSprite("Stone Shard", shardSprite, material, layer, shardOrder);
             shard.color = Color.Lerp(new Color(0.73f, 0.70f, 0.79f), Color.white, Range(random, 0f, 1f));
             shard.flipX = side < 0f;
