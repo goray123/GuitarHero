@@ -9,6 +9,9 @@ public class PlayerChordStrike : MonoBehaviour
 {
     private static readonly int StrumState = Animator.StringToHash("Base Layer.PlayerChordStrum");
     private static readonly int IsChordStrumming = Animator.StringToHash("IsChordStrumming");
+    private static readonly int AirShotState = Animator.StringToHash("Base Layer.PlayerAirShot");
+    private static readonly int IsAirShooting = Animator.StringToHash("IsAirShooting");
+    private static readonly int AirShotPose = Animator.StringToHash("AirShotPose");
 
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private ChordNoteProjectile notePrefab;
@@ -28,10 +31,12 @@ public class PlayerChordStrike : MonoBehaviour
     [Header("Air Shot: Downward Chord")]
     [Tooltip("에어 샷 시작 위치에서 제자리로 상승하는 높이. 보스1 부스터 돌진을 넘을 여유 포함")]
     [SerializeField, Min(0f)] private float downwardJumpHeight = 1.6f;
-    [Tooltip("에어 샷 최고점까지 걸리는 시간. 발사 직후 조작 가능")]
+    [Tooltip("에어 샷 최고점까지 걸리는 시간. 최고점에서 세 발을 모두 쏜 뒤 조작 가능")]
     [SerializeField, Min(0.02f)] private float downwardRiseTime = 0.26f;
     [Tooltip("바라보는 방향의 수평선에서 아래로 조준하는 각도")]
     [SerializeField, Range(0f, 90f)] private float downwardAimAngle = 60f;
+    [Tooltip("에어 샷 기본 음표 사이의 발사 간격(초)")]
+    [SerializeField, Min(0f)] private float airShotNoteInterval = 0.06f;
 
     [Header("Notes")]
     [Tooltip("첫 평타 공격력을 기준으로 계산하는 음표 한 발의 피해 배율")]
@@ -86,7 +91,16 @@ public class PlayerChordStrike : MonoBehaviour
     private bool aiming;
     private bool previousSpriteEnabled;
     private float aimEndTime;
+    private bool airShotAnimating;
+    private bool airShotHovering;
+    private RigidbodyConstraints2D constraintsBeforeHover;
+    private int airShotNotesFired;
+    private float airShotBurstStartedAt;
+    private float airShotInterval;
+    private float airShotDamage;
+    private float lastAirShotNoteAt;
     private const float AimRecoveryTime = 0.1f;
+    private const int AirShotNoteCount = 3;
 
     public bool BlocksActions => isActiveAndEnabled && (requested || active);
     public float GetCooldownRemaining(bool useDownward) =>
@@ -140,6 +154,7 @@ public class PlayerChordStrike : MonoBehaviour
             body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
         active = false;
         requested = false;
+        EndAirShotHover();
         StopStrum();
         EndAim();
     }
@@ -203,22 +218,20 @@ public class PlayerChordStrike : MonoBehaviour
         if (health != null && health.IsDead)
         {
             active = false;
+            EndAirShotHover();
             StopStrum();
             EndAim();
             return;
         }
         if (downward)
         {
-            facing = AimDirection(facing);
-            playerSprite.flipX = facing < 0f;
+            UpdateAirShot(currentTime);
+            return;
         }
         if (currentTime + 0.00001f < startedAt + duration) return;
         active = false;
         StopStrum();
-        body.linearVelocity = new Vector2(0f, downward ? 0f : body.linearVelocity.y);
-        if (!downward) return;
-        FireNotes();
-        aimEndTime = currentTime + AimRecoveryTime;
+        body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
     }
 
     private void StartSkill(float currentTime)
@@ -248,12 +261,13 @@ public class PlayerChordStrike : MonoBehaviour
         if (downward)
         {
             StopStrum();
+            airShotNotesFired = 0;
             BeginAim();
         }
         else
         {
             StartStrum();
-            FireNotes();
+            FireChordStrike();
         }
     }
 
@@ -272,28 +286,75 @@ public class PlayerChordStrike : MonoBehaviour
         if (animator != null && animator.isInitialized) animator.SetBool(IsChordStrumming, false);
     }
 
-    private void FireNotes()
+    private float GetNoteDamage() =>
+        (attack != null ? attack.BasicAttackDamage : 0f) * Mathf.Max(0f, noteDamageMultiplier);
+
+    private void FireChordStrike()
     {
-        float aim = downward ? -downwardAimAngle * Mathf.Deg2Rad : 0f;
-        Vector2 offset = new Vector2(
-            muzzleOffset.x * Mathf.Cos(aim) - muzzleOffset.y * Mathf.Sin(aim),
-            muzzleOffset.x * Mathf.Sin(aim) + muzzleOffset.y * Mathf.Cos(aim));
-        Vector2 origin = body.position + new Vector2(offset.x * facing, offset.y);
-        int count = downward ? 3 : enhanced ? 8 : 5;
-        float spread = spreadAngle * (enhanced && !downward ? Mathf.Max(1f, enhancedSpreadMultiplier) : 1f);
-        float damage = (attack != null ? attack.BasicAttackDamage : 0f) * Mathf.Max(0f, noteDamageMultiplier);
+        int count = enhanced ? 8 : 5;
+        float spread = spreadAngle * (enhanced ? Mathf.Max(1f, enhancedSpreadMultiplier) : 1f);
+        float damage = GetNoteDamage();
         for (int i = 0; i < count; i++)
         {
             float lane = (i - (count - 1) * 0.5f) / ((count - 1) * 0.5f);
-            ChordNoteProjectile note = Instantiate(notePrefab, origin, Quaternion.identity);
-            note.Launch(transform, facing, downward ? 0f : lane, downward ? 0f : spread,
-                downward ? 0f : curveAmount,
-                downward ? noteRange * 2f : noteRange, noteSpeed, damage, collisionLayers,
-                playerSprite.sortingLayerID, playerSprite.sortingOrder + 10,
-                downward ? downwardAimAngle + lane * spreadAngle * 0.5f : 0f, applyDistortion: false);
-            if (!downward) note.PlayChordStrikeVisuals(enhanced);
+            FireNote(facing, lane, spread, 0f, noteRange, damage, enhanced);
         }
-        if (enhanced && downward) FireHomingNotes();
+    }
+
+    private void UpdateAirShot(float currentTime)
+    {
+        if (!airShotHovering)
+        {
+            facing = AimDirection(facing);
+            playerSprite.flipX = facing < 0f;
+            if (currentTime + 0.00001f < startedAt + duration) return;
+
+            // 최고점의 위치를 고정한 상태에서도 충돌체는 피해를 받을 수 있습니다.
+            body.linearVelocity = Vector2.zero;
+            constraintsBeforeHover = body.constraints;
+            body.constraints |= RigidbodyConstraints2D.FreezePosition;
+            airShotHovering = true;
+            airShotBurstStartedAt = currentTime;
+            airShotInterval = Mathf.Max(0f, airShotNoteInterval);
+            airShotDamage = GetNoteDamage();
+        }
+
+        // 최고점에서 정한 방향으로 가파른 궤적부터 펼칩니다.
+        while (airShotNotesFired < AirShotNoteCount &&
+            currentTime + 0.00001f >= airShotBurstStartedAt + airShotNotesFired * airShotInterval)
+        {
+            float lane = Mathf.Lerp(-1f, 1f, airShotNotesFired / (AirShotNoteCount - 1f));
+            FireNote(facing, lane, spreadAngle, downwardAimAngle, noteRange * 2f, airShotDamage, enhanced);
+            lastAirShotNoteAt = currentTime;
+            airShotNotesFired++;
+            if (airShotNotesFired == 1 && enhanced) FireHomingNotes();
+        }
+
+        if (airShotNotesFired < AirShotNoteCount) return;
+        EndAirShotHover();
+        active = false;
+        aimEndTime = currentTime + AimRecoveryTime;
+    }
+
+    private void EndAirShotHover()
+    {
+        if (!airShotHovering) return;
+        airShotHovering = false;
+        body.constraints = constraintsBeforeHover;
+    }
+
+    private void FireNote(float direction, float lane, float spread, float downwardAngle, float range,
+        float damage, bool overdrive)
+    {
+        float aim = -downwardAngle * Mathf.Deg2Rad;
+        Vector2 offset = new Vector2(
+            muzzleOffset.x * Mathf.Cos(aim) - muzzleOffset.y * Mathf.Sin(aim),
+            muzzleOffset.x * Mathf.Sin(aim) + muzzleOffset.y * Mathf.Cos(aim));
+        Vector2 origin = body.position + new Vector2(offset.x * direction, offset.y);
+        ChordNoteProjectile note = Instantiate(notePrefab, origin, Quaternion.identity);
+        note.Launch(transform, direction, lane, spread, curveAmount, range, noteSpeed, damage, collisionLayers,
+            playerSprite.sortingLayerID, playerSprite.sortingOrder + 10, downwardAngle, applyDistortion: false);
+        note.PlayChordStrikeVisuals(overdrive);
     }
 
     private void FireHomingNotes()
@@ -321,6 +382,7 @@ public class PlayerChordStrike : MonoBehaviour
 
     public Vector2 GetRecoilVelocity(float currentTime, float dt)
     {
+        if (airShotHovering) return Vector2.zero;
         dt = Mathf.Max(0.0001f, dt);
         float t0 = Mathf.Clamp01((currentTime - startedAt) / duration);
         float t1 = Mathf.Clamp01((currentTime + dt - startedAt) / duration);
@@ -344,16 +406,49 @@ public class PlayerChordStrike : MonoBehaviour
         aiming = true;
         // Keep aim visibility separate from the forceRenderingOff flag used by damage blinking.
         playerSprite.enabled = false;
+
+        if (animator == null || !animator.isActiveAndEnabled || !animator.HasState(0, AirShotState)) return;
+        airShotAnimating = true;
+        animator.SetFloat(AirShotPose, 0f);
+        animator.SetBool(IsAirShooting, true);
+        animator.Play(AirShotState, 0, 0f);
     }
+
+    private void Update() => UpdateAirShotPose(Time.time);
+
+    private void UpdateAirShotPose(float currentTime)
+    {
+        if (!airShotAnimating || !animator.isActiveAndEnabled) return;
+
+        // 클립의 앞부분은 상승, 중간은 각 발의 반동, 끝부분은 착지 자세로 연결합니다.
+        float pose = airShotNotesFired == 0
+            ? Mathf.Lerp(0f, 0.45f, GetAirShotRiseProgress(currentTime))
+            : Mathf.Lerp(0.5f, active ? 0.75f : 1f, GetAirShotRecoilProgress(currentTime));
+        animator.SetFloat(AirShotPose, pose);
+    }
+
+    private float GetAirShotRiseProgress(float currentTime) => Mathf.Clamp01((currentTime - startedAt) / duration);
+
+    private float GetAirShotRecoilProgress(float currentTime) =>
+        Mathf.Clamp01((currentTime - lastAirShotNoteAt) / (active ? Mathf.Max(0.0001f, airShotInterval) : AimRecoveryTime));
 
     private void LateUpdate()
     {
         if (!aiming) return;
-        if (!downward || (!active && Time.time >= aimEndTime)) { EndAim(); return; }
+        if (!active && (Time.time >= aimEndTime || (attack != null && attack.IsAttacking) ||
+            (guitarSpin != null && guitarSpin.BlocksActions) || (rockAndRoll != null && rockAndRoll.BlocksActions)))
+        {
+            EndAim();
+            return;
+        }
+
         // 시각만 기울여 몸체 콜라이더와 물리 회전은 유지.
-        float tilt = active ? Mathf.SmoothStep(0f, 1f, (Time.time - startedAt) / duration)
-            : Mathf.Clamp01((aimEndTime - Time.time) / AimRecoveryTime);
-        aimSprite.transform.localRotation = Quaternion.Euler(0f, 0f, -facing * downwardAimAngle * tilt);
+        float recoil = airShotNotesFired == 0 ? 0f : Mathf.SmoothStep(1f, 0f, GetAirShotRecoilProgress(Time.time));
+        float lean = airShotNotesFired == 0 ? Mathf.SmoothStep(0f, 1f, GetAirShotRiseProgress(Time.time))
+            : active ? 1f : 1f - GetAirShotRecoilProgress(Time.time);
+        float tilt = downwardAimAngle * (airShotAnimating ? 0.35f : 1f) * lean - 6f * recoil;
+        aimSprite.transform.localRotation = Quaternion.Euler(0f, 0f, -facing * tilt);
+        aimSprite.transform.localPosition = new Vector3(-facing * 0.07f, 0.04f) * recoil;
         aimSprite.sprite = playerSprite.sprite;
         aimSprite.flipX = facing < 0f;
         aimSprite.flipY = playerSprite.flipY;
@@ -370,6 +465,8 @@ public class PlayerChordStrike : MonoBehaviour
     {
         if (!aiming) return;
         aiming = false;
+        if (airShotAnimating && animator != null && animator.isInitialized) animator.SetBool(IsAirShooting, false);
+        airShotAnimating = false;
         if (playerSprite != null) playerSprite.enabled = previousSpriteEnabled;
         if (aimSprite != null) aimSprite.enabled = false;
     }

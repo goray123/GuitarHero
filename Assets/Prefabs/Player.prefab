@@ -553,6 +553,7 @@ MonoBehaviour:
   downwardJumpHeight: 3.5
   downwardRiseTime: 0.5
   downwardAimAngle: 60
+  airShotNoteInterval: 0.06
   noteDamageMultiplier: 0.5
   noteRange: 3
   noteSpeed: 10

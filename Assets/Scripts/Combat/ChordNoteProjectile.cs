@@ -123,7 +123,12 @@ public class ChordNoteProjectile : MonoBehaviour
             if (nextDistance >= lengths[next]) segment = next;
             if (segment == PathSegments) break;
         }
-        if (travelled >= range - 0.0001f || segment == PathSegments) Consume();
+        if (travelled >= range - 0.0001f || segment == PathSegments)
+        {
+            if (chordVisual != null)
+                chordVisual.BurstAt(transform.position, path[PathSegments] - path[PathSegments - 1]);
+            Consume();
+        }
     }
 
     private void UpdateHoming()
@@ -169,7 +174,7 @@ public class ChordNoteProjectile : MonoBehaviour
             // 음표 하나는 첫 대상에게 한 번만 피해.
             if (target.TryTakeDamage(new AttackHit(damage, point, direction, 0)))
             {
-                if (chordVisual != null) chordVisual.Hit(point, direction);
+                if (chordVisual != null) chordVisual.BurstAt(point, direction);
                 if (rhythm == null || rhythm.LifeVersion == ownerLifeVersion)
                 {
                     if (effector != null && effector.isActiveAndEnabled) effector.RecordHit(target, damage);

@@ -62,7 +62,7 @@ public class ChordNoteVisual : MonoBehaviour
         trail.Clear();
     }
 
-    public void Hit(Vector2 point, Vector2 direction)
+    public void BurstAt(Vector2 point, Vector2 direction)
     {
         if (impactSprite == null) return;
 

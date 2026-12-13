@@ -646,6 +646,8 @@ public static class RhythmGaugeValidation
         var body = player.GetComponent<Rigidbody2D>();
         var sprite = player.GetComponent<SpriteRenderer>();
         var gauge = player.GetComponent<PlayerRhythmGauge>();
+        var animator = player.GetComponent<Animator>();
+        var originalConstraints = body.constraints;
         var previousSimulation = Physics2D.simulationMode;
         var previousBackground = InputSystem.settings.backgroundBehavior;
         var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -671,6 +673,8 @@ public static class RhythmGaugeValidation
             movement.enabled = false;
             movement.enabled = true;
             float dt = Time.fixedDeltaTime;
+            float shotInterval = Get<float>(skill, "airShotNoteInterval");
+            Near(shotInterval, 0.06f, "Air Shot fires every 60 milliseconds");
             // Ground, ascending air, and falling air must all gain the same height.
             float[] starts = { body.position.y, 6f, 10f };
             float[] speeds = { 0f, 8f, -15f };
@@ -715,38 +719,88 @@ public static class RhythmGaugeValidation
                     "Air Shot blocks other actions while allowing horizontal aim");
                 Set(skill, "startedAt", Time.time - duration);
                 Call(skill, "LateUpdate");
-                float expectedTilt = test == 1 ? 60f : -60f;
+                float expectedTilt = test == 1 ? 21f : -21f;
                 Near(Mathf.DeltaAngle(0f, Get<SpriteRenderer>(skill, "aimSprite").transform.localEulerAngles.z),
-                    expectedTilt, "S visibly aims down 60 degrees at the apex");
+                    expectedTilt, "S leans into its downward aiming pose");
                 Set(skill, "startedAt", start);
                 gauge.ResetGauge();
-                Call(skill, "UpdateSkill", start + duration);
+                float apex = start + duration;
+                Call(skill, "UpdateAirShotPose", apex);
+                animator.Update(0f);
+                Check(animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.PlayerAirShot"),
+                    "S enters its dedicated animation state");
+                var readyFrame = sprite.sprite;
+                Call(skill, "UpdateSkill", apex);
+                Call(skill, "UpdateAirShotPose", apex);
+                animator.Update(0f);
+                var firingFrame = sprite.sprite;
+                Check(firingFrame != readyFrame, "S switches from the aim pose to the firing pose on the first shot");
                 var notes = Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None);
-                Check(notes.Length == 3 && !skill.BlocksActions, "Apex fires exactly three notes and immediately releases actions");
-                var angles = new List<float>();
+                Check(notes.Length == 1 && skill.BlocksActions, "Apex fires the first note and locks actions");
+                Vector2 hoverPosition = body.position;
+                float turn = test == 1 ? 1f : -1f;
+                Keys(turn > 0f ? Key.RightArrow : Key.LeftArrow, Key.Z, Key.C, Key.X);
+                Call(attack, "UpdateAttack", apex);
+                Call(movement, "UpdateMovement", apex);
+                Check(body.constraints == (originalConstraints | RigidbodyConstraints2D.FreezePosition),
+                    "S locks both axes during the volley");
+                Physics2D.Simulate(dt);
+                Near(Vector2.Distance(body.position, hoverPosition), 0f, "S holds the apex after the first shot");
+                var volley = new List<ChordNoteProjectile>(notes);
+                for (int i = 1; i < 3; i++)
+                {
+                    float fireAt = apex + shotInterval * i;
+                    Call(skill, "UpdateSkill", fireAt - 0.001f);
+                    Check(skill.BlocksActions && Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None).Length == i,
+                        "S holds position and waits until the next shot is due");
+                    Call(skill, "UpdateAirShotPose", fireAt - 0.001f);
+                    animator.Update(0f);
+                    Check(sprite.sprite == readyFrame, "S resets the aim pose between shots");
+                    Call(skill, "UpdateSkill", fireAt);
+                    Call(skill, "UpdateAirShotPose", fireAt);
+                    animator.Update(0f);
+                    Check(sprite.sprite == firingFrame, "S replays the firing pose on shot " + (i + 1));
+                    notes = Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None);
+                    Check(notes.Length == i + 1, "S fires one additional note at interval " + i);
+                    var next = Array.Find(notes, note => !volley.Contains(note));
+                    if (next != null) volley.Add(next);
+                    if (i == 1)
+                    {
+                        Call(movement, "UpdateMovement", fireAt);
+                        Physics2D.Simulate(dt);
+                        Near(Vector2.Distance(body.position, hoverPosition), 0f, "S holds the apex after the second shot");
+                    }
+                }
+                Check(!skill.BlocksActions && body.constraints == originalConstraints,
+                    "The third shot restores movement and the original body constraints");
+                Call(movement, "UpdateMovement", apex + shotInterval * 2f);
+                Near(body.linearVelocity.x, turn * Get<float>(movement, "moveSpeed"), "Movement resumes on the third firing tick");
+                Physics2D.Simulate(dt);
+                Check(body.position.y < hoverPosition.y, "Gravity resumes as soon as the third note is fired");
+                Check(!Get<bool>(movement, "jumpRequested") && !Get<bool>(movement, "slideRequested") &&
+                    !Get<bool>(attack, "attackRequested"), "Inputs pressed during S are discarded");
                 Call(dummy, "Respawn");
                 float health = dummy.CurrentHealth;
                 float expectedDamage = attack.BasicAttackDamage * 0.5f;
-                foreach (var note in notes)
+                for (int i = 0; i < volley.Count; i++)
                 {
+                    var note = volley[i];
                     Vector2[] path = Get<Vector2[]>(note, "path");
                     Vector2 end = path[path.Length - 1];
                     Check(end.y < 0f && (test == 1 ? end.x < 0f : end.x > 0f), "S note aims down in the captured facing direction");
-                    angles.Add(Mathf.Atan2(-end.y, Mathf.Abs(end.x)) * Mathf.Rad2Deg);
+                    Near(Mathf.Atan2(-end.y, Mathf.Abs(end.x)) * Mathf.Rad2Deg,
+                        78f - 18f * i, "S fan fires from nearest to farthest");
+                    Check(Mathf.Abs(Vector2.SignedAngle(path[path.Length / 2], end)) > 1f,
+                        "S note follows a curved path");
+                    Check(note.GetComponentInChildren<TrailRenderer>() != null, "S note uses the chord strike trail");
+                    Near(Vector2.Distance(note.transform.position, volley[0].transform.position), 0f,
+                        "All three S notes launch from the same point");
                     Near(Get<float>(note, "range"), Get<float>(skill, "noteRange") * 2f, "S note range is twice A note range");
                     Near(Get<float>(note, "speed"), Get<float>(skill, "noteSpeed"), "S reuses A note speed");
                     Call(note, "TryContact", dummy.GetComponent<Collider2D>(), Vector2.zero, end.normalized);
                 }
-                angles.Sort();
-                if (angles.Count == 3)
-                    for (int i = 0; i < 3; i++) Near(angles[i], 42f + 18f * i, "S fan covers 42, 60 and 78 degrees below horizontal");
                 Near(health - dummy.CurrentHealth, 3f * expectedDamage, "Three S notes each deal half the first basic attack damage");
                 Near(gauge.CurrentGauge, 112.5f, "Three accepted S hits use the existing rhythm rewards");
-                Keys(Key.RightArrow);
-                Call(movement, "UpdateMovement", start + duration);
-                Near(body.linearVelocity.x, Get<float>(movement, "moveSpeed"), "Movement resumes on the exact firing tick");
-                Check(!Get<bool>(movement, "jumpRequested") && !Get<bool>(movement, "slideRequested") &&
-                    !Get<bool>(attack, "attackRequested"), "Inputs pressed during S are discarded");
                 Keys(Key.S);
                 Check(!skill.BlocksActions, "S presses during cooldown are discarded");
                 skill.enabled = false;
@@ -768,6 +822,16 @@ public static class RhythmGaugeValidation
             Keys(Key.S);
             Call(skill, "UpdateSkill", Time.time);
             Check(skill.BlocksActions && Get<bool>(skill, "downward"), "S can start exactly at its cooldown boundary");
+            ClearNotes();
+            float lastApex = Time.time + Get<float>(skill, "duration");
+            Call(skill, "UpdateSkill", lastApex);
+            skill.enabled = false;
+            Check(body.constraints == originalConstraints && !animator.GetBool("IsAirShooting"),
+                "Disabling S during the volley restores physics and ends the animation");
+            skill.enabled = true;
+            Call(skill, "UpdateSkill", lastApex + shotInterval * 2f);
+            Check(Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None).Length == 1,
+                "Disabling the skill discards the two pending S notes");
         }
         finally
         {
