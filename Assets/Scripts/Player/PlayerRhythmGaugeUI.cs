@@ -100,8 +100,11 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     {
         if (overdriveState != null)
         {
-            overdriveState.enabled = EffectorEquipment.HasOverdrive && effector != null;
-            if (overdriveState.enabled) overdriveState.text = effector.IsOverdriveReady ? "강화 준비" : effector.OverdriveUses + " / " + effector.OverdriveRequiredUses;
+            bool overdriveReady = effector != null && effector.IsOverdriveReady;
+            bool labOverdriveReady = PlayerEffector.LabOverdriveEnabled && overdriveReady;
+            overdriveState.enabled = effector != null && (labOverdriveReady || EffectorEquipment.HasOverdrive);
+            if (labOverdriveReady) overdriveState.text = "상시 강화";
+            else if (overdriveState.enabled) overdriveState.text = overdriveReady ? "강화 준비" : effector.OverdriveUses + " / " + effector.OverdriveRequiredUses;
         }
         RefreshCooldowns();
         RefreshAura();

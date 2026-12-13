@@ -94,6 +94,8 @@ public class PlayerChordStrike : MonoBehaviour
     public float GetCooldownFraction(bool useDownward) =>
         cooldownTime > 0f ? Mathf.Clamp01(GetCooldownRemaining(useDownward) / cooldownTime) : 0f;
 
+    internal void ResetCooldowns() => nextUseTime = nextDownwardUseTime = 0f;
+
     private void Awake()
     {
         movement = GetComponent<PlayerMovement>();

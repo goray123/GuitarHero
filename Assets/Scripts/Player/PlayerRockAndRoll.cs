@@ -48,6 +48,8 @@ public class PlayerRockAndRoll : MonoBehaviour
         ? Mathf.Lerp(0f, 14f / 24f, ChargeFraction(Time.time))
         : Mathf.Lerp(14f / 24f, 1f, 1f - (swingEndTime - Time.time) / Mathf.Max(0.02f, swingDuration));
 
+    internal void ResetCooldown() => nextUseTime = 0f;
+
     private void Awake()
     {
         movement = GetComponent<PlayerMovement>();

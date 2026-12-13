@@ -58,6 +58,8 @@ public class PlayerGuitarSpin : MonoBehaviour
     public float AttackRadius => Mathf.Max(0.1f, attackRadius) * (IsEnhanced ? Mathf.Max(1f, enhancedRadiusMultiplier) : 1f);
     public Vector2 Center => bodyCollider != null ? (Vector2)bodyCollider.bounds.center : (Vector2)transform.position;
 
+    internal void ResetCooldown() => nextUseTime = 0f;
+
     private void Awake()
     {
         movement = GetComponent<PlayerMovement>();

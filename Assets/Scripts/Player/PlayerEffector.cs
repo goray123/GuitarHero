@@ -36,17 +36,37 @@ public class PlayerEffector : MonoBehaviour
     private readonly List<FuzzDot> dots = new List<FuzzDot>();
     private int skillUses;
     private uint lifeVersion;
+    internal static bool LabOverdriveEnabled { get; private set; }
     public int OverdriveUses => skillUses;
     public int OverdriveRequiredUses => Mathf.Max(1, overdriveRequiredUses);
-    public bool IsOverdriveReady => isActiveAndEnabled && EffectorEquipment.HasOverdrive &&
-        skillUses >= Mathf.Max(1, overdriveRequiredUses) && (health == null || !health.IsDead) &&
-        (rhythm == null || rhythm.LifeVersion == lifeVersion);
+    private bool CanEnhanceSkills => isActiveAndEnabled && (health == null || !health.IsDead);
+    public bool IsOverdriveReady => CanEnhanceSkills && (LabOverdriveEnabled ||
+        (EffectorEquipment.HasOverdrive && skillUses >= OverdriveRequiredUses &&
+         (rhythm == null || rhythm.LifeVersion == lifeVersion)));
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetLabOverdrive() => LabOverdriveEnabled = false;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void BindLabOverdrive()
+    {
+        // 플레이어가 여럿 활성화돼도 키 한 번에 세션 상태를 한 번만 바꾼다.
+        var action = InputSystem.actions?.FindAction("Player/ToggleLabOverdrive", true);
+        if (action == null) return;
+        action.performed -= ToggleLabOverdrive;
+        action.performed += ToggleLabOverdrive;
+    }
+
+    private static void ToggleLabOverdrive(InputAction.CallbackContext context) =>
+        LabOverdriveEnabled = !LabOverdriveEnabled;
 
     // 실제 시작 시에만 호출해 쿨타임 중 입력이나 거절된 시전을 세지 않는다.
     public bool RegisterSkillUse()
     {
         if (rhythm != null && rhythm.LifeVersion != lifeVersion) ResetEffects();
-        if (!isActiveAndEnabled || !EffectorEquipment.HasOverdrive || (health != null && health.IsDead)) return false;
+        if (!CanEnhanceSkills) return false;
+        if (LabOverdriveEnabled) return true;
+        if (!EffectorEquipment.HasOverdrive) return false;
         bool enhanced = IsOverdriveReady;
         skillUses = enhanced ? 0 : skillUses + 1;
         return enhanced;

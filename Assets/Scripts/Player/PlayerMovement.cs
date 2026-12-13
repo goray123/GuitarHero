@@ -43,6 +43,7 @@ public class PlayerMovement : MonoBehaviour
     private InputAction jumpAction;
     private InputAction slideAction;
     private InputAction crouchAction;
+    private InputAction resetSkillCooldownsAction;
     private PlayerAttack attack;
     private PlayerChordStrike chordStrike;
     private PlayerGuitarSpin guitarSpin;
@@ -127,6 +128,7 @@ public class PlayerMovement : MonoBehaviour
         jumpAction = playerActions.FindAction("Jump", true);
         slideAction = playerActions.FindAction("Slide", true);
         crouchAction = playerActions.FindAction("Crouch", true);
+        resetSkillCooldownsAction = playerActions.FindAction("ResetSkillCooldowns", true);
     }
 
     private void OnEnable()
@@ -138,11 +140,13 @@ public class PlayerMovement : MonoBehaviour
         jumpAction.canceled += OnJumpReleased;
         slideAction.performed += OnSlide;
         slideAction.canceled += OnSlideReleased;
+        resetSkillCooldownsAction.performed += OnResetSkillCooldowns;
 
         moveAction.Enable();
         jumpAction.Enable();
         slideAction.Enable();
         crouchAction.Enable();
+        resetSkillCooldownsAction.Enable();
     }
 
     private void OnDisable()
@@ -155,6 +159,7 @@ public class PlayerMovement : MonoBehaviour
             jumpAction.canceled -= OnJumpReleased;
             slideAction.performed -= OnSlide;
             slideAction.canceled -= OnSlideReleased;
+            resetSkillCooldownsAction.performed -= OnResetSkillCooldowns;
             playerActions.Disable();
         }
 
@@ -210,6 +215,14 @@ public class PlayerMovement : MonoBehaviour
     {
         // 착지 전에 키를 떼면 예약 취소, 이미 시작한 슬라이드는 유지
         slideRequested = false;
+    }
+
+    private void OnResetSkillCooldowns(InputAction.CallbackContext context)
+    {
+        nextSlideTime = 0f;
+        if (chordStrike != null) chordStrike.ResetCooldowns();
+        if (guitarSpin != null) guitarSpin.ResetCooldown();
+        if (rockAndRoll != null) rockAndRoll.ResetCooldown();
     }
 
     private void Update()

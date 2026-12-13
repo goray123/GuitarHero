@@ -141,8 +141,39 @@ public static class EffectorValidation
             var attack = player.GetComponent<PlayerAttack>();
             var chord = player.GetComponent<PlayerChordStrike>();
             var spin = player.GetComponent<PlayerGuitarSpin>();
+            var rockAndRoll = player.GetComponent<PlayerRockAndRoll>();
             var body = player.GetComponent<Rigidbody2D>();
             body.gravityScale = 0f;
+
+            float cooldownEnd = Time.time + 30f;
+            Set(movement, "nextSlideTime", cooldownEnd);
+            Set(chord, "nextUseTime", cooldownEnd);
+            Set(chord, "nextDownwardUseTime", cooldownEnd);
+            Set(spin, "nextUseTime", cooldownEnd);
+            Set(rockAndRoll, "nextUseTime", cooldownEnd);
+            Keys(keyboard, Key.F1);
+            Check(movement.SlideCooldownFraction == 0f && chord.GetCooldownRemaining(false) == 0f &&
+                chord.GetCooldownRemaining(true) == 0f && spin.CooldownRemaining == 0f && rockAndRoll.CooldownRemaining == 0f,
+                "F1 clears all five cooldowns even for unequipped skills");
+            Set(chord, "nextUseTime", cooldownEnd);
+            Keys(keyboard, Key.F1);
+            Check(chord.GetCooldownRemaining(false) > 0f, "Holding F1 does not keep clearing cooldowns");
+            Keys(keyboard);
+            Keys(keyboard, Key.F1);
+            Check(chord.GetCooldownRemaining(false) == 0f, "F1 clears a new cooldown on the next press");
+            Keys(keyboard);
+
+            Check(!effect.IsOverdriveReady, "Laboratory overdrive starts off");
+            Keys(keyboard, Key.F2);
+            Check(!EffectorEquipment.HasOverdrive && effect.IsOverdriveReady && effect.RegisterSkillUse() && effect.RegisterSkillUse(),
+                "F2 grants repeated enhancement without equipping Overdrive");
+            rhythm.ResetGauge();
+            Keys(keyboard, Key.F2);
+            Check(effect.IsOverdriveReady, "Overdrive stays on through a life reset and while F2 is held");
+            Keys(keyboard);
+            Keys(keyboard, Key.F2);
+            Check(!effect.IsOverdriveReady && !effect.RegisterSkillUse(), "A second F2 press restores normal Overdrive rules");
+            Keys(keyboard);
 
             EffectorEquipment.Equip(EffectorEquipment.DistortionId);
             var speeds = new[] { .75f, 1f, 1f, 1f };
