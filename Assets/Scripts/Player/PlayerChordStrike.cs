@@ -31,11 +31,11 @@ public class PlayerChordStrike : MonoBehaviour
     [Header("Air Shot: Downward Chord")]
     [Tooltip("에어 샷 시작 위치에서 제자리로 상승하는 높이. 보스1 부스터 돌진을 넘을 여유 포함")]
     [SerializeField, Min(0f)] private float downwardJumpHeight = 1.6f;
-    [Tooltip("에어 샷 최고점까지 걸리는 시간. 최고점에서 세 발을 모두 쏜 뒤 조작 가능")]
+    [Tooltip("에어 샷 최고점까지 걸리는 시간. 세 번째 발사 후 조작 가능")]
     [SerializeField, Min(0.02f)] private float downwardRiseTime = 0.26f;
     [Tooltip("바라보는 방향의 수평선에서 아래로 조준하는 각도")]
     [SerializeField, Range(0f, 90f)] private float downwardAimAngle = 60f;
-    [Tooltip("에어 샷 기본 음표 사이의 발사 간격(초)")]
+    [Tooltip("에어 샷의 세 차례 발사 사이 간격(초)")]
     [SerializeField, Min(0f)] private float airShotNoteInterval = 0.06f;
 
     [Header("Notes")]
@@ -55,10 +55,6 @@ public class PlayerChordStrike : MonoBehaviour
     [Header("Overdrive")]
     [SerializeField, Min(1f)] private float enhancedSpreadMultiplier = 1.5f;
     [SerializeField, Min(1f)] private float enhancedRecoilMultiplier = 1.5f;
-    [Tooltip("에어 샷이 추가로 생성하는 유도탄 한 발의 기본 피해")]
-    [SerializeField, Min(0f)] private float homingNoteDamage = 5f;
-    [SerializeField, Min(0.1f)] private float homingSpawnRadius = 0.8f;
-    [SerializeField, Min(0.1f)] private float homingRange = 30f;
 
     private PlayerMovement movement;
     private PlayerAttack attack;
@@ -94,13 +90,13 @@ public class PlayerChordStrike : MonoBehaviour
     private bool airShotAnimating;
     private bool airShotHovering;
     private RigidbodyConstraints2D constraintsBeforeHover;
-    private int airShotNotesFired;
+    private int airShotVolleysFired;
     private float airShotBurstStartedAt;
     private float airShotInterval;
     private float airShotDamage;
-    private float lastAirShotNoteAt;
+    private float lastAirShotVolleyAt;
     private const float AimRecoveryTime = 0.1f;
-    private const int AirShotNoteCount = 3;
+    private const int AirShotLaneCount = 3;
 
     public bool BlocksActions => isActiveAndEnabled && (requested || active);
     public float GetCooldownRemaining(bool useDownward) =>
@@ -261,7 +257,7 @@ public class PlayerChordStrike : MonoBehaviour
         if (downward)
         {
             StopStrum();
-            airShotNotesFired = 0;
+            airShotVolleysFired = 0;
             BeginAim();
         }
         else
@@ -319,21 +315,30 @@ public class PlayerChordStrike : MonoBehaviour
             airShotDamage = GetNoteDamage();
         }
 
-        // 최고점에서 정한 방향으로 가파른 궤적부터 펼칩니다.
-        while (airShotNotesFired < AirShotNoteCount &&
-            currentTime + 0.00001f >= airShotBurstStartedAt + airShotNotesFired * airShotInterval)
+        while (airShotVolleysFired < AirShotLaneCount &&
+            currentTime + 0.00001f >= airShotBurstStartedAt + airShotVolleysFired * airShotInterval)
         {
-            float lane = Mathf.Lerp(-1f, 1f, airShotNotesFired / (AirShotNoteCount - 1f));
-            FireNote(facing, lane, spreadAngle, downwardAimAngle, noteRange * 2f, airShotDamage, enhanced);
-            lastAirShotNoteAt = currentTime;
-            airShotNotesFired++;
-            if (airShotNotesFired == 1 && enhanced) FireHomingNotes();
+            FireAirShotVolley();
+            lastAirShotVolleyAt = currentTime;
+            airShotVolleysFired++;
         }
 
-        if (airShotNotesFired < AirShotNoteCount) return;
+        if (airShotVolleysFired < AirShotLaneCount) return;
         EndAirShotHover();
         active = false;
         aimEndTime = currentTime + AimRecoveryTime;
+    }
+
+    private void FireAirShotVolley()
+    {
+        // 강화 시 매번 전체 부채꼴을 쏘고, 기본은 가파른 궤적부터 한 발씩 쏩니다.
+        int firstLane = enhanced ? 0 : airShotVolleysFired;
+        int lastLane = enhanced ? AirShotLaneCount - 1 : firstLane;
+        for (int i = firstLane; i <= lastLane; i++)
+        {
+            float lane = Mathf.Lerp(-1f, 1f, i / (AirShotLaneCount - 1f));
+            FireNote(facing, lane, spreadAngle, downwardAimAngle, noteRange * 2f, airShotDamage, enhanced);
+        }
     }
 
     private void EndAirShotHover()
@@ -355,29 +360,6 @@ public class PlayerChordStrike : MonoBehaviour
         note.Launch(transform, direction, lane, spread, curveAmount, range, noteSpeed, damage, collisionLayers,
             playerSprite.sortingLayerID, playerSprite.sortingOrder + 10, downwardAngle, applyDistortion: false);
         note.PlayChordStrikeVisuals(overdrive);
-    }
-
-    private void FireHomingNotes()
-    {
-        Boss1Health boss = null;
-        float nearest = float.PositiveInfinity;
-        foreach (var candidate in FindObjectsByType<Boss1Health>(FindObjectsSortMode.None))
-        {
-            if (!candidate.isActiveAndEnabled || candidate.IsDead) continue;
-            float distance = ((Vector2)candidate.transform.position - body.position).sqrMagnitude;
-            if (distance >= nearest) continue;
-            nearest = distance;
-            boss = candidate;
-        }
-        Vector2 center = GetComponent<Collider2D>().bounds.center;
-        for (int i = 0; i < 3; i++)
-        {
-            float angle = (90f + i * 120f) * Mathf.Deg2Rad;
-            Vector2 radial = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            var note = Instantiate(notePrefab, center + radial * Mathf.Max(0.1f, homingSpawnRadius), Quaternion.identity);
-            note.LaunchHoming(transform, boss, radial, homingRange, noteSpeed, homingNoteDamage,
-                collisionLayers, playerSprite.sortingLayerID, playerSprite.sortingOrder + 10);
-        }
     }
 
     public Vector2 GetRecoilVelocity(float currentTime, float dt)
@@ -421,7 +403,7 @@ public class PlayerChordStrike : MonoBehaviour
         if (!airShotAnimating || !animator.isActiveAndEnabled) return;
 
         // 클립의 앞부분은 상승, 중간은 각 발의 반동, 끝부분은 착지 자세로 연결합니다.
-        float pose = airShotNotesFired == 0
+        float pose = airShotVolleysFired == 0
             ? Mathf.Lerp(0f, 0.45f, GetAirShotRiseProgress(currentTime))
             : Mathf.Lerp(0.5f, active ? 0.75f : 1f, GetAirShotRecoilProgress(currentTime));
         animator.SetFloat(AirShotPose, pose);
@@ -430,7 +412,7 @@ public class PlayerChordStrike : MonoBehaviour
     private float GetAirShotRiseProgress(float currentTime) => Mathf.Clamp01((currentTime - startedAt) / duration);
 
     private float GetAirShotRecoilProgress(float currentTime) =>
-        Mathf.Clamp01((currentTime - lastAirShotNoteAt) / (active ? Mathf.Max(0.0001f, airShotInterval) : AimRecoveryTime));
+        Mathf.Clamp01((currentTime - lastAirShotVolleyAt) / (active ? Mathf.Max(0.0001f, airShotInterval) : AimRecoveryTime));
 
     private void LateUpdate()
     {
@@ -443,8 +425,8 @@ public class PlayerChordStrike : MonoBehaviour
         }
 
         // 시각만 기울여 몸체 콜라이더와 물리 회전은 유지.
-        float recoil = airShotNotesFired == 0 ? 0f : Mathf.SmoothStep(1f, 0f, GetAirShotRecoilProgress(Time.time));
-        float lean = airShotNotesFired == 0 ? Mathf.SmoothStep(0f, 1f, GetAirShotRiseProgress(Time.time))
+        float recoil = airShotVolleysFired == 0 ? 0f : Mathf.SmoothStep(1f, 0f, GetAirShotRecoilProgress(Time.time));
+        float lean = airShotVolleysFired == 0 ? Mathf.SmoothStep(0f, 1f, GetAirShotRiseProgress(Time.time))
             : active ? 1f : 1f - GetAirShotRecoilProgress(Time.time);
         float tilt = downwardAimAngle * (airShotAnimating ? 0.35f : 1f) * lean - 6f * recoil;
         aimSprite.transform.localRotation = Quaternion.Euler(0f, 0f, -facing * tilt);

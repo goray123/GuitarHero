@@ -275,17 +275,39 @@ public static class EffectorValidation
             Prime(effect);
             Call(attack, "StartAttack", Time.time, 0f);
             Check(attack.IsAttacking, "Attack running before air-shot cancel");
+            var existingNotes = new HashSet<ChordNoteProjectile>(Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None));
             Call(chord, "RequestSkill", true);
             Call(chord, "UpdateSkill", Time.time);
             Check(!attack.IsAttacking && effect.OverdriveUses == 0, "Enhanced air shot cancels attack and consumes charge");
-            Call(chord, "UpdateSkill", Time.time + 1f);
-            var homing = Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None).Where(x => Get<bool>(x, "homing")).ToArray();
-            Check(homing.Length == 3, "Air shot adds three homing notes");
-            Vector2 center = player.GetComponent<Collider2D>().bounds.center;
-            Near(Vector2.Angle((Vector2)homing[0].transform.position - center, (Vector2)homing[1].transform.position - center), 120f, "Homing notes spawn 120 degrees apart");
-            Vector2 beforeDirection = Get<Vector2>(homing[0], "homingDirection");
-            Call(homing[0], "UpdateHoming");
-            Check(Get<Vector2>(homing[0], "homingDirection") != beforeDirection, "Homing note steers toward a live boss");
+            float apex = Get<float>(chord, "startedAt") + Get<float>(chord, "duration");
+            float shotInterval = Get<float>(chord, "airShotNoteInterval");
+            float aimAngle = Get<float>(chord, "downwardAimAngle");
+            float halfSpread = Get<float>(chord, "spreadAngle") * 0.5f;
+            int startingNoteCount = existingNotes.Count;
+            for (int i = 0; i < 3; i++)
+            {
+                float fireAt = apex + i * shotInterval;
+                Call(chord, "UpdateSkill", fireAt - 0.001f);
+                Check(Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None).Length == existingNotes.Count,
+                    "Enhanced Air Shot waits until volley " + (i + 1) + " is due");
+                Call(chord, "UpdateSkill", fireAt);
+                var volley = Object.FindObjectsByType<ChordNoteProjectile>(FindObjectsSortMode.None)
+                    .Where(existingNotes.Add).ToArray();
+                Check(volley.Length == 3, "Enhanced Air Shot fires three notes in volley " + (i + 1));
+                var angles = volley.Select(note =>
+                {
+                    var path = Get<Vector2[]>(note, "path");
+                    Vector2 end = path[path.Length - 1];
+                    Check(end.y < 0f && Mathf.Sign(end.x) == Get<float>(chord, "facing"),
+                        "Enhanced Air Shot note travels down in the locked aiming direction");
+                    Check(Get<bool>(note.GetComponent<ChordNoteVisual>(), "overdrive"), "Volley note uses the Overdrive visual");
+                    return Mathf.Atan2(-end.y, Mathf.Abs(end.x)) * Mathf.Rad2Deg;
+                }).OrderBy(angle => angle).ToArray();
+                for (int lane = 0; lane < angles.Length; lane++)
+                    Near(angles[lane], aimAngle + (lane - 1) * halfSpread, "Each volley covers all three aim angles");
+                Check(chord.BlocksActions == (i < 2), "Enhanced Air Shot releases movement on the third volley");
+            }
+            Check(existingNotes.Count - startingNoteCount == 9, "Enhanced Air Shot emits nine notes total");
 
             Prime(effect);
             PlayerPrefs.SetInt(SkillEquipment.SaveKey, 4);

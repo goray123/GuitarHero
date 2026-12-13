@@ -565,9 +565,6 @@ MonoBehaviour:
     m_Bits: 4294967295
   enhancedSpreadMultiplier: 1.5
   enhancedRecoilMultiplier: 1.5
-  homingNoteDamage: 5
-  homingSpawnRadius: 0.8
-  homingRange: 30
 --- !u!114 &900100039
 MonoBehaviour:
   m_ObjectHideFlags: 0
