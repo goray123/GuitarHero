@@ -23,6 +23,7 @@ public class ChordNoteProjectile : MonoBehaviour
     private uint ownerLifeVersion;
     private ContactFilter2D filter;
     private SpriteRenderer noteSprite;
+    private ChordNoteVisual chordVisual;
     private Vector2 origin;
     private float speed;
     private float damage;
@@ -89,6 +90,12 @@ public class ChordNoteProjectile : MonoBehaviour
         noteSprite.color = EffectorEquipment.Tint(EffectorEquipment.OverdriveId);
     }
 
+    public void PlayChordStrikeVisuals(bool overdrive)
+    {
+        chordVisual = GetComponent<ChordNoteVisual>();
+        if (chordVisual != null) chordVisual.Begin(noteSprite, facing < 0f, overdrive);
+    }
+
     private void FixedUpdate()
     {
         if (!launched || spent) return;
@@ -107,7 +114,11 @@ public class ChordNoteProjectile : MonoBehaviour
             transform.position = to;
             Vector2 delta = to - from;
             if (delta.sqrMagnitude > 0.000001f)
-                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x * facing) * Mathf.Rad2Deg * 0.35f);
+            {
+                float tilt = Mathf.Atan2(delta.y, delta.x * facing) * Mathf.Rad2Deg * 0.35f;
+                if (chordVisual != null) tilt *= facing;
+                transform.rotation = Quaternion.Euler(0f, 0f, tilt);
+            }
             travelled = nextDistance;
             if (nextDistance >= lengths[next]) segment = next;
             if (segment == PathSegments) break;
@@ -156,11 +167,14 @@ public class ChordNoteProjectile : MonoBehaviour
         {
             if (!target.isActiveAndEnabled) return false;
             // 음표 하나는 첫 대상에게 한 번만 피해.
-            if (target.TryTakeDamage(new AttackHit(damage, point, direction, 0)) &&
-                (rhythm == null || rhythm.LifeVersion == ownerLifeVersion))
+            if (target.TryTakeDamage(new AttackHit(damage, point, direction, 0)))
             {
-                if (effector != null && effector.isActiveAndEnabled) effector.RecordHit(target, damage);
-                rhythm?.RecordConfirmedDamage(RhythmHitKind.Note, damage);
+                if (chordVisual != null) chordVisual.Hit(point, direction);
+                if (rhythm == null || rhythm.LifeVersion == ownerLifeVersion)
+                {
+                    if (effector != null && effector.isActiveAndEnabled) effector.RecordHit(target, damage);
+                    rhythm?.RecordConfirmedDamage(RhythmHitKind.Note, damage);
+                }
             }
             Consume();
             return true;
@@ -173,6 +187,7 @@ public class ChordNoteProjectile : MonoBehaviour
     private void Consume()
     {
         spent = true;
+        if (chordVisual != null) chordVisual.EndFlight();
         if (noteSprite != null) noteSprite.enabled = false;
         Destroy(gameObject);
     }

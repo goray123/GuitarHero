@@ -7,6 +7,9 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody2D), typeof(PlayerMovement))]
 public class PlayerChordStrike : MonoBehaviour
 {
+    private static readonly int StrumState = Animator.StringToHash("Base Layer.PlayerChordStrum");
+    private static readonly int IsChordStrumming = Animator.StringToHash("IsChordStrumming");
+
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private ChordNoteProjectile notePrefab;
 
@@ -59,6 +62,8 @@ public class PlayerChordStrike : MonoBehaviour
     private PlayerEffector effector;
     private PlayerHealth health;
     private bool enhanced;
+    private Animator animator;
+    private bool strumming;
     private SpriteRenderer playerSprite;
     private Rigidbody2D body;
     private InputActionMap actions;
@@ -97,6 +102,7 @@ public class PlayerChordStrike : MonoBehaviour
         rockAndRoll = GetComponent<PlayerRockAndRoll>();
         effector = GetComponent<PlayerEffector>();
         health = GetComponent<PlayerHealth>();
+        animator = GetComponent<Animator>();
         playerSprite = GetComponent<SpriteRenderer>();
         body = GetComponent<Rigidbody2D>();
         if (inputActions == null || notePrefab == null || playerSprite == null)
@@ -132,6 +138,7 @@ public class PlayerChordStrike : MonoBehaviour
             body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
         active = false;
         requested = false;
+        StopStrum();
         EndAim();
     }
 
@@ -194,6 +201,7 @@ public class PlayerChordStrike : MonoBehaviour
         if (health != null && health.IsDead)
         {
             active = false;
+            StopStrum();
             EndAim();
             return;
         }
@@ -204,6 +212,7 @@ public class PlayerChordStrike : MonoBehaviour
         }
         if (currentTime + 0.00001f < startedAt + duration) return;
         active = false;
+        StopStrum();
         body.linearVelocity = new Vector2(0f, downward ? 0f : body.linearVelocity.y);
         if (!downward) return;
         FireNotes();
@@ -234,8 +243,31 @@ public class PlayerChordStrike : MonoBehaviour
         if (enhanced && !downward) distance *= Mathf.Max(1f, enhancedRecoilMultiplier);
         height = Mathf.Max(0f, downward ? downwardJumpHeight : recoilHeight);
         movement.ClearActionRequests();
-        if (downward) BeginAim();
-        else FireNotes();
+        if (downward)
+        {
+            StopStrum();
+            BeginAim();
+        }
+        else
+        {
+            StartStrum();
+            FireNotes();
+        }
+    }
+
+    private void StartStrum()
+    {
+        if (animator == null || !animator.isActiveAndEnabled || !animator.HasState(0, StrumState)) return;
+        strumming = true;
+        animator.SetBool(IsChordStrumming, true);
+        animator.Play(StrumState, 0, 0f);
+    }
+
+    private void StopStrum()
+    {
+        if (!strumming) return;
+        strumming = false;
+        if (animator != null && animator.isInitialized) animator.SetBool(IsChordStrumming, false);
     }
 
     private void FireNotes()
@@ -257,6 +289,7 @@ public class PlayerChordStrike : MonoBehaviour
                 downward ? noteRange * 2f : noteRange, noteSpeed, damage, collisionLayers,
                 playerSprite.sortingLayerID, playerSprite.sortingOrder + 10,
                 downward ? downwardAimAngle + lane * spreadAngle * 0.5f : 0f, applyDistortion: false);
+            if (!downward) note.PlayChordStrikeVisuals(enhanced);
         }
         if (enhanced && downward) FireHomingNotes();
     }

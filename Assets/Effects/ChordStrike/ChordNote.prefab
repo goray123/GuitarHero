@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 200}
   - component: {fileID: 300}
   - component: {fileID: 400}
+  - component: {fileID: 500}
   m_Layer: 0
   m_Name: ChordNote
   m_TagString: Untagged
@@ -100,3 +101,19 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ChordNoteProjectile
   hitRadius: 0.1
+--- !u!114 &500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79b868af66e94a8aad636e47c69574b9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ChordNoteVisual
+  overdriveSprite: {fileID: 21300000, guid: 155ef2bedaba4329b977a516a4eaa05f, type: 3}
+  impactSprite: {fileID: 21300000, guid: cfbce6852761448da5fc5aa26b9dbd34, type: 3}
+  noteScale: 1.4
+  trailDuration: 0.11
