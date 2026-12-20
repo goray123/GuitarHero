@@ -43,10 +43,16 @@ public static class BuildBossMenu
             },
             new EffectorMenu.BossEntry
             {
-                displayName = "Boss2",
-                subtitle = "철근을 타는 원숭이 로봇",
-                location = "공사장",
-                description = "철근을 넘나드는 돌진과 회전 공격으로\n플레이어를 압박하는 날렵한 로봇.",
+                displayName = "MONK-2Y",
+                location = "공사 현장",
+                description = "긴 팔다리와 관절형 꼬리로\n날렵한 연격을 날리는 특수 기동형 로봇",
+                difficulty = 3,
+                objectives = new[]
+                {
+                    "3분 이내에 처치",
+                    "보스에게 3회 이하로 피격",
+                    "점프를 하지 않고 처치 (스킬로 공중에 뜨는 것은 가능)"
+                },
                 portrait = boss2Portrait,
                 sceneName = "SteelFrame_Backdrop"
             }

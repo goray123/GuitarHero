@@ -1174,7 +1174,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Boss2
+  m_text: MONK-2Y
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: efbc730b355fa614db247798f98d99ca, type: 2}
   m_sharedMaterial: {fileID: 7914778579104071933, guid: efbc730b355fa614db247798f98d99ca, type: 2}
@@ -3289,12 +3289,15 @@ MonoBehaviour:
     portrait: {fileID: 21300000, guid: d2221d2c1a24483408645b66b5faf2fa, type: 3}
     sceneName: Boss01_Arena
     prerequisiteScene: 
-  - displayName: Boss2
-    subtitle: "\uCCA0\uADFC\uC744 \uD0C0\uB294 \uC6D0\uC22D\uC774 \uB85C\uBD07"
-    location: "\uACF5\uC0AC\uC7A5"
-    description: "\uCCA0\uADFC\uC744 \uB118\uB098\uB4DC\uB294 \uB3CC\uC9C4\uACFC
-      \uD68C\uC804 \uACF5\uACA9\uC73C\uB85C\n\uD50C\uB808\uC774\uC5B4\uB97C \uC555\uBC15\uD558\uB294
-      \uB0A0\uB835\uD55C \uB85C\uBD07."
+  - displayName: MONK-2Y
+    subtitle:
+    location: "\uACF5\uC0AC \uD604\uC7A5"
+    description: "\uAE34 \uD314\uB2E4\uB9AC\uC640 \uAD00\uC808\uD615 \uAF2C\uB9AC\uB85C\n\uB0A0\uB835\uD55C \uC5F0\uACA9\uC744 \uB0A0\uB9AC\uB294 \uD2B9\uC218 \uAE30\uB3D9\uD615 \uB85C\uBD07"
+    difficulty: 3
+    objectives:
+    - "3\uBD84 \uC774\uB0B4\uC5D0 \uCC98\uCE58"
+    - "\uBCF4\uC2A4\uC5D0\uAC8C 3\uD68C \uC774\uD558\uB85C \uD53C\uACA9"
+    - "\uC810\uD504\uB97C \uD558\uC9C0 \uC54A\uACE0 \uCC98\uCE58 (\uC2A4\uD0AC\uB85C \uACF5\uC911\uC5D0 \uB728\uB294 \uAC83\uC740 \uAC00\uB2A5)"
     portrait: {fileID: 21300000, guid: df52e5509a9ec884fafe03097d7567b0, type: 3}
     sceneName: SteelFrame_Backdrop
     prerequisiteScene: 
@@ -3740,7 +3743,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: -44}
-  m_SizeDelta: {x: -48, y: 44}
+  m_SizeDelta: {x: -40, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &7012600000000000012
 CanvasRenderer:
@@ -3800,9 +3803,9 @@ MonoBehaviour:
   m_fontSize: 27
   m_fontSizeBase: 27
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20
+  m_fontSizeMax: 27
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -4007,7 +4010,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: -92}
-  m_SizeDelta: {x: -48, y: 44}
+  m_SizeDelta: {x: -40, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &7012600000000000024
 CanvasRenderer:
@@ -4067,9 +4070,9 @@ MonoBehaviour:
   m_fontSize: 27
   m_fontSizeBase: 27
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20
+  m_fontSizeMax: 27
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -4274,7 +4277,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: -140}
-  m_SizeDelta: {x: -48, y: 44}
+  m_SizeDelta: {x: -40, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &7012600000000000036
 CanvasRenderer:
@@ -4334,9 +4337,9 @@ MonoBehaviour:
   m_fontSize: 27
   m_fontSizeBase: 27
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20
+  m_fontSizeMax: 27
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096

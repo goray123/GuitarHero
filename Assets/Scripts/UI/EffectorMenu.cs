@@ -641,7 +641,10 @@ public class EffectorMenu : MonoBehaviour
             int top = 44 + i * 48;
             var label = Label("Objective" + i, bossObjectivePanel.transform, new Rect(), hasObjectives ? entries[0].objectives[i] : "", 27);
             label.alignment = TextAlignmentOptions.MidlineLeft;
-            Stretch(label.rectTransform, Vector2.up, Vector2.one, new Vector2(0, -top - 44), new Vector2(-48, -top));
+            label.fontSizeMin = 20;
+            label.fontSizeMax = 27;
+            label.enableAutoSizing = true;
+            Stretch(label.rectTransform, Vector2.up, Vector2.one, new Vector2(0, -top - 44), new Vector2(-40, -top));
             bossObjectives[i] = label;
             bossObjectiveStars[i] = BossStarIcon.Create("Star" + i, bossObjectivePanel.transform, Vector2.one,
                 new Vector2(-15, -top - 22), 28);
