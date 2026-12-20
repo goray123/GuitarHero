@@ -308,10 +308,10 @@ MonoBehaviour:
   leftEdge: -13.5
   rightEdge: 13.5
   groundY: 0
-  maxHealth: 200
+  maxHealth: 400
   patternInterval: 1
   phase2PatternInterval: 0.8
-  meleeDistance: 3
+  meleeDistance: 2.5
   windupTime: 0.4
   activeTime: 0.4
   phase2WindupTime: 0.35
@@ -321,13 +321,20 @@ MonoBehaviour:
   rightDamage: 10
   leftDamage: 10
   tailDamage: 15
+  meleeSlashSprite: {fileID: 21300000, guid: 60969f51df9b4bc9b6bb2bb02ae1fde5, type: 3}
+  meleeSlashWidthFraction: 0.82
+  slashContactPixels:
+  - {x: 8, y: 695}
+  - {x: 8, y: 622}
+  - {x: 22, y: 480}
+  - {x: 165, y: 765}
   leapWindupTime: 0.3
   leapDuration: 0.65
   leapHeight: 1
   scratchStart: 0.7
   scratchDamage: 15
   leapRecovery: 0.3
-  whirlwindSprite: {fileID: 21300000, guid: 000acdec692b5234eac41d6c7f211f7b, type: 3}
+  whirlwindSprite: {fileID: 21300000, guid: 2edc63b26f384ae43bd9303e0bbf9a4e, type: 3}
   whirlwindPrepareTime: 1
   whirlwindDuration: 3
   whirlwindRecoveryTime: 1
@@ -339,6 +346,7 @@ MonoBehaviour:
   whirlwindRadius: 3
   whirlwindPullRadius: 5
   whirlwindRotationSpeed: 720
+  whirlwindMinWidth: 0.12
   rebarSprite: {fileID: 21300000, guid: f3496dae39550fc479d01d8cb7ddb619, type: 3}
   rebarMaterial: {fileID: 2100000, guid: c95bc85ebf2f2dc4ca36f6a375d030b0, type: 2}
   rebarClimbTime: 0.3
@@ -365,7 +373,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: b9b164ace75a2f042a471893297ebe14, type: 3}
   - {fileID: 21300000, guid: cc195e864570ce9439430348c4c9e97c, type: 3}
   rushSprite: {fileID: 21300000, guid: 31a0585129c429d4783b21c19fc675c3, type: 3}
-  rushChargeMaterial: {fileID: 2100000, guid: 039d99799a77bdb4cb63142772383ff3, type: 2}
   rushContactPoint: {x: 0.13, y: 0.42}
   transitionTime: 0.5
   phase2TransitionTime: 0.4
@@ -375,11 +382,15 @@ MonoBehaviour:
   minimumHangSteps: 3
   maximumHangSteps: 5
   bossArtScale: 1
-  rushPreparation: 1
-  phase2RushPreparation: 0.75
-  rushAimTime: 1
-  phase2RushAimTime: 0.75
-  aimTrackingFraction: 0.5
+  rushTrackingTime: 0.5
+  phase2RushTrackingTime: 0.375
+  rushLockTime: 0.5
+  phase2RushLockTime: 0.375
+  rushRotationSpeed: 300
+  rushKneePivot: {x: 0.489, y: 0.512}
+  rushRailOffset: 0
+  rushLineWidth: 0.065
+  rushLineColor: {r: 1, g: 0.15, b: 0.08, a: 0.9}
   rushTravelTime: 0.2
   reboundTime: 0.5
   reboundHeight: 0.7
@@ -390,25 +401,25 @@ MonoBehaviour:
   returnToViewSpeed: 8
   hitboxes:
   - serializedVersion: 2
-    x: 1.3
-    y: 0.65
-    width: 3
-    height: 1.15
+    x: 0.6
+    y: 0.05
+    width: 2.2
+    height: 1.9
   - serializedVersion: 2
-    x: 1.3
-    y: 0.65
-    width: 3
-    height: 1.15
-  - serializedVersion: 2
-    x: 1.3
-    y: 0.65
-    width: 4.5
-    height: 1.15
-  - serializedVersion: 2
-    x: 1.3
+    x: 0.6
     y: 0.1
-    width: 2
-    height: 1.7
+    width: 2.2
+    height: 1.95
+  - serializedVersion: 2
+    x: 0.4
+    y: 0.72
+    width: 2.6
+    height: 2.38
+  - serializedVersion: 2
+    x: 0.25
+    y: 0
+    width: 1.62
+    height: 1.8
   - serializedVersion: 2
     x: -1
     y: -0
@@ -472,7 +483,7 @@ MonoBehaviour:
   - 11
   - 13
   kickSprite: {fileID: 21300000, guid: 2edc63b26f384ae43bd9303e0bbf9a4e, type: 3}
-  hurricaneSprite: {fileID: 21300000, guid: 2edc63b26f384ae43bd9303e0bbf9a4e, type: 3}
+  hurricaneSprite: {fileID: 21300000, guid: 000acdec692b5234eac41d6c7f211f7b, type: 3}
   kickApproachSpeed: 18
   kickPrepareTime: 0.3
   kickSpinTime: 0.5
@@ -499,6 +510,7 @@ MonoBehaviour:
   hurricaneOpenTime: 0.7
   phase2HurricaneOpenTime: 0.6
   hurricaneSpinTime: 0.7
+  hurricaneRotationSpeed: 720
   hurricaneGrabTime: 1
   hurricaneCenter: {x: 0, y: 0}
   hurricaneRadius: 3

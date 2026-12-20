@@ -17,6 +17,7 @@ public partial class Boss2Combat
     [SerializeField, Range(.05f,1)] private float phase2HurricaneTravelMultiplier=.2f;
     [SerializeField, Min(.01f)] private float hurricaneOpenTime=.7f, phase2HurricaneOpenTime=.6f;
     [SerializeField, Min(.01f)] private float hurricaneSpinTime=.7f, hurricaneGrabTime=1;
+    [SerializeField, Min(0), Tooltip("회전 속도 (도/초)")] private float hurricaneRotationSpeed=720;
     [SerializeField] private Vector2 hurricaneCenter=Vector2.zero;
     [SerializeField, Min(.01f)] private float hurricaneRadius=3;
     [SerializeField, Min(0)] private float hurricaneDamage=15, hurricaneLandingJump=1.5f;
@@ -123,7 +124,7 @@ public partial class Boss2Combat
             if(timer>=(enhancedPattern?phase2HurricaneOpenTime:hurricaneOpenTime)){timer=0;CurrentStage=Stage.HurricaneSpin;hitThisStrike=false;}
             break;
         case Stage.HurricaneSpin:
-            SetHurricanePose(timer*720);
+            SetHurricanePose(timer*hurricaneRotationSpeed);
             if(!hitThisStrike && CircleTouchesPlayer()){
                 if(enhancedPattern){if(!health.IsInvulnerable)GrabAndThrow();}
                 else{hitThisStrike=true;health.TryTakeDamage(new AttackHit(hurricaneDamage,playerBody.bounds.center,Vector2.right*facing,0));}
@@ -139,7 +140,7 @@ public partial class Boss2Combat
                 health.TryTakeDamage(new AttackHit(throwDamage,playerBody.bounds.center,Vector2.right*facing,0));
                 patternsSinceTransition++;RestorePose();
                 // The follow-up is a distinct rush pattern, so the next random rush is excluded.
-                rushesLeft=1;selectedRail=railHeights.Length==0?8.5f:railHeights[railHeights.Length-1];BeginRush();
+                rushesLeft=1;BeginRush();
             }break;
         case Stage.HurricaneLand:
             float a=Mathf.Clamp01(timer/Mathf.Max(.01f,hurricaneLandingTime));

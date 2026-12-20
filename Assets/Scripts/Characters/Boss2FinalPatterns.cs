@@ -10,7 +10,8 @@ public partial class Boss2Combat
     [SerializeField, Min(.01f)] private float whirlwindHitInterval=.5f;
     [SerializeField] private Vector2 whirlwindCenter=new Vector2(0,1.3f);
     [SerializeField, Min(.01f)] private float whirlwindRadius=3, whirlwindPullRadius=5;
-    [SerializeField, Min(0)] private float whirlwindRotationSpeed=720;
+    [SerializeField, Min(0), Tooltip("회전 속도 (도/초)")] private float whirlwindRotationSpeed=720;
+    [SerializeField, Range(.01f,1)] private float whirlwindMinWidth=.12f;
     [Header("Phase 2 — Rebar throw")]
     [SerializeField] private Sprite rebarSprite;
     [SerializeField] private Material rebarMaterial;
@@ -95,9 +96,15 @@ public partial class Boss2Combat
     private void SetWhirlwindPose()
     {
         Pose(whirlwindSprite);
-        visual.transform.localRotation=Quaternion.Euler(0,0,timer*whirlwindRotationSpeed);
-        Vector3 pivot=Vector3.Scale(visual.sprite.bounds.center,visual.transform.localScale);if(visual.flipX)pivot.x=-pivot.x;
-        visual.transform.localPosition=(Vector3)whirlwindCenter-visual.transform.localRotation*pivot;
+        float projection=Mathf.Cos(timer*whirlwindRotationSpeed*Mathf.Deg2Rad);
+        visual.flipX=(facing>0) ^ (projection<0);
+        Vector3 scale=visual.transform.localScale;
+        scale.x*=Mathf.Max(whirlwindMinWidth,Mathf.Abs(projection));
+        visual.transform.localScale=scale;
+        visual.transform.localRotation=Quaternion.identity;
+        // Turn's pivot is at the feet. Only center the projected width on the attack.
+        float centerX=visual.sprite.bounds.center.x*scale.x*(visual.flipX?-1:1);
+        visual.transform.localPosition=new Vector3(whirlwindCenter.x-centerX,0,0);
     }
     private Vector2 RebarOrigin()=>rb.position+new Vector2(facing*rebarSpawnOffset.x,rebarSpawnOffset.y);
     private void ShowHeldRebar()

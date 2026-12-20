@@ -16,10 +16,10 @@ public partial class Boss2Combat : Damageable
     [Header("Arena (tile units)")]
     [SerializeField] private float leftEdge = -13.5f, rightEdge = 13.5f, groundY;
     [Header("Health / Pattern selection")]
-    [SerializeField, Min(1)] private float maxHealth = 200;
+    [SerializeField, Min(1)] private float maxHealth = 400;
     [SerializeField, Min(0)] private float patternInterval = 1;
     [SerializeField, Min(0)] private float phase2PatternInterval = .8f;
-    [SerializeField, Min(0)] private float meleeDistance = 3;
+    [SerializeField, Min(0)] private float meleeDistance = 2.5f;
     [Header("Triple attack")]
     [SerializeField, Min(.01f)] private float windupTime = .4f;
     [SerializeField, Min(.01f)] private float activeTime = .4f;
@@ -28,6 +28,14 @@ public partial class Boss2Combat : Damageable
     [SerializeField, Min(0)] private float advanceDistance = 1;
     [SerializeField, Min(.01f)] private float advanceTime = .1f;
     [SerializeField, Min(0)] private float rightDamage = 10, leftDamage = 10, tailDamage = 15;
+    [Header("Melee slash")]
+    [SerializeField] private Sprite meleeSlashSprite;
+    [SerializeField, Range(.05f,1f)] private float meleeSlashWidthFraction=.82f;
+    [Tooltip("공격 원본의 왼쪽 위 기준 픽셀 좌표. 1타, 2타, 꼬리, 점프 할퀴기 순서")]
+    [SerializeField] private Vector2[] slashContactPixels={
+        new Vector2(8,695),new Vector2(8,622),new Vector2(22,480),new Vector2(165,765)
+    };
+    private SpriteRenderer frontSlash;
     [Header("Jump scratch")]
     [SerializeField, Min(.01f)] private float leapWindupTime = .3f, leapDuration = .65f;
     [SerializeField, Min(0)] private float leapHeight = 1;
@@ -76,7 +84,7 @@ public partial class Boss2Combat : Damageable
     private void FixedUpdate()
     {
         if(CurrentStage==Stage.Dead || CurrentStage==Stage.PlayerDefeated)return;
-        if(player==null || health==null){ReleasePlayer();CloseAttack();return;}
+        if(player==null || health==null){HideRushLine();ReleasePlayer();CloseAttack();return;}
         if(health.IsDead)
         {
             OnPlayerDied();
@@ -123,9 +131,54 @@ public partial class Boss2Combat : Damageable
     private void Move(Vector2 p){p.x=ClampX(p.x);rb.MovePosition(p);}
     private Sprite At(Sprite[] sprites,int i)=>sprites!=null&&i<sprites.Length&&sprites[i]!=null?sprites[i]:idle;
     private void Pose(Sprite sprite){if(visual!=null&&sprite!=null){visual.sprite=sprite;visual.transform.localScale=ScaleForSprite(sprite);}}
-    private void CloseAttack(){if(attackBox!=null)attackBox.enabled=false;}
+    private void CloseAttack()
+    {
+        if(attackBox!=null)attackBox.enabled=false;
+        if(frontSlash!=null)frontSlash.enabled=false;
+    }
+
+    private void ShowMeleeSlash(int strikeIndex)
+    {
+        if(meleeSlashSprite==null)return;
+        Vector2 size=attackBox.size;
+        float width=size.x*meleeSlashWidthFraction;
+        Vector2 center=attackBox.offset+Vector2.right*(facing*(size.x-width)*.5f);
+        if(strikeIndex>=0 && strikeIndex<slashContactPixels.Length){
+            // Anchor the bright arc (20% from the leading edge) to the claw, not the PNG center.
+            Sprite pose=visual.sprite;
+            Vector2 pixel=slashContactPixels[strikeIndex];
+            pixel.y=pose.rect.height-pixel.y;
+            Vector2 contact=(pixel-pose.pivot)/pose.pixelsPerUnit;
+            if(visual.flipX)contact.x=-contact.x;
+            center=attackBox.transform.InverseTransformPoint(visual.transform.TransformPoint(contact));
+            center.x-=facing*width*.30f;
+            center.y-=size.y*.05f;
+            // Keep the low jumping slash above the floor as the boss lands.
+            if(strikeIndex==3)center.y=Mathf.Max(center.y,attackBox.offset.y);
+        }
+        PlaceSlash(ref frontSlash,facing,width,size,center);
+    }
+
+    private void PlaceSlash(ref SpriteRenderer slash,float side,float width,Vector2 size,Vector2 center)
+    {
+        if(slash==null){
+            var child=new GameObject("Melee slash");
+            child.transform.SetParent(attackBox.transform,false);
+            slash=child.AddComponent<SpriteRenderer>();
+            slash.sharedMaterial=rebarMaterial!=null?rebarMaterial:visual.sharedMaterial;
+            slash.sortingLayerID=visual.sortingLayerID;
+            slash.sortingOrder=visual.sortingOrder+1;
+        }
+        slash.sprite=meleeSlashSprite;
+        slash.flipX=side>0;
+        Vector2 native=meleeSlashSprite.rect.size/meleeSlashSprite.pixelsPerUnit;
+        slash.transform.localScale=new Vector3(width/native.x,size.y/native.y,1);
+        slash.transform.localPosition=center;
+        slash.enabled=true;
+    }
     private void OnEnable()
     {
+        if(CurrentStage==Stage.RushPrepare || CurrentStage==Stage.RushAim)ShowRushLine();
         if (health != null) health.Died += OnPlayerDied;
         if (healthHud != null) healthHud.SetActive(true);
     }
@@ -143,6 +196,7 @@ public partial class Boss2Combat : Damageable
 
     private void OnDisable()
     {
+        HideRushLine();
         if (health != null) health.Died -= OnPlayerDied;
         CleanupFinalPatterns();
         ReleasePlayer();
