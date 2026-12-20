@@ -2,10 +2,14 @@ using UnityEngine;
 
 public partial class Boss2Combat
 {
+    private static readonly int RushChargeId = Shader.PropertyToID("_Charge");
+    private MaterialPropertyBlock rushChargeProperties;
     private Boss2EffectLines patternEffects;
     private float groundImpactStarted = float.NegativeInfinity;
     private float groundImpactSize;
     private Vector2 groundImpactPoint;
+    private float steelContactStarted = float.NegativeInfinity;
+    private Vector2 steelContactPoint;
     private Boss2EffectLines PatternEffects => patternEffects ??=
         new Boss2EffectLines(transform, visual, rebarMaterial);
 
@@ -13,8 +17,20 @@ public partial class Boss2Combat
     {
         if (visual == null) return;
 
+        float charge = CurrentStage == Stage.RushPrepare ? timer / Mathf.Max(.01f, trackingDuration) * .65f :
+            CurrentStage == Stage.RushAim ? Mathf.Lerp(.65f, 1f, timer / Mathf.Max(.01f, lockDuration)) : 0f;
+        SetRushCharge(charge);
         switch (CurrentStage)
         {
+            case Stage.RushPrepare:
+            case Stage.RushAim:
+                Color floorWarning = Boss2EffectLines.Alpha(Boss2EffectLines.Danger,
+                    CurrentStage == Stage.RushAim ? .92f : .42f);
+                PatternEffects.Ring(diveTarget + Vector2.up * .08f, new Vector2(1f, .22f), .075f, floorWarning, -1);
+                break;
+            case Stage.RushDive:
+                DrawRushStreaks();
+                break;
             case Stage.HurricaneOpen:
             case Stage.HurricaneSpin:
                 DrawHurricane();
@@ -34,8 +50,55 @@ public partial class Boss2Combat
                 break;
         }
 
+        DrawSteelContact();
         DrawGroundImpact();
         patternEffects?.EndFrame();
+    }
+
+    private void SetRushCharge(float charge)
+    {
+        if (visual == null || (charge <= 0f && rushChargeProperties == null)) return;
+        rushChargeProperties ??= new MaterialPropertyBlock();
+        visual.GetPropertyBlock(rushChargeProperties);
+        rushChargeProperties.SetFloat(RushChargeId, charge);
+        visual.SetPropertyBlock(rushChargeProperties);
+    }
+
+    private void DrawRushStreaks()
+    {
+        Vector2 head = transform.position;
+        Vector2 along = (diveTarget - moveStart).normalized;
+        Vector2 across = Vector2.Perpendicular(along);
+        float travel = Vector2.Distance(head, moveStart);
+        for (int i = -2; i <= 2; i++)
+        {
+            Vector2 tip = head + across * (i * .29f) - along * (Mathf.Abs(i) * .32f);
+            Vector2 tail = tip - along * Mathf.Min(travel + .35f, 2.9f - Mathf.Abs(i) * .48f);
+            PatternEffects.Streak(tail, tip, i == 0 ? .16f : .072f,
+                Boss2EffectLines.Alpha(i == 0 ? Boss2EffectLines.Spark : Boss2EffectLines.Wind, .78f), -1);
+        }
+    }
+
+    private void SteelContact(Vector2 point)
+    {
+        steelContactStarted = Time.time;
+        steelContactPoint = point;
+    }
+
+    private void DrawSteelContact()
+    {
+        float progress = (Time.time - steelContactStarted) / .26f;
+        if (progress >= 1f) return;
+
+        for (int i = 0; i < 6; i++)
+        {
+            float angle = i * 2.39996f;
+            Vector2 ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            Vector2 tip = steelContactPoint + ray * Mathf.Lerp(.14f, .89f, progress);
+            tip.y -= .34f * progress * progress;
+            PatternEffects.Streak(tip - ray * .26f, tip, .064f,
+                Boss2EffectLines.Alpha(Boss2EffectLines.Spark, .94f * (1f - progress)), 3);
+        }
     }
 
     internal void GroundImpact(Vector2 point, float size)

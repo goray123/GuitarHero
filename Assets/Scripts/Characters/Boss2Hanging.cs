@@ -18,6 +18,7 @@ public partial class Boss2Combat
     [SerializeField, Min(.01f)] private float bossArtScale = .65f;
     private Vector3 SharedVisualScale => originalVisualScale * bossArtScale;
     [Header("Straight rush")]
+    [SerializeField, Min(.01f)] private float rushBraceTime = 1f, phase2RushBraceTime = .75f;
     [SerializeField, Min(.01f)] private float rushTrackingTime=.5f, phase2RushTrackingTime=.375f;
     [SerializeField, Min(.01f)] private float rushLockTime=.5f, phase2RushLockTime=.375f;
     [Tooltip("기본 회전 속도 (도/초). 추적 종료까지 각도를 맞추기 위해 필요하면 가속합니다.")]
@@ -82,13 +83,16 @@ public partial class Boss2Combat
 
     private bool TickHanging(float dt)
     {
-        if(CurrentStage<Stage.Transition || CurrentStage>Stage.ReturnToView)return false;
+        if(CurrentStage != Stage.RushBrace &&
+            (CurrentStage<Stage.Transition || CurrentStage>Stage.ReturnToView))return false;
         timer+=dt;
         switch(CurrentStage){
         case Stage.Transition:
             float t=Mathf.Clamp01(timer/Mathf.Max(.01f,TransitionDuration));
             Move(Vector2.Lerp(moveStart,transitionTarget,t));
             if(t>=1){
+                if(hanging) SteelContact(new Vector2(transitionTarget.x, selectedRail));
+                else GroundImpact(transitionTarget, .65f);
                 if(!specialReturn){patternsSinceTransition=0;lastPattern=2;}
                 if(hanging){if(specialReturn && rushesLeft>0)BeginRush();else BeginHangingMove();}
                 else{RestorePose();Pose(idle);CurrentStage=Stage.Waiting;timer=PatternInterval;}
@@ -99,6 +103,7 @@ public partial class Boss2Combat
             float edge=ClampX(x);Move(new Vector2(edge,rb.position.y));
             SetHangPose(Mathf.Min(3,Mathf.FloorToInt(step*4)));
             if(step>=1 || !Mathf.Approximately(x,edge)){
+                SteelContact(new Vector2(edge + hangDirection * .58f, selectedRail));
                 if(!Mathf.Approximately(x,edge))hangDirection=-hangDirection;
                 timer=0;stepOrigin=edge;
                 if(--stepsLeft<=0){
@@ -106,11 +111,20 @@ public partial class Boss2Combat
                     SelectHangingPattern();
                 }
             }break;
+        case Stage.RushBrace:
+            if(timer >= (Phase2 ? phase2RushBraceTime : rushBraceTime))
+            {
+                timer = 0f;
+                CurrentStage = Stage.RushPrepare;
+                TrackRush(0f);
+            }
+            break;
         case Stage.RushPrepare:
             TrackRush(dt);
             if(timer>=trackingDuration){
                 timer-=trackingDuration;
                 CurrentStage=Stage.RushAim;
+                ShowRushLine();
             }break;
         case Stage.RushAim:
             if(timer>=lockDuration){
@@ -125,7 +139,7 @@ public partial class Boss2Combat
             AttackShape(4,rushDamage,next-rb.position);
             if(CurrentStage!=Stage.RushDive)break;
             rb.position=next;
-            if(timer>=rushTravelTime){CloseAttack();timer=0;moveStart=diveTarget;CurrentStage=Stage.RushRebound;RestorePose();Pose(jump);}
+            if(timer>=rushTravelTime){GroundImpact(diveTarget,1f);CloseAttack();timer=0;moveStart=diveTarget;CurrentStage=Stage.RushRebound;RestorePose();Pose(jump);}
             break;
         case Stage.RushRebound:
             float r=Mathf.Clamp01(timer/Mathf.Max(.01f,reboundTime));
@@ -159,7 +173,8 @@ public partial class Boss2Combat
         rb.MovePosition(rb.position);
         RestorePose();
         Pose(jump);
-        CurrentStage=Stage.RushPrepare;
+        CurrentStage=Stage.RushBrace;
+        SteelContact(moveStart);
         TrackRush(0);
     }
     private void SetHangPose(int frame)
@@ -210,7 +225,7 @@ public partial class Boss2Combat
         Transform art=visual.transform;
         art.localRotation=Quaternion.Euler(0,0,-facing*rushAngle);
         art.localPosition=(Vector3)body.offset-art.localRotation*Vector3.Scale(knee,art.localScale);
-        ShowRushLine();
+        if (CurrentStage == Stage.RushPrepare) ShowRushLine();
     }
 
     private void ShowRushLine()
@@ -226,8 +241,9 @@ public partial class Boss2Combat
             rushLine.positionCount=2;
         }
         rushLine.enabled=true;
-        rushLine.startWidth=rushLine.endWidth=rushLineWidth;
-        rushLine.startColor=rushLine.endColor=rushLineColor;
+        bool locked = CurrentStage == Stage.RushAim;
+        rushLine.startWidth=rushLine.endWidth=rushLineWidth * (locked ? 1.6f : 1f);
+        rushLine.startColor=rushLine.endColor=locked ? Color.Lerp(rushLineColor, Color.white, .3f) : rushLineColor;
         rushLine.SetPosition(0,moveStart);
         rushLine.SetPosition(1,diveTarget);
     }
