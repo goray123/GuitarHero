@@ -81,7 +81,7 @@ public partial class Boss2Combat
             if(timer>=whirlwindRecoveryTime)Finish();break;
         case Stage.RebarClimb:
             float t=Mathf.Clamp01(timer/Mathf.Max(.01f,rebarClimbTime));Move(Vector2.Lerp(climbStart,climbTarget,t));
-            if(t>=1){timer=0;CurrentStage=Stage.RebarEquip;ShowHeldRebar();}break;
+            if(t>=1){SteelContact(climbTarget);timer=0;CurrentStage=Stage.RebarEquip;ShowHeldRebar();}break;
         case Stage.RebarEquip:
             ShowHeldRebar();if(timer>=rebarEquipTime){timer=0;CurrentStage=Stage.RebarVolley;FireRebar();}break;
         case Stage.RebarVolley:
@@ -116,6 +116,7 @@ public partial class Boss2Combat
             heldRebar = go.AddComponent<SpriteRenderer>();
             heldRebar.sprite = rebarSprite;
             heldRebar.sharedMaterial = rebarMaterial != null ? rebarMaterial : visual.sharedMaterial;
+            heldRebar.sortingLayerID = visual.sortingLayerID;
             heldRebar.sortingOrder = visual.sortingOrder + 1;
         }
         heldRebar.enabled=true;
@@ -127,6 +128,7 @@ public partial class Boss2Combat
     {
         FacePlayer();Vector2 origin=RebarOrigin();
         Vector2 target=playerBody.bounds.center;target.y=Mathf.Min(target.y,origin.y-.1f);
+        SteelContact(origin);
         var go=new GameObject("Boss2 thrown rebar");go.transform.position=origin;
         var projectile=go.AddComponent<Boss2RebarProjectile>();
         var material = rebarMaterial != null ? rebarMaterial : visual.sharedMaterial;
@@ -136,7 +138,14 @@ public partial class Boss2Combat
     }
     private void CleanupFinalPatterns()
     {
-        HideHeldRebar();foreach(var projectile in thrownRebars)if(projectile!=null)Destroy(projectile.gameObject);thrownRebars.Clear();
+        HideHeldRebar();
+        foreach(var projectile in thrownRebars)
+        {
+            if (projectile == null) continue;
+            projectile.gameObject.SetActive(false);
+            Destroy(projectile.gameObject);
+        }
+        thrownRebars.Clear();
     }
 }
 

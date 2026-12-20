@@ -36,6 +36,17 @@ public partial class Boss2Combat
                 if (capturedBody != null)
                     PatternEffects.Streak(throwStart, capturedBody.position, .13f, Boss2EffectLines.Spark, -1);
                 break;
+            case Stage.RebarEquip:
+            case Stage.RebarVolley:
+                if (heldRebar != null && heldRebar.enabled)
+                {
+                    float duration = CurrentStage == Stage.RebarEquip ? rebarEquipTime : rebarThrowInterval;
+                    float lift = Mathf.Clamp01(timer / duration);
+                    Vector2 center = RebarOrigin() + Vector2.up * ((lift - .5f) * rebarArtSize.y);
+                    PatternEffects.Arc(center, new Vector2(rebarArtSize.x * .7f, .21f), 0f, 5.3f, .075f,
+                        Boss2EffectLines.Alpha(Boss2EffectLines.Wind, .82f), 2);
+                }
+                break;
             case Stage.RushPrepare:
             case Stage.RushAim:
                 Color floorWarning = Boss2EffectLines.Alpha(Boss2EffectLines.Danger,
