@@ -41,7 +41,7 @@ public partial class Boss2Combat
         new Rect(-1,-.0f,2,2.2f)
     };
 
-    private int patternsSinceTransition, stepsLeft, rushesLeft, hangDirection;
+    private int patternsSinceTransition, stepsLeft, rushesLeft, hangDirection, hangFrameOffset;
     private bool hanging, specialReturn;
     private float selectedRail, stepOrigin, trackingDuration, lockDuration, rushAngle;
     private Vector2 transitionTarget, diveTarget;
@@ -78,6 +78,7 @@ public partial class Boss2Combat
     {
         timer=0; stepsLeft=Random.Range(minimumHangSteps,Mathf.Max(minimumHangSteps,maximumHangSteps)+1);
         hangDirection=Random.value<.5f?-1:1; stepOrigin=rb.position.x;
+        hangFrameOffset=Random.Range(0,2)*2;
         CurrentStage=Stage.HangingMove;SetHangPose(0);
     }
 
@@ -106,6 +107,7 @@ public partial class Boss2Combat
                 SteelContact(new Vector2(edge + hangDirection * .58f, selectedRail));
                 if(!Mathf.Approximately(x,edge))hangDirection=-hangDirection;
                 timer=0;stepOrigin=edge;
+                hangFrameOffset=Random.Range(0,2)*2;
                 if(--stepsLeft<=0){
                     if(TryTransition())break;
                     SelectHangingPattern();
@@ -180,6 +182,11 @@ public partial class Boss2Combat
     private void SetHangPose(int frame)
     {
         if(originalVisualScale==Vector3.zero)originalVisualScale=referenceVisualScale;
+        if (CurrentStage == Stage.HangingMove)
+        {
+            frame = (frame + hangFrameOffset) % 4;
+            visual.flipX = hangDirection > 0;
+        }
         Pose(At(hangFrames,frame));
         // Keep the gripping hand height on the rail despite differing sprite pivots.
         if(CurrentStage==Stage.HangingMove)visual.transform.localPosition=new Vector3(0,selectedRail-rb.position.y-visual.sprite.bounds.max.y*visual.transform.localScale.y,0);
