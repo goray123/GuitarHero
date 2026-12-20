@@ -145,6 +145,8 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     private void BuildGuitarSweep(int comboStep)
     {
         Vector2[] path = SweepPaths[comboStep - 1];
+        // 몸 아래에서 시작하는 되돌려치기도 시작점부터 위로 넓힌다.
+        float upwardOrigin = Mathf.Min(0f, path[0].y);
         float maxWidth = comboStep == 3 ? 0.47f : comboStep == 2 ? 0.29f : 0.38f;
         for (int segment = 0; segment <= Segments; segment++)
         {
@@ -163,7 +165,10 @@ public sealed class PlayerAttackTrail : MonoBehaviour
                 (1f - Mathf.SmoothStep(0f, 1f, (t - 0.81f) / 0.19f));
             float width = maxWidth * Mathf.Lerp(0.04f, 1f, taper);
             for (int ring = 0; ring < Radii.Length; ring++)
-                vertices[ring * (Segments + 1) + segment] = point + normal * (Radii[ring] - 0.82f) * width / 0.8f;
+            {
+                Vector2 vertex = point + normal * (Radii[ring] - 0.82f) * width / 0.8f;
+                vertices[ring * (Segments + 1) + segment] = attack.ScaleBasicAttackReach(vertex, upwardOrigin);
+            }
         }
     }
 

@@ -190,7 +190,7 @@ public static class AttackVisualsValidation
             var playerSprite = player.GetComponent<SpriteRenderer>();
             CheckBasicContactPose(attack, 1, "BasicAttack_1_06");
             CheckBasicContactPose(attack, 2, "BasicAttack_2_04");
-            Vector3[] rightBounds = new Vector3[3];
+            var trailBounds = new Bounds[3];
             foreach (int step in new[] { 1, 2, 3 })
             {
                 StartSwing(attack, step);
@@ -198,18 +198,28 @@ public static class AttackVisualsValidation
                 Check(renderer.enabled && playerSprite.sprite.name.StartsWith($"BasicAttack_{step}_"),
                     $"Attack {step} plays its new sprite sequence and reveals a trail");
                 Bounds facingRight = renderer.bounds;
-                rightBounds[step - 1] = facingRight.size;
+                trailBounds[step - 1] = mesh.bounds;
+                BoxCollider2D hitbox = attack.CurrentAttackHitbox;
+                Vector2 rearBottom = hitbox.offset - hitbox.size * 0.5f;
+                Vector2 frontTop = hitbox.offset + hitbox.size * 0.5f;
+                Vector2 expectedRearBottom = step == 3 ? new Vector2(-1.3875f, -1f) : new Vector2(-0.825f, -0.675f);
+                Vector2 expectedFrontTop = step == 3 ? new Vector2(3.8125f, 1.8f) : new Vector2(3.375f, 1.0125f);
+                Check(Vector2.Distance(rearBottom, expectedRearBottom) < 0.0001f &&
+                    Vector2.Distance(frontTop, expectedFrontTop) < 0.0001f,
+                    $"Attack {step} expands its front, rear, and top hitbox edges");
+                float rightFront = hitbox.transform.TransformPoint(frontTop).x;
                 Capture(camera, $"attack-trail-combo-{step}");
                 StartSwing(attack, step, -1f);
                 Call(attack, "UpdateHitboxDirection");
                 Call(trail, "LateUpdate");
                 Bounds facingLeft = renderer.bounds;
                 Check(playerSprite.flipX && Mathf.Abs(facingRight.center.x + facingLeft.center.x) < 0.0001f &&
-                    Vector3.Distance(facingRight.size, facingLeft.size) < 0.0001f,
-                    $"Attack {step} mirrors its sprite and trail together");
+                    Vector3.Distance(facingRight.size, facingLeft.size) < 0.0001f &&
+                    Mathf.Abs(rightFront + hitbox.transform.TransformPoint(frontTop).x) < 0.0001f,
+                    $"Attack {step} mirrors its sprite, trail, and front hitbox edge together");
             }
-            Check(rightBounds[1].x > rightBounds[1].y && rightBounds[2].y > rightBounds[2].x &&
-                rightBounds[0].y > rightBounds[1].y,
+            Check(trailBounds[1].max.y > 0f && trailBounds[1].max.y < trailBounds[0].max.y &&
+                trailBounds[2].size.y > trailBounds[0].size.y,
                 "Return swing stays low, overhead swing rises, and the slam has a tall trail");
             Check(playerSprite.sprite.name == "BasicAttack_3_07" &&
                 Object.FindObjectsByType<ElectricHitBurst>(FindObjectsSortMode.None).Length == 2,
@@ -236,7 +246,7 @@ public static class AttackVisualsValidation
             Check(attack.CurrentAttackSpeedMultiplier > 1f && attack.SwingProgress > 0.78f &&
                 renderer.enabled && playerSprite.sprite.name.StartsWith("BasicAttack_2_"),
                 "The new sprite and trail stay aligned at a higher rhythm attack speed");
-            Check(Vector3.Distance(renderer.bounds.size, rightBounds[1]) < 0.0001f,
+            Check(Vector3.Distance(mesh.bounds.size, trailBounds[1].size) < 0.0001f,
                 "FEVER retains the original attack sweep dimensions");
             Check(echoRenderer.enabled && Get<SpriteRenderer>(echo, "echo").sprite == playerSprite.sprite &&
                 echoMesh.vertexCount == mesh.vertexCount && Vector3.Distance(echoMesh.bounds.size, renderer.bounds.size) < 0.0001f,

@@ -68,6 +68,14 @@ public class PlayerAttack : MonoBehaviour
     [SerializeField] private BoxCollider2D upperAttackHitbox;
     [SerializeField] private BoxCollider2D downAttackHitbox;
 
+    [Header("Basic Attack Reach")]
+    [Tooltip("플레이어 기준 전방으로 평타 판정과 트레일을 늘리는 배율")]
+    [SerializeField, Min(1f)] private float basicForwardReach = 2.5f;
+    [Tooltip("플레이어 기준 후방으로 평타 판정과 트레일을 늘리는 배율")]
+    [SerializeField, Min(1f)] private float basicRearReach = 1.5f;
+    [Tooltip("플레이어 기준 위쪽으로 평타 판정과 트레일을 늘리는 배율")]
+    [SerializeField, Min(1f)] private float basicUpwardReach = 1.5f;
+
     [Header("Attack Damage")]
     [Tooltip("1타 데미지")]
     [SerializeField, Min(0f)] private float attack1Damage = 8f;
@@ -168,6 +176,9 @@ public class PlayerAttack : MonoBehaviour
         rhythm = GetComponent<PlayerRhythmGauge>();
         effector = GetComponent<PlayerEffector>();
         bodyCollider = GetComponent<BoxCollider2D>();
+        ExpandBasicHitbox(attack1Hitbox);
+        ExpandBasicHitbox(attack2Hitbox);
+        ExpandBasicHitbox(attack3Hitbox);
         UpdateHitboxes();
         if (inputActions == null || animator == null)
         {
@@ -516,6 +527,28 @@ public class PlayerAttack : MonoBehaviour
         // When falling past a ledge, hold the pre-impact pose until the actual landing.
         float descent = Mathf.Max(2f * Time.fixedDeltaTime, hopHeight / Mathf.Max(0.01f, thirdAttackFallSpeed));
         return 0.99f * Mathf.InverseLerp(windupEndTime, windupEndTime + descent, currentTime);
+    }
+
+    internal Vector2 ScaleBasicAttackReach(Vector2 point, float upwardOrigin = 0f)
+    {
+        point.x *= point.x >= 0f ? basicForwardReach : basicRearReach;
+        if (point.y > upwardOrigin)
+            point.y = upwardOrigin + (point.y - upwardOrigin) * basicUpwardReach;
+        return point;
+    }
+
+    private void ExpandBasicHitbox(BoxCollider2D hitbox)
+    {
+        if (hitbox == null) return;
+
+        // 앞·뒤·위쪽 끝을 따로 늘리고, 아래쪽 끝은 기존 위치에 둔다.
+        Vector2 origin = hitbox.transform.InverseTransformPoint(transform.position);
+        Vector2 center = hitbox.offset - origin;
+        Vector2 halfSize = hitbox.size * 0.5f;
+        Vector2 min = ScaleBasicAttackReach(center - halfSize);
+        Vector2 max = ScaleBasicAttackReach(center + halfSize);
+        hitbox.offset = origin + (min + max) * 0.5f;
+        hitbox.size = max - min;
     }
 
     private void UpdateHitboxes()
