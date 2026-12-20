@@ -514,9 +514,9 @@ MonoBehaviour:
   landingScale: 0.65
   enemyFlashMaterial: {fileID: 2100000, guid: a3d5f677b6ee4a38af9b278e761746d4, type: 2}
   enemyFlashDuration: 0.045
-  rockCraterSprite: {fileID: 21300000, guid: ed373ffd8eaa4937aace8612aaac5051, type: 3}
+  rockFissureSprite: {fileID: 21300000, guid: a98fd0283bc6448c94c4cb1460863e19, type: 3}
+  rockPillarSprite: {fileID: 21300000, guid: b27d7133ba544095bbb3a102a3440214, type: 3}
   rockShardSprite: {fileID: 21300000, guid: 9252ae8db410485cad15e25f541be1d9, type: 3}
-  rockCraterDuration: 0.95
 --- !u!114 &900100037
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -756,9 +756,11 @@ MonoBehaviour:
   inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   diveSpeed: 20
   cooldownTime: 30
-  recoveryDuration: 0.22
+  windupDuration: 0.14
+  recoveryDuration: 0.29
   damageMultiplier: 10
-  hitboxSize: {x: 2.8, y: 1.7}
+  frontGap: 0.54
+  hitboxSize: {x: 2.8, y: 2.25}
   targetLayers:
     serializedVersion: 2
     m_Bits: 4294967295

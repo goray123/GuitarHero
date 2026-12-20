@@ -360,6 +360,12 @@ public static class SkillMenuValidation
         }
         void CheckDive(Key key)
         {
+            bool faceLeft = key == Key.S;
+            float direction = faceLeft ? -1f : 1f;
+            var sprite = player.GetComponent<SpriteRenderer>();
+            var animator = player.GetComponent<Animator>();
+            var labOverdrive = typeof(PlayerEffector).GetProperty("LabOverdriveEnabled", BindingFlags.Static | BindingFlags.NonPublic);
+            bool previousOverdrive = (bool)labOverdrive.GetValue(null);
             Keys(key);
             Check(!rock.BlocksActions, "Rock and Roll rejects input on the ground");
             Keys();
@@ -376,12 +382,17 @@ public static class SkillMenuValidation
                 hurtbox.isTrigger = true;
                 return target.AddComponent<PlayerHealth>();
             }
-            var leftTarget = MakeTarget(-1f);
-            var rightTarget = MakeTarget(1f);
+            var rearTarget = MakeTarget(-direction);
+            var frontTarget = MakeTarget(direction);
+            var farTarget = MakeTarget(direction * 4f);
+            RockAndRollGroundImpact impact = null;
             attack.SlamLanded += OnLanding;
             try
             {
+                labOverdrive.SetValue(null, faceLeft);
                 Physics2D.simulationMode = SimulationMode2D.Script;
+                Call(player, "Update");
+                sprite.flipX = faceLeft;
                 body.position += Vector2.up * 2f;
                 body.linearVelocity = Vector2.up * 5f;
                 Physics2D.Simulate(Time.fixedDeltaTime);
@@ -391,9 +402,16 @@ public static class SkillMenuValidation
                 if (key == Key.A) Keys(); // A는 탭, S는 착지까지 누른 채로 검사
                 Call(rock, "UpdateDive", now);
                 Call(player, "UpdateMovement", now);
+                animator.Update(0f);
+                Check(rock.IsPresenting && Mathf.Abs(body.linearVelocity.y) < 1f &&
+                    animator.GetCurrentAnimatorStateInfo(0).IsName("PlayerRockAndRoll") && sprite.sprite.name == "RockAndRoll_Brace",
+                    "Rock and Roll starts with its dedicated aerial windup pose");
+                float diveTime = now + 0.16f;
+                Call(rock, "UpdateDive", diveTime);
+                Call(player, "UpdateMovement", diveTime);
                 Check(rock.IsPresenting && body.linearVelocity == Vector2.down * 20f &&
-                    rock.CooldownRemaining == 0f && landings == 0 && leftTarget.CurrentHealth == leftTarget.MaxHealth &&
-                    rightTarget.CurrentHealth == rightTarget.MaxHealth, "A single press starts the vertical dive without damage in the air");
+                    rock.CooldownRemaining == 0f && landings == 0 && frontTarget.CurrentHealth == frontTarget.MaxHealth &&
+                    rearTarget.CurrentHealth == rearTarget.MaxHealth, "A single press starts the vertical dive without damage in the air");
                 Keys(key == Key.A ? Key.S : Key.A, Key.X, Key.Z, Key.C, Key.RightArrow);
                 Call(attack, "UpdateAttack", now);
                 Check(!Requested(chord) && !Requested(spin) && !attack.IsAttacking && !player.IsSliding,
@@ -401,17 +419,23 @@ public static class SkillMenuValidation
                 if (key == Key.S) Keys(Key.S);
                 for (int i = 0; i < 20 && !player.IsOnGround; i++)
                 {
-                    Call(player, "UpdateMovement", now);
+                    Call(player, "UpdateMovement", diveTime);
                     Physics2D.Simulate(Time.fixedDeltaTime);
                 }
                 Check(player.IsOnGround, "The dive reaches solid ground through physics");
-                float expectedHealth = Mathf.Max(0f, leftTarget.MaxHealth - attack.BasicAttackDamage * 10f);
-                Call(rock, "UpdateDive", now);
-                Call(rock, "UpdateDive", now);
-                Check(landings == 1 && Mathf.Abs(rock.CooldownRemaining - 30f) < 0.001f,
+                float expectedHealth = Mathf.Max(0f, frontTarget.MaxHealth - attack.BasicAttackDamage * 10f);
+                Call(rock, "UpdateDive", diveTime);
+                Call(rock, "UpdateDive", diveTime);
+                Check(landings == 1 && Mathf.Abs(rock.CooldownRemaining - 30.16f) < 0.001f,
                     "Ground contact triggers a single impact and starts the cooldown");
-                Check(Mathf.Approximately(leftTarget.CurrentHealth, expectedHealth) &&
-                    Mathf.Approximately(rightTarget.CurrentHealth, expectedHealth), "Landing deals full burst damage on both sides");
+                Check(Mathf.Approximately(frontTarget.CurrentHealth, expectedHealth) &&
+                    Mathf.Approximately(rearTarget.CurrentHealth, rearTarget.MaxHealth) &&
+                    Mathf.Approximately(farTarget.CurrentHealth, faceLeft ? expectedHealth : farTarget.MaxHealth),
+                    "Landing damages only the facing side and Overdrive extends its reach");
+                impact = Object.FindFirstObjectByType<RockAndRollGroundImpact>();
+                Check(impact != null && (impact.transform.position.x - body.position.x) * direction > 1f &&
+                    impact.GetComponentsInChildren<SpriteRenderer>().Count(renderer => renderer.sprite.name == "RockAndRollNotePillar") == 3,
+                    "Three red note pillars spawn in front of the player");
                 Call(rock, "UpdateDive", now + 1f);
                 Check(!rock.BlocksActions, "Landing recovery releases the action lock");
                 Keys();
@@ -426,10 +450,13 @@ public static class SkillMenuValidation
             }
             finally
             {
+                labOverdrive.SetValue(null, previousOverdrive);
                 Physics2D.simulationMode = previousSimulation;
                 attack.SlamLanded -= OnLanding;
-                Object.DestroyImmediate(leftTarget.gameObject);
-                Object.DestroyImmediate(rightTarget.gameObject);
+                if (impact != null) Object.DestroyImmediate(impact.gameObject);
+                Object.DestroyImmediate(rearTarget.gameObject);
+                Object.DestroyImmediate(frontTarget.gameObject);
+                Object.DestroyImmediate(farTarget.gameObject);
             }
         }
         try

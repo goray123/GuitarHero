@@ -1,0 +1,33 @@
+{
+  "art_direction": "공중에서 기타를 들어 올리고 전방 지면을 내려찍는다. 진홍색 균열을 따라 높이가 다른 음표 기둥 세 개가 솟는다.",
+  "assets": [
+    {
+      "path": "Assets/Characters/Player/PC_RockAndRoll.png",
+      "role": "락앤롤 전용 9프레임 스프라이트",
+      "source": "프로젝트의 PC_MainSheet.png에서 얼굴을 가져와 팔, 자세, 기타와 궤적을 픽셀 단위로 제작",
+      "license": "캐릭터 원본에는 기존 프로젝트의 에셋 조건을 따름. 추가 픽셀 아트는 이 프로젝트에서 사용하도록 제작.",
+      "dimensions": [384, 384],
+      "frame_dimensions": [128, 128],
+      "pivot": [0.5, 0.5],
+      "technical_checks_passed": true
+    },
+    {
+      "path": "Assets/Effects/BluntHit/RockAndRollNotePillar.png",
+      "role": "지면에서 솟는 붉은 8분음표 기둥",
+      "source": "이 프로젝트를 위해 픽셀 단위로 제작",
+      "license": "프로젝트 전용 창작 에셋",
+      "dimensions": [48, 104],
+      "pivot": [0.5, 0],
+      "technical_checks_passed": true
+    },
+    {
+      "path": "Assets/Effects/BluntHit/RockAndRollFissure.png",
+      "role": "타격 범위에 맞춰 전방으로 벌어지는 붉은 지면 균열",
+      "source": "이 프로젝트를 위해 픽셀 단위로 제작",
+      "license": "프로젝트 전용 창작 에셋",
+      "dimensions": [128, 32],
+      "pivot": [0.5, 0.546875],
+      "technical_checks_passed": true
+    }
+  ]
+}

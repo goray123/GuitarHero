@@ -19,14 +19,9 @@ public class PlayerHitEffects : MonoBehaviour
     [Header("Rock and Roll")]
     [Tooltip("급강하 궤적이 사라지는 데 걸리는 시간(초)")]
     [SerializeField, Min(0.01f)] private float diveTrailDuration = 0.14f;
-    [Tooltip("3타 착지 이펙트 대비 락앤롤 중앙 충격의 가로·세로 배율")]
-    [SerializeField] private Vector2 rockImpactStretch = new Vector2(2.9f, 1.7f);
-    [Tooltip("양쪽 충격파가 바깥으로 이동하는 거리")]
-    [SerializeField, Min(0f)] private float rockWaveTravel = 1.5f;
-    [SerializeField] private Sprite rockCraterSprite;
+    [SerializeField] private Sprite rockFissureSprite;
+    [SerializeField] private Sprite rockPillarSprite;
     [SerializeField] private Sprite rockShardSprite;
-    [Tooltip("착지 후 패인 바닥이 화면에 남는 시간(초)")]
-    [SerializeField, Min(0.1f)] private float rockCraterDuration = 0.95f;
 
     private PlayerAttack attack;
     private PlayerRockAndRoll rockAndRoll;
@@ -57,6 +52,7 @@ public class PlayerHitEffects : MonoBehaviour
             rockAndRoll.TargetHitConfirmed += OnTargetHit;
             rockAndRoll.DiveStarted += OnDiveStarted;
             rockAndRoll.DiveCanceled += OnDiveCanceled;
+            rockAndRoll.GroundErupted += SpawnRockAndRollImpact;
         }
     }
 
@@ -71,6 +67,7 @@ public class PlayerHitEffects : MonoBehaviour
             rockAndRoll.TargetHitConfirmed -= OnTargetHit;
             rockAndRoll.DiveStarted -= OnDiveStarted;
             rockAndRoll.DiveCanceled -= OnDiveCanceled;
+            rockAndRoll.GroundErupted -= SpawnRockAndRollImpact;
         }
         StopDiveEffects(clearTrails: true);
     }
@@ -193,7 +190,6 @@ public class PlayerHitEffects : MonoBehaviour
         if (isRockAndRoll)
         {
             StopDiveEffects(clearTrails: false);
-            SpawnRockAndRollImpact(point);
             return;
         }
 
@@ -214,32 +210,17 @@ public class PlayerHitEffects : MonoBehaviour
         SpawnGroundShock(point + Vector2.right * 0.25f, Vector2.right);
     }
 
-    private void SpawnRockAndRollImpact(Vector2 point)
+    private void SpawnRockAndRollImpact(Vector2 groundCenter, Vector2 size, float facing)
     {
         var prefab = slamEffectPrefab != null ? slamEffectPrefab : hitEffectPrefab;
-        if (prefab == null) return;
+        if (prefab == null || prefab.EffectMaterial == null || rockFissureSprite == null || rockPillarSprite == null) return;
         int layer = playerSprite != null ? playerSprite.sortingLayerID : 0;
         int playerOrder = playerSprite != null ? playerSprite.sortingOrder : 0;
-        int order = playerOrder + sortingOrderOffset;
-        if (rockCraterSprite != null && rockShardSprite != null && prefab.EffectMaterial != null)
-        {
-            var groundImpact = new GameObject("Rock and Roll Ground Impact").AddComponent<RockAndRollGroundImpact>();
-            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(groundImpact.gameObject, gameObject.scene);
-            groundImpact.transform.position = point;
-            groundImpact.Play(rockCraterSprite, rockShardSprite, prefab.EffectMaterial, layer,
-                playerOrder - 1, order - 2, rockCraterDuration);
-        }
-        BluntHitBurst center = Instantiate(prefab, point, Quaternion.identity);
-        center.Play(Vector2.right, 1f, layer, order, stretch: rockImpactStretch);
-
-        // 중앙 섬광에서 출발한 두 충격파가 지면을 따라 바깥으로 흩어집니다.
-        Vector2 waveStretch = Vector2.Scale(rockImpactStretch, new Vector2(0.62f, 0.47f));
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Vector2 outward = Vector2.right * side;
-            BluntHitBurst wave = Instantiate(prefab, point + outward * 0.55f, Quaternion.identity);
-            wave.Play(Vector2.right, 1f, layer, order - 1, stretch: waveStretch, travel: outward * rockWaveTravel);
-        }
+        var impact = new GameObject("Rock and Roll Ground Impact").AddComponent<RockAndRollGroundImpact>();
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(impact.gameObject, gameObject.scene);
+        impact.transform.position = groundCenter;
+        impact.Play(rockFissureSprite, rockPillarSprite, rockShardSprite, prefab.EffectMaterial,
+            layer, playerOrder - 1, playerOrder + sortingOrderOffset, size, facing);
     }
 
     private void SpawnGroundShock(Vector2 point, Vector2 direction)
