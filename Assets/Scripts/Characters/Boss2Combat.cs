@@ -196,6 +196,7 @@ public partial class Boss2Combat : Damageable
 
     private void OnDisable()
     {
+        patternEffects?.EndFrame();
         HideRushLine();
         if (health != null) health.Died -= OnPlayerDied;
         CleanupFinalPatterns();

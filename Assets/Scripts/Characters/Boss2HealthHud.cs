@@ -58,6 +58,7 @@ public partial class Boss2Combat
 
     private void LateUpdate()
     {
+        DrawPatternEffects();
         if(healthHud == null) return;
         healthTitle.text = bossName;
         healthPanel.anchoredPosition = new Vector2(0, -topMargin);
