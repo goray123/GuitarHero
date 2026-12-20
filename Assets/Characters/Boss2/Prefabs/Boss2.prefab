@@ -425,7 +425,7 @@ MonoBehaviour:
     y: -0
     width: 2
     height: 2.2
-  bossName: Boss2
+  bossName: MONK-2Y
   nameFont: {fileID: 12800000, guid: e78d403f88844550b7dc36a3a58fca60, type: 3}
   barLength: 1824
   barHeight: 24

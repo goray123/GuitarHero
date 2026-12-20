@@ -4,7 +4,7 @@ using UnityEngine.UI;
 public partial class Boss2Combat
 {
     [Header("Screen Health Bar — Boss1 style")]
-    [SerializeField] private string bossName = "Boss2";
+    [SerializeField] private string bossName = "MONK-2Y";
     [SerializeField] private Font nameFont;
     [SerializeField, Range(48f, 1920f)] private float barLength = 1824f;
     [SerializeField, Min(1f)] private float barHeight = 24f;
@@ -18,6 +18,8 @@ public partial class Boss2Combat
     private Text healthTitle;
     private CombatHealthBar healthBar;
     private HealthBarUI damageNumbers;
+    internal string DisplayName => bossName;
+    internal Font BossNameFont => nameFont != null ? nameFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
     private void Start()
     {
@@ -41,7 +43,7 @@ public partial class Boss2Combat
         title.pivot = new Vector2(.5f, 1);
         title.sizeDelta = new Vector2(0, 36);
         healthTitle = title.gameObject.AddComponent<Text>();
-        healthTitle.font = nameFont != null ? nameFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        healthTitle.font = BossNameFont;
         healthTitle.fontSize = 28;
         healthTitle.alignment = TextAnchor.MiddleCenter;
         healthTitle.color = Color.white;
@@ -54,6 +56,7 @@ public partial class Boss2Combat
             damageNumbers, damageTrailColor, damageDelay, damageDuration);
         LateUpdate();
         RefreshHealthHud();
+        healthHud.SetActive(encounterCombat);
     }
 
     private void LateUpdate()

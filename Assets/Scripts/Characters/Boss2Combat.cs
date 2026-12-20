@@ -64,6 +64,7 @@ public partial class Boss2Combat : Damageable
     private float timer, facing = -1;
     private int combo, lastPattern = -1;
     private bool hitThisStrike;
+    private bool encounterCombat = true;
     private Vector2 moveStart, leapTarget;
 
     private void Awake()
@@ -76,7 +77,7 @@ public partial class Boss2Combat : Damageable
     }
     public override bool TryTakeDamage(float damage)
     {
-        if(CurrentStage==Stage.Dead||CurrentStage==Stage.PlayerDefeated||!isActiveAndEnabled||damage<=0||float.IsNaN(damage)||float.IsInfinity(damage))return false;
+        if(!encounterCombat||CurrentStage==Stage.Dead||CurrentStage==Stage.PlayerDefeated||!isActiveAndEnabled||damage<=0||float.IsNaN(damage)||float.IsInfinity(damage))return false;
         bool wasPhaseTwo=IsPhaseTwo;
         CurrentHealth=Mathf.Max(0,CurrentHealth-damage);
         if(!wasPhaseTwo && IsPhaseTwo && CurrentHealth>0f) phaseSurgeStarted=Time.time;
@@ -89,7 +90,7 @@ public partial class Boss2Combat : Damageable
     }
     private void FixedUpdate()
     {
-        if(CurrentStage==Stage.Dead || CurrentStage==Stage.PlayerDefeated)return;
+        if(!encounterCombat || CurrentStage==Stage.Dead || CurrentStage==Stage.PlayerDefeated)return;
         if(player==null || health==null || playerBody==null){HideRushLine();ReleasePlayer();CloseAttack();return;}
         if(health.IsDead)
         {
@@ -100,6 +101,18 @@ public partial class Boss2Combat : Damageable
         float dt=Time.fixedDeltaTime;
         TickPattern(dt);
         ResolveBodyContact(dt);
+    }
+
+    internal float ArenaFloor => groundY;
+
+    internal Boss2EffectLines CreateEffects(Transform parent) => new Boss2EffectLines(parent, visual, rebarMaterial);
+
+    internal void SetEncounterVisibility(bool visible, bool combat)
+    {
+        encounterCombat = combat;
+        body.enabled = combat;
+        visual.enabled = visible;
+        if (healthHud != null) healthHud.SetActive(combat && isActiveAndEnabled);
     }
 
     private void TickPattern(float dt)
@@ -230,7 +243,7 @@ public partial class Boss2Combat : Damageable
     {
         if(CurrentStage==Stage.RushPrepare || CurrentStage==Stage.RushAim)ShowRushLine();
         if (health != null) health.Died += OnPlayerDied;
-        if (healthHud != null) healthHud.SetActive(true);
+        if (healthHud != null) healthHud.SetActive(encounterCombat);
     }
 
     private void OnPlayerDied()

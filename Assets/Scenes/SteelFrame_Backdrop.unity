@@ -2344,6 +2344,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 966479783}
+  - component: {fileID: 966479784}
   m_Layer: 0
   m_Name: Boss2 Arena Anchors
   m_TagString: Untagged
@@ -2377,6 +2378,44 @@ Transform:
   - {fileID: 2015737637}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &966479784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 966479782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e72ba7ace88d4be3a49b235fa840cdd1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Boss2Encounter
+  player: {fileID: 966479785}
+  boss: {fileID: 966479786}
+  view: {fileID: 1784952791}
+  entranceX: -1.5
+--- !u!114 &966479785 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6184502539409766043, guid: c19dae47dbb250c49a48034338ff45fa, type: 3}
+  m_PrefabInstance: {fileID: 1159880679}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08d5d8a8a6b5f2f478511fc015fd68ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &966479786 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1455237166290667735, guid: 0238888610b7272429f14ea35611a912, type: 3}
+  m_PrefabInstance: {fileID: 189552652451808030}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb702c9613d2c14bbef31a4aebc0093, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1121742340
 GameObject:
   m_ObjectHideFlags: 0
