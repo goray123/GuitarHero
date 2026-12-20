@@ -95,7 +95,7 @@ public partial class Boss2Combat
         switch(CurrentStage){
         case Stage.KickApproach:
             Move(Vector2.MoveTowards(rb.position,structureTarget,kickApproachSpeed*dt));
-            if(Vector2.Distance(rb.position,structureTarget)<.04f){timer=0;CurrentStage=Stage.KickPrepare;SetKickPose(0);}
+            if(Vector2.Distance(rb.position,structureTarget)<.04f){SteelContact(structureTarget+Vector2.up*1.4f);timer=0;CurrentStage=Stage.KickPrepare;SetKickPose(0);}
             break;
         case Stage.KickPrepare:
             if(timer>=kickPrepareTime){timer=0;CurrentStage=Stage.KickSpin;}
@@ -110,7 +110,7 @@ public partial class Boss2Combat
         case Stage.KickLand:
             float land=Mathf.Clamp01(timer/Mathf.Max(.01f,kickLandTime));
             Move(new Vector2(structureTarget.x,groundY+kickLandingHeight*4*land*(1-land)));
-            if(land>=1)FinishStructure();break;
+            if(land>=1){GroundImpact(structureTarget,.58f);FinishStructure();}break;
         case Stage.HurricanePrepare:
             if(timer>=(enhancedPattern?phase2HurricanePrepareTime:hurricanePrepareTime)){timer=0;CurrentStage=Stage.HurricaneTravel;Pose(jump);}
             break;
@@ -119,7 +119,7 @@ public partial class Boss2Combat
             Vector2 p=Vector2.Lerp(moveStart,structureTarget,t);
             if(moveStart.y<structureTarget.y)p.y=Mathf.Lerp(moveStart.y,structureTarget.y,1-(1-t)*(1-t));
             Move(p);
-            if(t>=1){timer=0;CurrentStage=Stage.HurricaneOpen;SetHurricanePose(0);}
+            if(t>=1){SteelContact(structureTarget);timer=0;CurrentStage=Stage.HurricaneOpen;SetHurricanePose(0);}
             break;
         case Stage.HurricaneOpen:
             SetHurricanePose(0);
@@ -139,6 +139,7 @@ public partial class Boss2Combat
             capturedBody.MovePosition(Vector2.Lerp(throwStart,throwTarget,f));
             if(f>=1){
                 capturedBody.position=throwTarget;ReleasePlayer();
+                GroundImpact(new Vector2(throwTarget.x,groundY),.86f);
                 health.TryTakeDamage(new AttackHit(throwDamage,playerBody.bounds.center,Vector2.right*facing,0,AttackHitSource.Boss));
                 patternsSinceTransition++;RestorePose();
                 // The follow-up is a distinct rush pattern, so the next random rush is excluded.
@@ -149,7 +150,7 @@ public partial class Boss2Combat
             float upFraction=Mathf.Clamp01(a/.35f);
             float y=a<.35f?moveStart.y+hurricaneLandingJump*(1-(1-upFraction)*(1-upFraction)):
                 Mathf.Lerp(moveStart.y+hurricaneLandingJump,groundY,Mathf.Pow((a-.35f)/.65f,2));
-            Move(new Vector2(moveStart.x,y));if(a>=1)FinishStructure();break;
+            Move(new Vector2(moveStart.x,y));if(a>=1){GroundImpact(new Vector2(moveStart.x,groundY),.68f);FinishStructure();}break;
         }
         return true;
     }
@@ -189,6 +190,7 @@ public partial class Boss2Combat
         float x=Mathf.Clamp(rb.position.x+Random.Range(-throwDistance,throwDistance),leftEdge+half+.02f,rightEdge-half-.02f);
         throwTarget=new Vector2(x,groundY+rootToFeet+.02f);
         timer=0;CurrentStage=Stage.HurricaneThrow;
+        SteelContact(rb.position+hurricaneCenter);
     }
     private void ReleasePlayer()
     {

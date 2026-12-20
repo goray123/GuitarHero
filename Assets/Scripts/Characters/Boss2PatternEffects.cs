@@ -10,6 +10,7 @@ public partial class Boss2Combat
     private Vector2 groundImpactPoint;
     private float steelContactStarted = float.NegativeInfinity;
     private Vector2 steelContactPoint;
+    private float phaseSurgeStarted = float.NegativeInfinity;
     private Boss2EffectLines PatternEffects => patternEffects ??=
         new Boss2EffectLines(transform, visual, rebarMaterial);
 
@@ -22,6 +23,19 @@ public partial class Boss2Combat
         SetRushCharge(charge);
         switch (CurrentStage)
         {
+            case Stage.Leap:
+                Vector2 leapPoint = transform.position;
+                PatternEffects.Streak(leapPoint + new Vector2(-facing * 1.1f, .53f), leapPoint + Vector2.up * .42f,
+                    .08f, Boss2EffectLines.Alpha(Boss2EffectLines.Wind, .5f), -1);
+                break;
+            case Stage.KickPrepare:
+            case Stage.KickSpin:
+                DrawKick();
+                break;
+            case Stage.HurricaneThrow:
+                if (capturedBody != null)
+                    PatternEffects.Streak(throwStart, capturedBody.position, .13f, Boss2EffectLines.Spark, -1);
+                break;
             case Stage.RushPrepare:
             case Stage.RushAim:
                 Color floorWarning = Boss2EffectLines.Alpha(Boss2EffectLines.Danger,
@@ -52,7 +66,46 @@ public partial class Boss2Combat
 
         DrawSteelContact();
         DrawGroundImpact();
+        DrawPhaseSurge();
         patternEffects?.EndFrame();
+    }
+
+    private void DrawKick()
+    {
+        Rect hit = enhancedPattern ? phase2KickHitbox : kickHitbox;
+        Vector2 center = (Vector2)transform.position + new Vector2(hit.center.x * facing, hit.center.y);
+        if (CurrentStage == Stage.KickPrepare)
+        {
+            float readiness = Mathf.Clamp01(timer / kickPrepareTime);
+            Vector2 half = hit.size * .5f;
+            PatternEffects.Outline(center - half, center + half, .055f,
+                Boss2EffectLines.Alpha(Boss2EffectLines.Danger, .25f + .45f * readiness), -2);
+            return;
+        }
+
+        float turn = timer / kickSpinTime * Mathf.PI * (enhancedPattern ? 4f : 2f);
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2 radii = new Vector2(hit.width * (.50f - .075f * i), hit.height * (.48f - .10f * i));
+            PatternEffects.Arc(center, radii, turn - 1.2f * i, 1.95f, .15f - .038f * i,
+                Boss2EffectLines.Alpha(i == 0 ? Boss2EffectLines.Spark : Boss2EffectLines.Wind, .87f - .17f * i), 2 - i);
+        }
+    }
+
+    private void DrawPhaseSurge()
+    {
+        float progress = (Time.time - phaseSurgeStarted) / .65f;
+        if (progress >= 1f || CurrentStage == Stage.Dead || CurrentStage == Stage.PlayerDefeated) return;
+
+        Vector2 center = visual.bounds.center;
+        Color glow = Boss2EffectLines.Alpha(Boss2EffectLines.Danger, .8f * Mathf.Sin(Mathf.PI * progress));
+        for (int i = 0; i < 7; i++)
+        {
+            float angle = i * 2.39996f + progress;
+            Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            Vector2 tip = center + direction * Mathf.Lerp(.48f, 2.4f, progress);
+            PatternEffects.Streak(tip - direction * .38f, tip, .082f, glow, 3);
+        }
     }
 
     private void SetRushCharge(float charge)

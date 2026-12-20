@@ -79,6 +79,7 @@ public partial class Boss2Combat : Damageable
         if(CurrentStage==Stage.Dead||CurrentStage==Stage.PlayerDefeated||!isActiveAndEnabled||damage<=0||float.IsNaN(damage)||float.IsInfinity(damage))return false;
         bool wasPhaseTwo=IsPhaseTwo;
         CurrentHealth=Mathf.Max(0,CurrentHealth-damage);
+        if(!wasPhaseTwo && IsPhaseTwo && CurrentHealth>0f) phaseSurgeStarted=Time.time;
         // Preserve elapsed waiting time when damage crosses the phase boundary.
         if(!wasPhaseTwo && IsPhaseTwo && CurrentStage==Stage.Waiting)
             timer=Mathf.Max(0,timer+phase2PatternInterval-patternInterval);
@@ -124,7 +125,7 @@ public partial class Boss2Combat : Damageable
             float t=Mathf.Clamp01(timer/Mathf.Max(.01f,leapDuration));
             Vector2 pos=Vector2.Lerp(moveStart,leapTarget,t);pos.y=groundY+4*leapHeight*t*(1-t);Move(pos);
             if(t>=scratchStart){Pose(leapAttack);AttackShape(3,scratchDamage);}
-            if(t>=1){CloseAttack();timer=0;CurrentStage=Stage.Recovery;Pose(idle);}break;
+            if(t>=1){GroundImpact(pos,.7f);CloseAttack();timer=0;CurrentStage=Stage.Recovery;Pose(idle);}break;
         case Stage.Recovery:if(timer>=leapRecovery)Finish();break;
         }
     }
@@ -202,6 +203,10 @@ public partial class Boss2Combat : Damageable
             if(strikeIndex==3)center.y=Mathf.Max(center.y,attackBox.offset.y);
         }
         PlaceSlash(ref frontSlash,facing,width,size,center);
+        float duration = strikeIndex == 3 ? leapDuration * Mathf.Max(.01f, 1f - scratchStart) : ActiveDuration;
+        float elapsed = strikeIndex == 3 ? Mathf.Max(0f, timer - leapDuration * scratchStart) : timer;
+        float alpha = Mathf.Lerp(1f, .25f, Mathf.SmoothStep(0f, 1f, elapsed / Mathf.Max(.01f, duration)));
+        frontSlash.color = Boss2EffectLines.Alpha(strikeIndex == 2 ? Boss2EffectLines.Spark : Color.white, alpha);
     }
 
     private void PlaceSlash(ref SpriteRenderer slash,float side,float width,Vector2 size,Vector2 center)
