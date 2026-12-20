@@ -3,6 +3,9 @@ using UnityEngine;
 public partial class Boss2Combat
 {
     private Boss2EffectLines patternEffects;
+    private float groundImpactStarted = float.NegativeInfinity;
+    private float groundImpactSize;
+    private Vector2 groundImpactPoint;
     private Boss2EffectLines PatternEffects => patternEffects ??=
         new Boss2EffectLines(transform, visual, rebarMaterial);
 
@@ -21,9 +24,48 @@ public partial class Boss2Combat
             case Stage.WhirlwindRecovery:
                 DrawWhirlwind();
                 break;
+            case Stage.DropSlamTrack:
+            case Stage.DropSlamLock:
+                DrawDropSlamGuide();
+                break;
+            case Stage.DropSlamFall:
+                PatternEffects.Streak(rb.position + Vector2.up * 2.2f, rb.position,
+                    .18f, Boss2EffectLines.Wind, -1);
+                break;
         }
 
+        DrawGroundImpact();
         patternEffects?.EndFrame();
+    }
+
+    internal void GroundImpact(Vector2 point, float size)
+    {
+        groundImpactStarted = Time.time;
+        groundImpactPoint = point + Vector2.up * .075f;
+        groundImpactSize = size;
+        if (player != null && player.TryGetComponent(out PlayerHitCameraShake shake))
+            shake.Kick(Vector2.down, .12f * size, .24f);
+    }
+
+    private void DrawGroundImpact()
+    {
+        float age = (Time.time - groundImpactStarted) / .42f;
+        if (age >= 1f) return;
+
+        float ease = 1f - (1f - age) * (1f - age);
+        float width = groundImpactSize * Mathf.Lerp(.45f, 3.15f, ease);
+        Color dust = Boss2EffectLines.Alpha(new Color(.74f, .59f, .47f), .78f * (1f - age));
+        PatternEffects.Ring(groundImpactPoint, new Vector2(width, .13f + .1f * ease), .09f, dust, -1);
+        for (int i = 0; i < 8; i++)
+        {
+            float side = i % 2 == 0 ? -1f : 1f;
+            float reach = .55f + .24f * (i / 2);
+            Vector2 direction = new Vector2(side * reach, .16f + .13f * (i % 3));
+            Vector2 end = groundImpactPoint + direction * width;
+            end.y -= .26f * age * age;
+            PatternEffects.Streak(end - direction * .42f, end, .074f,
+                Boss2EffectLines.Alpha(Boss2EffectLines.Spark, .9f * (1f - age)), 2);
+        }
     }
 
     private void DrawHurricane()

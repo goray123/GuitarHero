@@ -55,7 +55,7 @@ public partial class Boss2Combat
     }
     private bool TickFinalPatterns(float dt)
     {
-        if(CurrentStage<Stage.WhirlwindPrepare)return false;
+        if(CurrentStage<Stage.WhirlwindPrepare || CurrentStage>Stage.RebarVolley)return false;
         timer+=dt;
         switch(CurrentStage){
         case Stage.WhirlwindPrepare:

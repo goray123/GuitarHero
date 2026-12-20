@@ -37,7 +37,7 @@ public partial class Boss2Combat
 
     private void SelectGroundPattern()
     {
-        var options=new List<int>(3);
+        var options=new List<int>(4);
         int rangePattern=Gap<=meleeDistance?0:1;
         if(lastPattern!=rangePattern)options.Add(rangePattern);
         if(lastPattern!=4)options.Add(4);
@@ -47,14 +47,16 @@ public partial class Boss2Combat
     }
     private void SelectHangingPattern()
     {
-        var options=new List<int>(3);
+        var options=new List<int>(4);
         if(lastPattern!=3)options.Add(3);
         if(lastPattern!=5)options.Add(5);
         if(Phase2 && lastPattern!=7)options.Add(7);
+        if(lastPattern!=DropSlamPattern)options.Add(DropSlamPattern);
         StartSelected(options[Random.Range(0,options.Count)]);
     }
     private void StartSelected(int pattern)
     {
+        if(pattern==DropSlamPattern){BeginDropSlam();return;}
         if(pattern<2){Begin(pattern);return;}
         if(pattern==3){rushesLeft=Random.Range(minimumRushRepeats,Mathf.Max(minimumRushRepeats,maximumRushRepeats)+1);BeginRush();return;}
         if(pattern==4)BeginKick();else if(pattern==5)BeginHurricane();else if(pattern==6)BeginWhirlwind();else if(pattern==7)BeginRebarThrow();

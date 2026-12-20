@@ -6,7 +6,8 @@ public partial class Boss2Combat : Damageable
 {
     public enum Stage { Waiting, Windup, Strike, LeapWindup, Leap, Recovery, Dead, Transition, HangingMove, RushPrepare, RushAim, RushDive, RushRebound, ReturnToView,
         KickApproach, KickPrepare, KickSpin, KickLand, HurricanePrepare, HurricaneTravel, HurricaneOpen, HurricaneSpin, HurricaneThrow, HurricaneLand,
-        WhirlwindPrepare, WhirlwindActive, WhirlwindRecovery, RebarClimb, RebarEquip, RebarVolley, PlayerDefeated }
+        WhirlwindPrepare, WhirlwindActive, WhirlwindRecovery, RebarClimb, RebarEquip, RebarVolley, PlayerDefeated,
+        DropSlamLaunch, DropSlamTrack, DropSlamLock, DropSlamFall, DropSlamRecovery }
     [Header("References")]
     [SerializeField] private PlayerMovement player;
     [SerializeField] private SpriteRenderer visual;
@@ -92,6 +93,7 @@ public partial class Boss2Combat : Damageable
         }
         if(Time.timeScale<=0)return;
         float dt=Time.fixedDeltaTime;
+        if(TickDropSlam(dt))return;
         if(TickFinalPatterns(dt))return;
         if(TickStructurePatterns(dt))return;
         if(TickHanging(dt))return;
