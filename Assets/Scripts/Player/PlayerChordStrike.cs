@@ -99,6 +99,7 @@ public class PlayerChordStrike : MonoBehaviour
     private const int AirShotLaneCount = 3;
 
     public bool BlocksActions => isActiveAndEnabled && (requested || active);
+    public SpriteRenderer AimRenderer => aimSprite;
     public float GetCooldownRemaining(bool useDownward) =>
         Mathf.Max(0f, (useDownward ? nextDownwardUseTime : nextUseTime) - Time.time);
     public float GetCooldownFraction(bool useDownward) =>

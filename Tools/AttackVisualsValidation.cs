@@ -311,7 +311,9 @@ public static class AttackVisualsValidation
             Check(!renderer.enabled, "Disabling trail feedback hides its renderer immediately");
             trail.enabled = true;
             StartSwing(attack, 1);
-            Check(renderer.enabled && player.GetComponentsInChildren<MeshRenderer>().Length == 1,
+            var attackRenderers = Array.FindAll(player.GetComponentsInChildren<MeshRenderer>(),
+                child => child.gameObject.name == renderer.gameObject.name);
+            Check(renderer.enabled && attackRenderers.Length == 1 && renderer.GetComponent<MeshFilter>().sharedMesh == mesh,
                 "Re-enabling feedback reuses one mesh without leaving duplicate trails");
 
             var boss = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Boss1.prefab"));

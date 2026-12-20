@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-[DisallowMultipleComponent]
+[DefaultExecutionOrder(125), DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerRhythmGauge), typeof(PlayerHealth))]
 [RequireComponent(typeof(PlayerMovement))]
 public class PlayerRhythmGaugeUI : MonoBehaviour
@@ -16,25 +16,29 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     [SerializeField, Min(1f)] private float screenWidthDivisor = 3.36f;
     [SerializeField, Min(1f)] private float screenHeightDivisor = 6.05f;
     [Header("Rhythm Aura")]
-    [SerializeField, Range(0.5f, 2f)] private float characterSizeMultiplier = 1f;
-    [SerializeField, Range(0f, 1f)] private float auraBaseAlpha = 0.08f;
-    [SerializeField, Range(0f, 1f)] private float auraMaxAlpha = 0.55f;
-    [SerializeField, Min(0f)] private float auraPulseSpeed = 2.2f;
-    [SerializeField, Range(0f, 0.25f)] private float auraPulseAmount = 0.06f;
-    [SerializeField] private float auraHeightOffset = 0.15f;
+    [Tooltip("스프라이트 높이 대비 실루엣 밖으로 뻗는 전기의 폭")]
+    [SerializeField, Range(0.02f, 0.075f)] private float auraWidth = 0.055f;
+    [SerializeField, Range(0f, 1f)] private float auraBaseAlpha = 0.54f;
+    [SerializeField, Range(0f, 1f)] private float auraMaxAlpha = 0.95f;
     [SerializeField] private int auraSortingOrderOffset = 5;
-    [Header("Rhythm Aura Ghost")]
-    [SerializeField, Min(2)] private int ghostCount = 7;
-    [SerializeField, Range(0.02f, 0.25f)] private float ghostInterval = 0.04f;
-    [SerializeField, Range(0f, 1f)] private float ghostBaseAlpha = 0.58f;
-    [SerializeField, Range(0f, 1.5f)] private float ghostFade = 0.95f;
+    [Header("Rhythm Movement Trail")]
+    [Tooltip("캐릭터 기준 이동 트레일 시작 높이")]
+    [SerializeField] private float movementTrailHeight = 0.28f;
+    [Tooltip("Low부터 FEVER까지의 트레일 폭 범위")]
+    [SerializeField] private Vector2 movementTrailWidth = new Vector2(0.18f, 0.62f);
+    [Tooltip("Low부터 FEVER까지 트레일이 남는 시간 범위 (초)")]
+    [SerializeField] private Vector2 movementTrailLifetime = new Vector2(0.10f, 0.27f);
     [Header("Rhythm Screen Edge")]
-    [SerializeField, Range(0f, 1f)] private float edgeBaseAlpha = 0.12f;
-    [SerializeField, Range(0f, 1f)] private float edgeMaxAlpha = 0.48f;
-    [Tooltip("가장자리에서 화면 안쪽으로 효과가 퍼지는 폭 비율")]
-    [SerializeField, Range(0.02f, 0.5f)] private float edgeWidth = 0.08f;
-    [SerializeField, Min(0f)] private float edgePulseSpeed = 2.8f;
-    [SerializeField, Range(0f, 0.25f)] private float edgePulseAmount = 0.08f;
+    [SerializeField, Range(0f, 1f)] private float edgeBaseAlpha = 0.38f;
+    [SerializeField, Range(0f, 1f)] private float edgeMaxAlpha = 0.78f;
+    [Tooltip("화면 높이 대비 가장자리에서 안쪽으로 전기가 퍼지는 최대 폭")]
+    [SerializeField, Range(0.02f, 0.1f)] private float edgeWidth = 0.055f;
+
+    private const float AuraPadding = 0.16f;
+    private static readonly int MainTextureId = Shader.PropertyToID("_MainTex");
+    private static readonly int FrameId = Shader.PropertyToID("_Frame");
+    private static readonly int EffectId = Shader.PropertyToID("_Effect");
+    private static readonly int FlowTimeId = Shader.PropertyToID("_FlowTime");
 
     private GameObject hudRoot;
     private PlayerRhythmGauge rhythm;
@@ -42,6 +46,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private PlayerMovement movement;
     private PlayerChordStrike chordStrike;
     private PlayerGuitarSpin guitarSpin;
+    private PlayerGuitarSpinVisual spinVisual;
     private PlayerRockAndRoll rockAndRoll;
     private PlayerEffector effector;
     private TMP_Text overdriveState;
@@ -53,17 +58,21 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private readonly TMP_Text[] skillTimers = new TMP_Text[SkillEquipment.Capacity];
     private RectTransform hpShade;
     [SerializeField, HideInInspector] private RectTransform[] rhythmShades = new RectTransform[4];
-    private GameObject auraRoot;
-    private SpriteRenderer auraRenderer;
-    private Texture2D auraTexture;
-    private Sprite auraSprite;
-    private SpriteRenderer[] ghostRenderers;
-    private GameObject[] ghostRoots;
-    private Vector3[] ghostPositions;
-    private float nextGhostTime;
+    private SpriteRenderer playerSprite;
+    private MeshRenderer auraRenderer;
+    private Mesh auraMesh;
+    private Material auraMaterial;
+    private MaterialPropertyBlock auraProperties;
+    private Sprite auraFrame;
+    private Vector2 auraFrameSize;
+    private Vector2 auraFrameCenter;
+    private readonly Vector2[] auraUVs = new Vector2[4];
+    private TrailRenderer movementTrail;
+    private RhythmStage? movementTrailStage;
+    private Vector3 lastTrailPosition;
     private GameObject edgeOverlayRoot;
     private RawImage edgeOverlayImage;
-    private Texture2D edgeOverlayTexture;
+    private Material edgeMaterial;
 
     private void Awake()
     {
@@ -72,8 +81,17 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         chordStrike = GetComponent<PlayerChordStrike>();
         guitarSpin = GetComponent<PlayerGuitarSpin>();
+        spinVisual = GetComponent<PlayerGuitarSpinVisual>();
         rockAndRoll = GetComponent<PlayerRockAndRoll>();
         effector = GetComponent<PlayerEffector>();
+        playerSprite = GetComponent<SpriteRenderer>();
+        var trailMaterial = Resources.Load<Material>("RhythmElectricTrail");
+        if (trailMaterial != null && trailMaterial.shader != null)
+        {
+            BuildAura(trailMaterial.shader);
+            BuildMovementTrail(trailMaterial);
+            BuildEdgeOverlay(trailMaterial.shader);
+        }
     }
 
     private void OnEnable()
@@ -92,8 +110,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         RefreshEquipment();
         RefreshRhythm();
         RefreshHealth();
-        if (auraRoot != null) auraRoot.SetActive(true);
-        RefreshAuraGhost();
+        RefreshElectricity();
     }
 
     private void LateUpdate()
@@ -107,8 +124,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
             else if (overdriveState.enabled) overdriveState.text = overdriveReady ? "강화 준비" : effector.OverdriveUses + " / " + effector.OverdriveRequiredUses;
         }
         RefreshCooldowns();
-        RefreshAura();
-        RefreshAuraGhost();
+        RefreshElectricity();
     }
 
     private void RefreshCooldowns()
@@ -148,26 +164,20 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         EffectorEquipment.Changed -= RefreshEquipment;
         SkillEquipment.Changed -= RefreshEquipment;
         if (hudRoot != null) hudRoot.SetActive(false);
-        if (auraRoot != null) auraRoot.SetActive(false);
+        if (auraRenderer != null) auraRenderer.enabled = false;
         if (edgeOverlayRoot != null) edgeOverlayRoot.SetActive(false);
-        SetGhostVisible(false);
+        StopMovementTrail();
     }
 
     private void OnDestroy()
     {
         if (hudRoot != null) Destroy(hudRoot);
-        if (auraRoot != null) Destroy(auraRoot);
-        if (auraSprite != null) Destroy(auraSprite);
-        if (auraTexture != null) Destroy(auraTexture);
+        if (auraRenderer != null) Destroy(auraRenderer.gameObject);
+        if (auraMesh != null) Destroy(auraMesh);
+        if (auraMaterial != null) Destroy(auraMaterial);
+        if (movementTrail != null) Destroy(movementTrail.gameObject);
         if (edgeOverlayRoot != null) Destroy(edgeOverlayRoot);
-        if (edgeOverlayTexture != null) Destroy(edgeOverlayTexture);
-        if (ghostRoots != null)
-        {
-            for (int i = 0; i < ghostRoots.Length; i++)
-            {
-                if (ghostRoots[i] != null) Destroy(ghostRoots[i]);
-            }
-        }
+        if (edgeMaterial != null) Destroy(edgeMaterial);
     }
 
     private void Build()
@@ -251,130 +261,65 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         hpShade = CreateShade("HP", rect, new RectInt(193, 103, 300, 18));
         for (int i = 0; i < rhythmShades.Length; i++)
             rhythmShades[i] = CreateShade("Rhythm " + (i + 1), rect, new RectInt(58 + 30 * i, 60, 30, 29));
-
-        BuildAura();
-        BuildEdgeOverlay();
     }
 
-    private void BuildAura()
+    private void BuildAura(Shader shader)
     {
-        const int size = 128;
-        auraTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        auraMaterial = new Material(shader);
+        auraMaterial.EnableKeyword("RHYTHM_AURA");
+        auraProperties = new MaterialPropertyBlock();
+        auraMesh = new Mesh { name = "Rhythm Aura Quad" };
+        auraMesh.MarkDynamic();
+        auraMesh.vertices = new[]
         {
-            name = "Rhythm Rainbow Aura",
-            wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear
+            new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f),
+            new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f)
         };
+        auraMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
 
-        var pixels = new Color32[size * size];
-        for (int y = 0; y < size; y++)
-        for (int x = 0; x < size; x++)
-        {
-            float dx = (x + 0.5f) / size * 2f - 1f;
-            float dy = (y + 0.5f) / size * 2f - 1f;
-            float radius = Mathf.Sqrt(dx * dx + dy * dy);
-            if (radius > 0.56f)
-            {
-                pixels[y * size + x] = new Color32(0, 0, 0, 0);
-                continue;
-            }
-            float disk = 1f - Mathf.SmoothStep(0.50f, 0.56f, radius);
-            float ring = Mathf.SmoothStep(0.40f, 0.46f, radius)
-                         * (1f - Mathf.SmoothStep(0.50f, 0.56f, radius));
-            float alpha = Mathf.Clamp01(disk * 0.12f + ring * 0.88f);
-            float hue = Mathf.Repeat(Mathf.Atan2(dy, dx) / (2f * Mathf.PI) + 0.5f, 1f);
-            Color rainbow = Color.HSVToRGB(hue, 0.85f, 1f);
-            pixels[y * size + x] = new Color32(
-                (byte)Mathf.RoundToInt(rainbow.r * 255f),
-                (byte)Mathf.RoundToInt(rainbow.g * 255f),
-                (byte)Mathf.RoundToInt(rainbow.b * 255f),
-                (byte)Mathf.RoundToInt(alpha * 255f));
-        }
-        auraTexture.SetPixels32(pixels);
-        auraTexture.Apply(false, true);
-
-        auraSprite = Sprite.Create(auraTexture, new Rect(0f, 0f, size, size), Vector2.one * 0.5f, size);
-        auraSprite.name = "Rhythm Rainbow Aura Sprite";
-
-        auraRoot = new GameObject("Rhythm Aura");
-        auraRoot.layer = gameObject.layer;
-        auraRoot.transform.SetParent(transform, false);
-        auraRoot.transform.localPosition = Vector3.up * auraHeightOffset;
-        auraRenderer = auraRoot.AddComponent<SpriteRenderer>();
-        auraRenderer.sprite = auraSprite;
-
-        var playerSprite = GetComponent<SpriteRenderer>();
-        if (playerSprite != null)
-        {
-            auraRenderer.sortingLayerID = playerSprite.sortingLayerID;
-            auraRenderer.sortingOrder = playerSprite.sortingOrder + auraSortingOrderOffset;
-        }
+        var root = new GameObject("Rhythm Electric Aura", typeof(MeshFilter), typeof(MeshRenderer));
+        root.layer = gameObject.layer;
+        root.transform.SetParent(transform, false);
+        root.GetComponent<MeshFilter>().sharedMesh = auraMesh;
+        auraRenderer = root.GetComponent<MeshRenderer>();
+        auraRenderer.sharedMaterial = auraMaterial;
+        auraRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        auraRenderer.receiveShadows = false;
         auraRenderer.enabled = false;
-
-        ghostRoots = new GameObject[ghostCount];
-        ghostRenderers = new SpriteRenderer[ghostCount];
-        ghostPositions = new Vector3[ghostCount];
-        var ghostPlayerSprite = GetComponent<SpriteRenderer>();
-        for (int i = 0; i < ghostCount; i++)
-        {
-            ghostRoots[i] = new GameObject("Rhythm Aura Ghost " + (i + 1));
-            ghostRoots[i].layer = gameObject.layer;
-            ghostRoots[i].transform.SetParent(transform, false);
-            ghostRoots[i].transform.localPosition = Vector3.up * auraHeightOffset;
-            ghostRenderers[i] = ghostRoots[i].AddComponent<SpriteRenderer>();
-            ghostRenderers[i].sprite = auraSprite;
-            ghostPositions[i] = ghostRoots[i].transform.position;
-            ghostRenderers[i].enabled = false;
-            if (ghostPlayerSprite != null)
-            {
-                ghostRenderers[i].sortingLayerID = ghostPlayerSprite.sortingLayerID;
-                ghostRenderers[i].sortingOrder = ghostPlayerSprite.sortingOrder + auraSortingOrderOffset - i - 1;
-            }
-        }
     }
 
-    private void BuildEdgeOverlay()
+    private void BuildMovementTrail(Material material)
     {
-        const int size = 128;
-        edgeOverlayTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
-        {
-            name = "Rhythm Edge Overlay",
-            wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear
-        };
+        var root = new GameObject("Rhythm Movement Trail", typeof(TrailRenderer));
+        root.layer = gameObject.layer;
+        root.transform.SetParent(transform, false);
+        root.transform.localPosition = Vector3.up * movementTrailHeight;
+        movementTrail = root.GetComponent<TrailRenderer>();
+        movementTrail.sharedMaterial = material;
+        movementTrail.alignment = LineAlignment.View;
+        movementTrail.textureMode = LineTextureMode.Stretch;
+        movementTrail.minVertexDistance = 0.045f;
+        movementTrail.numCornerVertices = 2;
+        movementTrail.widthCurve = AnimationCurve.EaseInOut(0f, 1f, 1f, 0f);
+        movementTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        movementTrail.receiveShadows = false;
+        StopMovementTrail();
+    }
 
-        var pixels = new Color32[size * size];
-        for (int y = 0; y < size; y++)
-        for (int x = 0; x < size; x++)
-        {
-            float dx = Mathf.Abs(x * 2f / (size - 1) - 1f);
-            float dy = Mathf.Abs(y * 2f / (size - 1) - 1f);
-            float edge = Mathf.Max(dx, dy);
-            float inner = Mathf.Max(0f, 1f - edgeWidth);
-            float alpha = Mathf.InverseLerp(inner, 1f, edge);
-            alpha = Mathf.SmoothStep(0f, 1f, alpha);
-            float hue = Mathf.Repeat(
-                Mathf.Atan2(dy, dx) / (2f * Mathf.PI) + (x >= size / 2 ? 0.25f : 0f),
-                1f);
-            Color rainbow = Color.HSVToRGB(hue, 0.9f, 1f);
-            pixels[y * size + x] = new Color32(
-                (byte)Mathf.RoundToInt(rainbow.r * 255f),
-                (byte)Mathf.RoundToInt(rainbow.g * 255f),
-                (byte)Mathf.RoundToInt(rainbow.b * 255f),
-                (byte)Mathf.RoundToInt(alpha * 255f));
-        }
-        edgeOverlayTexture.SetPixels32(pixels);
-        edgeOverlayTexture.Apply(false, true);
-
+    private void BuildEdgeOverlay(Shader shader)
+    {
+        edgeMaterial = new Material(shader);
+        edgeMaterial.EnableKeyword("RHYTHM_EDGE");
+        edgeMaterial.SetFloat("_DepthTest", (float)UnityEngine.Rendering.CompareFunction.Always);
         edgeOverlayRoot = new GameObject("Rhythm Edge Overlay", typeof(RectTransform), typeof(Canvas));
         var canvas = edgeOverlayRoot.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 49;
 
-        edgeOverlayImage = new GameObject("Rainbow Edges", typeof(RectTransform), typeof(RawImage))
+        edgeOverlayImage = new GameObject("Electric Edges", typeof(RectTransform), typeof(RawImage))
             .GetComponent<RawImage>();
         edgeOverlayImage.transform.SetParent(edgeOverlayRoot.transform, false);
-        edgeOverlayImage.texture = edgeOverlayTexture;
+        edgeOverlayImage.material = edgeMaterial;
         edgeOverlayImage.raycastTarget = false;
         edgeOverlayImage.rectTransform.anchorMin = Vector2.zero;
         edgeOverlayImage.rectTransform.anchorMax = Vector2.one;
@@ -449,102 +394,109 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         float charge = rhythm.CurrentGauge / PlayerRhythmGauge.StageWidth;
         for (int i = 0; i < rhythmShades.Length; i++)
             ShowCharge(rhythmShades[i], charge - i);
-        RefreshAura();
-        RefreshEdgeOverlay();
     }
 
-    private void RefreshAura()
+    private void RefreshElectricity()
     {
-        if (auraRenderer == null || auraRoot == null || rhythm == null) return;
+        if (edgeOverlayImage == null) return;
 
-        float strength = Mathf.InverseLerp(
-            PlayerRhythmGauge.StageWidth,
-            PlayerRhythmGauge.MaximumGauge,
-            rhythm.CurrentGauge);
-        strength = Mathf.Pow(strength, 0.75f);
-        bool visible = rhythm.Stage >= RhythmStage.Normal;
-        if (!visible)
+        RhythmStage stage = rhythm.Stage;
+        float flowTime = Time.unscaledTime;
+        bool alive = !health.IsDead;
+        edgeOverlayImage.enabled = alive && stage >= RhythmStage.High;
+        if (edgeOverlayImage.enabled)
         {
-            auraRenderer.enabled = false;
-            return;
+            float strength = Mathf.InverseLerp(
+                PlayerRhythmGauge.StageWidth * 2f, PlayerRhythmGauge.MaximumGauge, rhythm.CurrentGauge);
+            float width = edgeWidth * Mathf.Lerp(0.67f, 1f, strength);
+            edgeMaterial.SetVector(EffectId, new Vector4(width, strength,
+                Mathf.Lerp(edgeBaseAlpha, edgeMaxAlpha, strength), 0f));
+            edgeMaterial.SetFloat(FlowTimeId, flowTime);
         }
 
-        float pulse = 1f + Mathf.Sin(Time.unscaledTime * auraPulseSpeed) * auraPulseAmount * strength;
-        var playerSprite = GetComponent<SpriteRenderer>();
-        float characterSize = playerSprite != null
-            ? Mathf.Max(playerSprite.bounds.size.x, playerSprite.bounds.size.y)
-            : 1f;
-        auraRoot.transform.localScale = Vector3.one * characterSize * characterSizeMultiplier * pulse;
+        var body = spinVisual != null ? spinVisual.BodyRenderer : playerSprite;
+        var aimingBody = chordStrike != null ? chordStrike.AimRenderer : null;
+        if (aimingBody != null && aimingBody.enabled) body = aimingBody;
+        bool bodyVisible = alive && body != null && body.enabled && !body.forceRenderingOff && body.sprite != null;
+        auraRenderer.enabled = bodyVisible && stage >= RhythmStage.Normal;
+        if (auraRenderer.enabled) RefreshAura(body, flowTime);
 
-        float alpha = Mathf.Lerp(auraBaseAlpha, auraMaxAlpha, strength);
-        auraRenderer.color = new Color(1f, 1f, 1f, alpha);
-        auraRenderer.enabled = true;
+        if (bodyVisible && rhythm.CurrentGauge > 0f)
+            RefreshMovementTrail(body, stage);
+        else
+            StopMovementTrail();
     }
 
-    private void RefreshAuraGhost()
+    private void RefreshAura(SpriteRenderer body, float flowTime)
     {
-        if (ghostRoots == null || ghostRenderers == null || auraRoot == null) return;
-
-        bool visible = auraRenderer != null && auraRenderer.enabled;
-        if (!visible)
+        Sprite frame = body.sprite;
+        if (auraFrame != frame)
         {
-            SetGhostVisible(false);
-            return;
+            auraFrame = frame;
+            Rect rect = frame.rect;
+            auraFrameSize = rect.size / frame.pixelsPerUnit;
+            auraFrameCenter = (rect.size * 0.5f - frame.pivot) / frame.pixelsPerUnit;
+            Texture2D texture = frame.texture;
+            auraProperties.SetTexture(MainTextureId, texture);
+            // 현재 프레임 안에서만 샘플링해 스프라이트 시트의 이웃 포즈가 비치지 않게 함.
+            auraProperties.SetVector(FrameId, new Vector4(rect.xMin / texture.width, rect.yMin / texture.height,
+                rect.xMax / texture.width, rect.yMax / texture.height));
+            float xPadding = AuraPadding * auraFrameSize.y / auraFrameSize.x;
+            auraUVs[0] = new Vector2(-xPadding, -AuraPadding);
+            auraUVs[1] = new Vector2(-xPadding, 1f + AuraPadding);
+            auraUVs[2] = new Vector2(1f + xPadding, 1f + AuraPadding);
+            auraUVs[3] = new Vector2(1f + xPadding, -AuraPadding);
+            auraMesh.uv = auraUVs;
         }
 
-        float interval = Mathf.Max(0.02f, ghostInterval);
-        if (Time.unscaledTime >= nextGhostTime)
-        {
-            nextGhostTime = Time.unscaledTime + interval;
-            for (int i = ghostRoots.Length - 1; i > 0; i--)
-            {
-                ghostPositions[i] = ghostPositions[i - 1];
-                ghostRoots[i].transform.position = ghostPositions[i];
-            }
-            ghostPositions[0] = auraRoot.transform.position;
-            ghostRoots[0].transform.position = ghostPositions[0];
-            ghostRoots[0].transform.localScale = auraRoot.transform.localScale;
-        }
+        Transform aura = auraRenderer.transform;
+        if (aura.parent != body.transform) aura.SetParent(body.transform, false);
+        var flip = new Vector2(body.flipX ? -1f : 1f, body.flipY ? -1f : 1f);
+        aura.localPosition = Vector2.Scale(auraFrameCenter, flip);
+        Vector2 paddedSize = auraFrameSize + Vector2.one * (auraFrameSize.y * AuraPadding * 2f);
+        Vector2 scale = Vector2.Scale(paddedSize, flip);
+        aura.localScale = new Vector3(scale.x, scale.y, 1f);
+        auraRenderer.sortingLayerID = body.sortingLayerID;
+        auraRenderer.sortingOrder = body.sortingOrder + auraSortingOrderOffset;
 
-        float alpha = Mathf.Clamp01(ghostBaseAlpha * Mathf.Lerp(0.7f, 1f,
-            Mathf.InverseLerp(auraBaseAlpha, auraMaxAlpha, auraRenderer.color.a)));
-        for (int i = 0; i < ghostRenderers.Length; i++)
-        {
-            float fade = Mathf.Pow(1f - Mathf.Clamp01(i / (float)ghostRenderers.Length), ghostFade);
-            ghostRenderers[i].color = new Color(1f, 1f, 1f, alpha * fade);
-            ghostRenderers[i].enabled = alpha * fade > 0.01f;
-            ghostRoots[i].transform.localScale = auraRoot.transform.localScale *
-                                                Mathf.Lerp(1f, 0.92f, i / (float)ghostRenderers.Length);
-        }
+        float strength = Mathf.InverseLerp(PlayerRhythmGauge.StageWidth,
+            PlayerRhythmGauge.MaximumGauge, rhythm.CurrentGauge);
+        float radius = auraWidth * Mathf.Lerp(0.64f, 1.12f, strength);
+        float opacity = Mathf.Lerp(auraBaseAlpha, auraMaxAlpha, strength) * body.color.a;
+        auraProperties.SetVector(EffectId, new Vector4(auraFrameSize.x / auraFrameSize.y, radius, opacity, 0f));
+        auraProperties.SetFloat(FlowTimeId, flowTime);
+        auraRenderer.SetPropertyBlock(auraProperties);
     }
 
-    private void SetGhostVisible(bool visible)
+    private void RefreshMovementTrail(SpriteRenderer body, RhythmStage stage)
     {
-        if (ghostRenderers == null) return;
-        for (int i = 0; i < ghostRenderers.Length; i++)
-            ghostRenderers[i].enabled = visible;
+        if (!movementTrail.emitting) lastTrailPosition = movementTrail.transform.position;
+        Vector3 position = movementTrail.transform.position;
+        if ((position - lastTrailPosition).sqrMagnitude > 9f) movementTrail.Clear();
+        lastTrailPosition = position;
+
+        if (movementTrailStage != stage)
+        {
+            movementTrailStage = stage;
+            float strength = (int)stage / (float)RhythmStage.Fever;
+            movementTrail.widthMultiplier = Mathf.Lerp(movementTrailWidth.x, movementTrailWidth.y, strength);
+            movementTrail.time = Mathf.Lerp(movementTrailLifetime.x, movementTrailLifetime.y, strength);
+            movementTrail.startColor = Color.Lerp(new Color(0.78f, 0.025f, 0.06f, 0.34f),
+                new Color(1f, 0.28f, 0.24f, 0.94f), strength);
+            movementTrail.endColor = new Color(0.58f, 0.014f, 0.045f, 0f);
+        }
+        movementTrail.sortingLayerID = body.sortingLayerID;
+        movementTrail.sortingOrder = body.sortingOrder - 1;
+        movementTrail.enabled = true;
+        movementTrail.emitting = true;
     }
 
-    private void RefreshEdgeOverlay()
+    private void StopMovementTrail()
     {
-        if (edgeOverlayImage == null || rhythm == null) return;
-
-        bool visible = rhythm.Stage >= RhythmStage.High;
-        if (!visible)
-        {
-            edgeOverlayImage.enabled = false;
-            return;
-        }
-
-        float strength = Mathf.InverseLerp(
-            PlayerRhythmGauge.StageWidth * 2f,
-            PlayerRhythmGauge.MaximumGauge,
-            rhythm.CurrentGauge);
-        strength = Mathf.Pow(strength, 0.75f);
-        float pulse = 1f + Mathf.Sin(Time.unscaledTime * edgePulseSpeed) * edgePulseAmount;
-        float alpha = Mathf.Lerp(edgeBaseAlpha, edgeMaxAlpha, strength) * pulse;
-        edgeOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
-        edgeOverlayImage.enabled = true;
+        if (movementTrail == null || !movementTrail.enabled) return;
+        movementTrail.emitting = false;
+        movementTrail.Clear();
+        movementTrail.enabled = false;
     }
 
     private static void ShowCharge(RectTransform shade, float fraction)

@@ -621,22 +621,16 @@ MonoBehaviour:
   screenOffset: {x: 24, y: 24}
   screenWidthDivisor: 3.36
   screenHeightDivisor: 6.05
-  characterSizeMultiplier: 1
-  auraBaseAlpha: 0.08
-  auraMaxAlpha: 0.55
-  auraPulseSpeed: 2.2
-  auraPulseAmount: 0.06
-  auraHeightOffset: 0.15
+  auraWidth: 0.055
+  auraBaseAlpha: 0.54
+  auraMaxAlpha: 0.95
   auraSortingOrderOffset: 5
-  ghostCount: 7
-  ghostInterval: 0.04
-  ghostBaseAlpha: 0.58
-  ghostFade: 0.95
-  edgeBaseAlpha: 0.12
-  edgeMaxAlpha: 0.48
-  edgeWidth: 0.08
-  edgePulseSpeed: 2.8
-  edgePulseAmount: 0.08
+  movementTrailHeight: 0.28
+  movementTrailWidth: {x: 0.18, y: 0.62}
+  movementTrailLifetime: {x: 0.1, y: 0.27}
+  edgeBaseAlpha: 0.38
+  edgeMaxAlpha: 0.78
+  edgeWidth: 0.055
   rhythmShades:
   - {fileID: 0}
   - {fileID: 0}
@@ -690,9 +684,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1533749fdb4b44a1965ac35822eed50a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAttackTrail
-  trailMaterial: {fileID: 2100000, guid: 79b2395e942268043b3f84483c49c138, type: 2}
-  basicColor: {r: 1, g: 0.66, b: 0.3, a: 0.75}
-  thirdColor: {r: 1, g: 0.42, b: 0.18, a: 0.85}
+  trailMaterial: {fileID: 2100000, guid: 5cc82bfd92cc4d348a852830120869d3, type: 2}
+  basicColor: {r: 0.89, g: 0.025, b: 0.065, a: 0.8}
+  thirdColor: {r: 1, g: 0.07, b: 0.075, a: 0.91}
+  rhythmReach: {x: 1, y: 1.22}
+  rhythmWidth: {x: 0.82, y: 1.65}
   fadeDuration: 0.07
   comboFadeDuration: 0.11
   hitPulseDuration: 0.045
