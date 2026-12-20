@@ -116,6 +116,7 @@ public partial class Boss2Combat : Damageable
     }
 
     internal float ArenaFloor => groundY;
+    internal Vector2 ArenaEdges => new Vector2(leftEdge, rightEdge);
     internal SpriteRenderer Art => visual;
     internal float EntranceRailHeight => railHeights.Length > 0 ? Mathf.Max(railHeights) : groundY + 8.5f;
 

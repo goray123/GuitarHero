@@ -161,8 +161,18 @@ public partial class Boss2Encounter
     {
         if (!cameraActive) return;
         Vector3 target = new Vector3(cameraAim.x, cameraAim.y, cameraHome.z);
-        view.transform.position = Vector3.LerpUnclamped(cameraHome, target, framing);
-        view.orthographicSize = cameraSize * (1f - cameraZoom * framing);
+        Vector3 position = Vector3.Lerp(cameraHome, target, framing);
+        float size = cameraSize * (1f - cameraZoom * framing);
+        float halfWidth = size * view.aspect;
+        Vector2 edges = boss.ArenaEdges;
+        if (framing > 0f)
+        {
+            float left = edges.x + halfWidth;
+            float right = edges.y - halfWidth;
+            position.x = left <= right ? Mathf.Clamp(position.x, left, right) : cameraHome.x;
+        }
+        view.transform.position = position;
+        view.orthographicSize = size;
     }
 
     private void FinishCinematic()

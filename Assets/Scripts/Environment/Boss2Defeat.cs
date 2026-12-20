@@ -4,7 +4,7 @@ using UnityEngine;
 public partial class Boss2Encounter
 {
     [Header("Defeat")]
-    [SerializeField] private AnimationClip coreExplosion;
+    [SerializeField] private Sprite[] coreExplosionFrames;
     [SerializeField] private AudioClip defeatSound;
     [SerializeField, Range(.15f, .95f)] private float defeatSlowMotion = .4f;
 
@@ -99,7 +99,7 @@ public partial class Boss2Encounter
 
     private void ShowCoreExplosion(float t)
     {
-        if (coreExplosion == null) return;
+        if (coreExplosionFrames == null || coreExplosionFrames.Length == 0) return;
         if (coreBurst == null)
         {
             coreBurst = new GameObject("MONK-2Y core explosion").AddComponent<SpriteRenderer>();
@@ -108,7 +108,8 @@ public partial class Boss2Encounter
             coreBurst.sortingOrder = boss.Art.sortingOrder + 10;
         }
 
-        coreExplosion.SampleAnimation(coreBurst.gameObject, t * coreExplosion.length);
+        int frame = Mathf.Min((int)(t * coreExplosionFrames.Length), coreExplosionFrames.Length - 1);
+        coreBurst.sprite = coreExplosionFrames[frame];
         coreBurst.transform.position = (Vector2)boss.transform.position + new Vector2(0f, .75f);
         if (coreBurst.sprite != null)
             coreBurst.transform.localScale = Vector3.one * (5.1f / coreBurst.sprite.bounds.size.x);
