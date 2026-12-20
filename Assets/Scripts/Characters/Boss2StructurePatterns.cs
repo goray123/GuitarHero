@@ -79,7 +79,7 @@ public partial class Boss2Combat
         lastPattern=5;enhancedPattern=Phase2;CloseAttack();RestorePose();FacePlayer();
         Vector2 playerPoint=playerBody.bounds.center;
         float min=Mathf.Min(hurricaneHeightRange.x,hurricaneHeightRange.y),max=Mathf.Max(hurricaneHeightRange.x,hurricaneHeightRange.y);
-        structureTarget=new Vector2(NearestColumn(playerPoint.x),Mathf.Clamp(playerPoint.y+2,min,max));
+        structureTarget=new Vector2(NearestColumn(playerPoint.x),Mathf.Clamp(playerPoint.y,min,max));
         foreach(float rail in railHeights){if(rail<min || rail>max)continue;
             Vector2 candidate=new Vector2(ClampX(playerPoint.x),rail);
             if((candidate-playerPoint).sqrMagnitude<(structureTarget-playerPoint).sqrMagnitude)structureTarget=candidate;
@@ -129,7 +129,7 @@ public partial class Boss2Combat
             SetHurricanePose(timer*hurricaneRotationSpeed);
             if(!hitThisStrike && CircleTouchesPlayer()){
                 if(enhancedPattern){if(!health.IsInvulnerable)GrabAndThrow();}
-                else{hitThisStrike=true;health.TryTakeDamage(new AttackHit(hurricaneDamage,playerBody.bounds.center,Vector2.right*facing,0));}
+                else{hitThisStrike=true;health.TryTakeDamage(new AttackHit(hurricaneDamage,playerBody.bounds.center,Vector2.right*facing,0,AttackHitSource.Boss));}
             }
             if(CurrentStage==Stage.HurricaneSpin && timer>=(enhancedPattern?hurricaneGrabTime:hurricaneSpinTime))BeginHurricaneLanding();
             break;
@@ -139,7 +139,7 @@ public partial class Boss2Combat
             capturedBody.MovePosition(Vector2.Lerp(throwStart,throwTarget,f));
             if(f>=1){
                 capturedBody.position=throwTarget;ReleasePlayer();
-                health.TryTakeDamage(new AttackHit(throwDamage,playerBody.bounds.center,Vector2.right*facing,0));
+                health.TryTakeDamage(new AttackHit(throwDamage,playerBody.bounds.center,Vector2.right*facing,0,AttackHitSource.Boss));
                 patternsSinceTransition++;RestorePose();
                 // The follow-up is a distinct rush pattern, so the next random rush is excluded.
                 rushesLeft=1;BeginRush();
@@ -157,7 +157,7 @@ public partial class Boss2Combat
     {
         attackBox.size=rect.size;attackBox.offset=new Vector2(rect.center.x*facing,rect.center.y);attackBox.enabled=true;
         Physics2D.SyncTransforms();
-        if(!hitThisStrike && attackBox.Distance(playerBody).isOverlapped){hitThisStrike=true;health.TryTakeDamage(new AttackHit(damage,playerBody.bounds.center,Vector2.right*facing,0));}
+        if(!hitThisStrike && attackBox.Distance(playerBody).isOverlapped){hitThisStrike=true;health.TryTakeDamage(new AttackHit(damage,playerBody.bounds.center,Vector2.right*facing,0,AttackHitSource.Boss));}
     }
     private void SetKickPose(float progress)
     {

@@ -35,8 +35,8 @@ public partial class Boss2Combat
 
     [Header("Attack rectangles — face RIGHT; edit with Scene handles")]
     [SerializeField] private Rect[] hitboxes = {
-        new Rect(.6f,.05f,2.2f,1.9f), new Rect(.6f,.1f,2.2f,1.95f),
-        new Rect(.4f,.72f,2.6f,2.38f), new Rect(.25f,0,1.62f,1.8f),
+        new Rect(.6f,.5f,3f,1.3f), new Rect(.6f,.5f,3f,1.3f),
+        new Rect(.4f,.5f,4.5f,1.3f), new Rect(.25f,0,1.62f,1.8f),
         new Rect(-1,-.0f,2,2.2f)
     };
 
@@ -248,7 +248,7 @@ public partial class Boss2Combat
             foreach(var hit in Physics2D.BoxCastAll(attackBox.bounds.center,attackBox.bounds.size,0,sweep.normalized,sweep.magnitude))
                 if(hit.collider==playerBody){overlap=true;break;}
         }
-        if(overlap && !hitThisStrike){hitThisStrike=true;health.TryTakeDamage(new AttackHit(damage,playerBody.bounds.center,Vector2.right*facing,combo+1));}
+        if(overlap && !hitThisStrike){hitThisStrike=true;health.TryTakeDamage(new AttackHit(damage,playerBody.bounds.center,Vector2.right*facing,combo+1,AttackHitSource.Boss));}
     }
 }
 

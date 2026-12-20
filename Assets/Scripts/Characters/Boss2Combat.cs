@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Body collider receives damage but never blocks or damages the player.
+// 몸체는 공격을 받는 트리거이며, 플레이어와의 접촉만 따로 해소한다.
 [DefaultExecutionOrder(500), RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
 public partial class Boss2Combat : Damageable
 {
@@ -20,7 +20,10 @@ public partial class Boss2Combat : Damageable
     [SerializeField, Min(1)] private float maxHealth = 400;
     [SerializeField, Min(0)] private float patternInterval = 1;
     [SerializeField, Min(0)] private float phase2PatternInterval = .8f;
-    [SerializeField, Min(0)] private float meleeDistance = 2.5f;
+    [SerializeField, Min(0)] private float meleeDistance = 3f;
+    [Header("Body contact")]
+    [SerializeField, Min(0f)] private float contactDamage = 10f;
+    [SerializeField, Min(0f)] private float contactPushSpeed = 8f;
     [Header("Triple attack")]
     [SerializeField, Min(.01f)] private float windupTime = .4f;
     [SerializeField, Min(.01f)] private float activeTime = .4f;
@@ -54,6 +57,7 @@ public partial class Boss2Combat : Damageable
     public int ComboStep => combo + 1;
     public float Gap => playerBody == null ? float.PositiveInfinity : Mathf.Max(0, Mathf.Abs(body.bounds.center.x-playerBody.bounds.center.x)-body.bounds.extents.x-playerBody.bounds.extents.x);
     private Rigidbody2D rb;
+    private Rigidbody2D playerRb;
     private BoxCollider2D body;
     private Collider2D playerBody;
     private PlayerHealth health;
@@ -67,7 +71,7 @@ public partial class Boss2Combat : Damageable
         rb=GetComponent<Rigidbody2D>(); body=GetComponent<BoxCollider2D>(); body.isTrigger=true;
         originalVisualScale=referenceVisualScale;
         if(player==null)player=FindFirstObjectByType<PlayerMovement>();
-        if(player!=null){playerBody=player.GetComponent<BoxCollider2D>();health=player.GetComponent<PlayerHealth>();}
+        if(player!=null){playerBody=player.GetComponent<BoxCollider2D>();health=player.GetComponent<PlayerHealth>();playerRb=player.GetComponent<Rigidbody2D>();}
         CurrentHealth=MaxHealth; timer=PatternInterval; Pose(idle); CloseAttack();
     }
     public override bool TryTakeDamage(float damage)
@@ -85,7 +89,7 @@ public partial class Boss2Combat : Damageable
     private void FixedUpdate()
     {
         if(CurrentStage==Stage.Dead || CurrentStage==Stage.PlayerDefeated)return;
-        if(player==null || health==null){HideRushLine();ReleasePlayer();CloseAttack();return;}
+        if(player==null || health==null || playerBody==null){HideRushLine();ReleasePlayer();CloseAttack();return;}
         if(health.IsDead)
         {
             OnPlayerDied();
@@ -93,6 +97,12 @@ public partial class Boss2Combat : Damageable
         }
         if(Time.timeScale<=0)return;
         float dt=Time.fixedDeltaTime;
+        TickPattern(dt);
+        ResolveBodyContact(dt);
+    }
+
+    private void TickPattern(float dt)
+    {
         if(TickDropSlam(dt))return;
         if(TickFinalPatterns(dt))return;
         if(TickStructurePatterns(dt))return;
@@ -117,6 +127,39 @@ public partial class Boss2Combat : Damageable
             if(t>=1){CloseAttack();timer=0;CurrentStage=Stage.Recovery;Pose(idle);}break;
         case Stage.Recovery:if(timer>=leapRecovery)Finish();break;
         }
+    }
+
+    private void ResolveBodyContact(float dt)
+    {
+        if (playerRb == null || !body.enabled || !playerBody.enabled || player.IsSliding || capturedBody != null ||
+            health.IsDead || playerRb.bodyType != RigidbodyType2D.Dynamic) return;
+
+        Bounds bossBounds = body.bounds;
+        Bounds playerBounds = playerBody.bounds;
+        Vector2 step = playerRb.linearVelocity * dt;
+        playerBounds.Encapsulate(playerBounds.min + (Vector3)step);
+        playerBounds.Encapsulate(playerBody.bounds.max + (Vector3)step);
+        if (!playerBounds.Intersects(bossBounds)) return;
+
+        Bounds actual = playerBody.bounds;
+        float side = actual.center.x < bossBounds.center.x ? -1f : 1f;
+        float playerHalf = actual.extents.x;
+        float clearance = bossBounds.extents.x + playerHalf + .015f;
+        float safeCenter = bossBounds.center.x + side * clearance;
+        if (safeCenter - playerHalf < leftEdge || safeCenter + playerHalf > rightEdge)
+        {
+            side = -side;
+            safeCenter = bossBounds.center.x + side * clearance;
+        }
+
+        bool damaged = health.TryTakeDamage(new AttackHit(contactDamage, actual.center, Vector2.right * side,
+            0, AttackHitSource.Boss));
+        Vector2 velocity = playerRb.linearVelocity;
+        // 무적 중에도 몸체 안쪽으로 이동할 수 없다.
+        float separation = (safeCenter - actual.center.x) * side;
+        if (separation > 0f) playerRb.position += Vector2.right * (separation * side);
+        velocity.x = side * Mathf.Max(velocity.x * side, damaged ? contactPushSpeed : 0f);
+        playerRb.linearVelocity = velocity;
     }
     private void Begin(int pattern)
     {

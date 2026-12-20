@@ -30,7 +30,7 @@ public class Boss2RebarProjectile : MonoBehaviour
     private void HitPlayer()
     {
         if(hitPlayer || health==null)return;hitPlayer=true;
-        health.TryTakeDamage(new AttackHit(damage,target.bounds.center,velocity.normalized,0));
+        health.TryTakeDamage(new AttackHit(damage,target.bounds.center,velocity.normalized,0,AttackHitSource.Boss));
     }
     private void FixedUpdate()
     {

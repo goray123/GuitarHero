@@ -68,12 +68,11 @@ public partial class Boss2Combat
             Vector2 center=(Vector2)transform.position+whirlwindCenter;
             float distance=((Vector2)playerBody.ClosestPoint(center)-center).magnitude;
             if(distance<=whirlwindPullRadius){
-                var playerRb=player.GetComponent<Rigidbody2D>();
                 if(playerRb!=null && playerRb.bodyType==RigidbodyType2D.Dynamic)
                     playerRb.linearVelocity+=Vector2.right*Mathf.Sign(center.x-playerBody.bounds.center.x)*whirlwindPullSpeed;
             }
             if(distance<=whirlwindRadius && timer>=nextWhirlwindHit){
-                health.TryTakeDamage(new AttackHit(whirlwindDamage,playerBody.bounds.center,Vector2.right*Mathf.Sign(dx),0));
+                health.TryTakeDamage(new AttackHit(whirlwindDamage,playerBody.bounds.center,Vector2.right*Mathf.Sign(dx),0,AttackHitSource.Boss));
                 nextWhirlwindHit=timer+whirlwindHitInterval;
             }
             if(timer>=whirlwindDuration){timer=0;CurrentStage=Stage.WhirlwindRecovery;RestorePose();Pose(idle);}
