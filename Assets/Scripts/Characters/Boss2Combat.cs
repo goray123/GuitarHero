@@ -104,6 +104,38 @@ public partial class Boss2Combat : Damageable
     }
 
     internal float ArenaFloor => groundY;
+    internal float EntranceRailHeight => railHeights.Length > 0 ? Mathf.Max(railHeights) : groundY + 8.5f;
+
+    internal Vector2 PoseOnEntranceRail(Vector2 landing, float playerX)
+    {
+        facing = playerX < landing.x ? -1f : 1f;
+        RestorePose();
+        Pose(At(hangFrames, 0));
+        var point = new Vector2(landing.x + .7f, EntranceRailHeight - visual.sprite.bounds.max.y * visual.transform.localScale.y);
+        SetPresentationPosition(point);
+        return point;
+    }
+
+    internal void SetPresentationPosition(Vector2 point)
+    {
+        rb.position = point;
+        transform.position = new Vector3(point.x, point.y, transform.position.z);
+    }
+
+    internal void PoseEntranceDrop() => Pose(jump);
+
+    internal void PoseEntranceLand(float compression)
+    {
+        Pose(leapReady);
+        Vector3 scale = visual.transform.localScale;
+        visual.transform.localScale = new Vector3(scale.x * (1f + .12f * compression), scale.y * (1f - .23f * compression), scale.z);
+    }
+
+    internal void PoseEntranceIdle()
+    {
+        RestorePose();
+        Pose(idle);
+    }
 
     internal Boss2EffectLines CreateEffects(Transform parent) => new Boss2EffectLines(parent, visual, rebarMaterial);
 

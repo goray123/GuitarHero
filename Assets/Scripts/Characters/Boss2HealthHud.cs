@@ -73,6 +73,11 @@ public partial class Boss2Combat
 
     private void RefreshHealthHud() => healthBar?.SetHealth(CurrentHealth / MaxHealth);
 
+    internal void SetHealthReveal(float amount)
+    {
+        if (damageNumbers != null) damageNumbers.SetRevealProgress(amount);
+    }
+
     public override bool TryTakeDamage(AttackHit hit)
     {
         float before = CurrentHealth;

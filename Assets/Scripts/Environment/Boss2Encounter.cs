@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
+[DefaultExecutionOrder(-150)]
 public partial class Boss2Encounter : MonoBehaviour
 {
     public enum Phase { Preparation, Entrance, Combat }
@@ -55,7 +56,7 @@ public partial class Boss2Encounter : MonoBehaviour
 
         if (player.transform.position.x >= entranceX && player.IsOnGround)
         {
-            BeginEncounter();
+            StartCoroutine(Enter());
             return;
         }
 
@@ -65,17 +66,10 @@ public partial class Boss2Encounter : MonoBehaviour
         else if (keyboard.wKey.wasPressedThisFrame) EffectorMenu.ShowSkills();
     }
 
-    private void BeginEncounter()
-    {
-        preparationLabel.gameObject.SetActive(false);
-        rhythm.ResetGauge();
-        boss.SetEncounterVisibility(true, true);
-        CurrentPhase = Phase.Combat;
-    }
-
     private void LateUpdate()
     {
         if (sceneEffects == null) return;
+        ApplyCamera();
 
         if (CurrentPhase == Phase.Preparation)
         {
@@ -88,6 +82,7 @@ public partial class Boss2Encounter : MonoBehaviour
                 sceneEffects.Streak(tip + Vector2.left * .18f + Vector2.up * .13f, tip, .058f, marker, 1);
             }
         }
+        else if (CurrentPhase == Phase.Entrance) DrawEntrance();
 
         sceneEffects.EndFrame();
     }
@@ -120,8 +115,19 @@ public partial class Boss2Encounter : MonoBehaviour
 
     private void OnDisable()
     {
+        StopAllCoroutines();
+        FinishCinematic();
+        RestoreControls();
         sceneEffects?.EndFrame();
         if (overlay != null) overlay.gameObject.SetActive(false);
+        if (boss == null) return;
+        boss.SetHealthReveal(1f);
+        if (CurrentPhase != Phase.Entrance) return;
+        boss.SetPresentationPosition(landingPosition);
+        boss.PoseEntranceIdle();
+        boss.SetEncounterVisibility(false, false);
+        preparationLabel.gameObject.SetActive(true);
+        CurrentPhase = Phase.Preparation;
     }
 
     private void OnEnable()
