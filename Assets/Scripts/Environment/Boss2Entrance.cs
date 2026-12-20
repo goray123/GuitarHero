@@ -80,6 +80,7 @@ public partial class Boss2Encounter
         entranceSeen = true;
         boss.SetHealthReveal(0f);
         boss.SetEncounterVisibility(true, true);
+        StartTrackingBattle();
         CurrentPhase = Phase.Combat;
         PlayCue(startSound, .4f, 1f);
         for (float elapsed = 0f; elapsed < healthFillTime; elapsed += Time.deltaTime)

@@ -2397,6 +2397,8 @@ MonoBehaviour:
   releaseSound: {fileID: 8300000, guid: 34e04664cde7468bbd1ba381af045cca, type: 3}
   landingSound: {fileID: 8300000, guid: 96364e166b814bd9bf601b5faee104c2, type: 3}
   startSound: {fileID: 8300000, guid: d94a52d7b50b4c5aa22969154d4a970c, type: 3}
+  coreExplosion: {fileID: 7400000, guid: 724a70e14e895de4c9378aec171ece12, type: 2}
+  defeatSound: {fileID: 8300000, guid: a30d1c1134b6483195f18a6374aac4eb, type: 3}
 --- !u!114 &966479785 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6184502539409766043, guid: c19dae47dbb250c49a48034338ff45fa, type: 3}

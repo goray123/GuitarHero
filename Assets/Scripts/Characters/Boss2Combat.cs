@@ -48,6 +48,7 @@ public partial class Boss2Combat : Damageable
     [SerializeField, Min(0)] private float leapRecovery = .3f;
     public Stage CurrentStage { get; private set; }
     public float CurrentHealth { get; private set; }
+    public event System.Action Defeated;
     public override float RemainingHealth => CurrentHealth;
     public float MaxHealth => Mathf.Max(1f, maxHealth);
     public bool IsPhaseTwo => CurrentHealth <= MaxHealth * .5f;
@@ -85,7 +86,17 @@ public partial class Boss2Combat : Damageable
         if(!wasPhaseTwo && IsPhaseTwo && CurrentStage==Stage.Waiting)
             timer=Mathf.Max(0,timer+phase2PatternInterval-patternInterval);
         RefreshHealthHud();
-        if(CurrentHealth==0){CleanupFinalPatterns();ReleasePlayer();CurrentStage=Stage.Dead;CloseAttack();body.enabled=false;RestorePose();Pose(idle);}
+        if(CurrentHealth==0)
+        {
+            CurrentStage=Stage.Dead;
+            CleanupFinalPatterns();
+            ReleasePlayer();
+            CloseAttack();
+            HideRushLine();
+            body.enabled=false;
+            if (Defeated != null) Defeated.Invoke();
+            else PoseEntranceIdle();
+        }
         return true;
     }
     private void FixedUpdate()
@@ -104,6 +115,7 @@ public partial class Boss2Combat : Damageable
     }
 
     internal float ArenaFloor => groundY;
+    internal SpriteRenderer Art => visual;
     internal float EntranceRailHeight => railHeights.Length > 0 ? Mathf.Max(railHeights) : groundY + 8.5f;
 
     internal Vector2 PoseOnEntranceRail(Vector2 landing, float playerX)
@@ -135,6 +147,17 @@ public partial class Boss2Combat : Damageable
     {
         RestorePose();
         Pose(idle);
+    }
+
+    internal void PoseShutdown(float collapse, float fall)
+    {
+        RestorePose();
+        Pose(fall < .75f ? jump : leapReady);
+        Vector3 scale = visual.transform.localScale;
+        visual.transform.localScale = new Vector3(scale.x * (1f + .1f * collapse), scale.y * (1f - .6f * collapse), scale.z);
+        visual.transform.localRotation = Quaternion.Euler(0f, 0f, facing * (16f * fall + 24f * collapse));
+        visual.transform.localPosition = Vector3.up * (.31f * collapse);
+        visual.color = Color.Lerp(Color.white, new Color(.29f, .31f, .36f), collapse);
     }
 
     internal Boss2EffectLines CreateEffects(Transform parent) => new Boss2EffectLines(parent, visual, rebarMaterial);

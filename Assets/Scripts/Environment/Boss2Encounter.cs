@@ -6,7 +6,7 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(-150)]
 public partial class Boss2Encounter : MonoBehaviour
 {
-    public enum Phase { Preparation, Entrance, Combat }
+    public enum Phase { Preparation, Entrance, Combat, Defeat, Cleared, PlayerDefeated }
     public Phase CurrentPhase { get; private set; }
 
     [Header("Arena")]
@@ -31,6 +31,11 @@ public partial class Boss2Encounter : MonoBehaviour
 
         landingPosition = new Vector2(boss.transform.position.x, boss.ArenaFloor);
         rhythm = player.GetComponent<PlayerRhythmGauge>();
+        playerHealth = player.GetComponent<PlayerHealth>();
+        playerHealth.Damaged += OnPlayerDamaged;
+        playerHealth.Died += OnPlayerDied;
+        player.Jumped += OnJumped;
+        boss.Defeated += OnBossDefeated;
         sceneEffects = boss.CreateEffects(transform);
         boss.SetEncounterVisibility(false, false);
 
@@ -83,6 +88,7 @@ public partial class Boss2Encounter : MonoBehaviour
             }
         }
         else if (CurrentPhase == Phase.Entrance) DrawEntrance();
+        else if (CurrentPhase == Phase.Defeat) DrawDefeat();
 
         sceneEffects.EndFrame();
     }
@@ -116,12 +122,20 @@ public partial class Boss2Encounter : MonoBehaviour
     private void OnDisable()
     {
         StopAllCoroutines();
+        ResetDefeatEffects();
         FinishCinematic();
         RestoreControls();
         sceneEffects?.EndFrame();
         if (overlay != null) overlay.gameObject.SetActive(false);
         if (boss == null) return;
         boss.SetHealthReveal(1f);
+        if (CurrentPhase == Phase.Defeat)
+        {
+            boss.SetPresentationPosition(new Vector2(boss.transform.position.x, boss.ArenaFloor));
+            boss.PoseShutdown(1f, 1f);
+            boss.SetEncounterVisibility(true, false);
+            CurrentPhase = Phase.Cleared;
+        }
         if (CurrentPhase != Phase.Entrance) return;
         boss.SetPresentationPosition(landingPosition);
         boss.PoseEntranceIdle();
@@ -132,6 +146,6 @@ public partial class Boss2Encounter : MonoBehaviour
 
     private void OnEnable()
     {
-        if (overlay != null) overlay.gameObject.SetActive(true);
+        if (overlay != null && CurrentPhase != Phase.PlayerDefeated) overlay.gameObject.SetActive(true);
     }
 }

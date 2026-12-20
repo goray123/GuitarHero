@@ -7,6 +7,7 @@ public enum BossStars
     FastClear = 1 << 0,
     LowHits = 1 << 1,
     NoMissileHits = 1 << 2,
+    NoJump = NoMissileHits,
     All = FastClear | LowHits | NoMissileHits
 }
 
