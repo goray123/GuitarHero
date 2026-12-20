@@ -20,8 +20,6 @@ public class BluntHitBurst : MonoBehaviour
     private Vector3 origin;
     private Vector2 travel;
 
-    internal Material EffectMaterial => effectMaterial;
-
     public void Play(Vector2 direction, float scale, int sortingLayer, int sortingOrder, bool groundShock = false,
         Vector2? stretch = null, Vector2 travel = default)
     {

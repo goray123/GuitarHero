@@ -25,6 +25,7 @@ Shader "GuitarHero/Damage Flash"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
             #pragma vertex FlashVertex
             #pragma fragment FlashFragment
+            #pragma editor_sync_compilation
             #pragma multi_compile_instancing
             #pragma multi_compile _ SKINNED_SPRITE
 

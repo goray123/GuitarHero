@@ -22,7 +22,8 @@ Shader "GuitarHero/Rhythm Electricity"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile_local_fragment _ RHYTHM_EDGE RHYTHM_AURA
+            #pragma editor_sync_compilation
+            #pragma multi_compile_local_fragment _ RHYTHM_EDGE RHYTHM_AURA RHYTHM_WAKE RHYTHM_IMPACT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             TEXTURE2D(_MainTex);
@@ -91,7 +92,7 @@ Shader "GuitarHero/Rhythm Electricity"
                 float aspect = _ScreenParams.x / max(1.0, _ScreenParams.y);
                 float2 edge = min(uv, 1.0 - uv) * float2(aspect, 1.0);
                 float depth = min(edge.x, edge.y) / _Effect.x;
-                if (depth >= 1.0) return 0;
+                if (depth >= 2.04) return 0;
 
                 float along = edge.x < edge.y
                     ? uv.y + step(0.5, uv.x) * 1.91
@@ -109,7 +110,30 @@ Shader "GuitarHero/Rhythm Electricity"
                 float glow = Filament(depth - strand, 0.075) * active * 0.32;
                 glow += (1.0 - smoothstep(0.0, 0.75, depth)) * (0.08 + roughness * 0.16);
                 float fade = 1.0 - smoothstep(0.75, 1.0, depth);
-                return Light(half3(0.92, 0.035, 0.055), glow, core, _Effect.z * fade);
+
+                // 각 구간이 별도의 타이밍으로 짧게 방전되면서 화면 안쪽으로 튐.
+                float sector = along * 9.0;
+                float cell = floor(sector);
+                float clock = flow * lerp(2.1, 2.9, strength) + Hash(cell + 17.0) * 9.0;
+                float seed = cell * 9.7 + floor(clock) * 5.3;
+                float age = frac(clock);
+                float burst = step(lerp(0.79, 0.62, strength), Hash(seed)) * (1.0 - smoothstep(0.02, 0.19, age));
+                float origin = 0.32 + Hash(seed + 2.1) * 0.36;
+                float horizontal = frac(sector) - origin;
+                float flash = burst * (1.0 - smoothstep(0.025, 0.23, abs(horizontal)));
+                float reach = lerp(1.22, 1.97, Hash(seed + 7.9)) * lerp(0.57, 1.0, smoothstep(0.0, 0.065, age));
+                float path = saturate((depth - 0.28) / (reach - 0.28));
+                float kink = (Crackle(path * 5.0 + seed) - Crackle(seed)) * 0.20;
+                float drift = (Hash(seed + 1.4) - 0.5) * 0.35;
+                float offset = horizontal - path * drift - kink;
+                float bolt = smoothstep(0.18, 0.35, depth) * (1.0 - smoothstep(reach * 0.74, reach, depth));
+                bolt *= 1.0 - smoothstep(0.08, 0.24, abs(horizontal));
+
+                core = (core + Filament(depth - strand, 0.031) * flash * 0.9) * fade;
+                core += Filament(offset, 0.009) * bolt * burst;
+                glow = (glow + flash * 0.30) * fade;
+                glow += Filament(offset, 0.047) * bolt * burst * 0.44;
+                return Light(half3(0.92, 0.035, 0.055), glow, core, _Effect.z);
             }
             #elif defined(RHYTHM_AURA)
             float BodyAlpha(float2 uv)
@@ -152,19 +176,70 @@ Shader "GuitarHero/Rhythm Electricity"
                 return Light(half3(0.94, 0.025, 0.045), glow * 0.10 + inner * 0.11, core,
                     outside * _Effect.z);
             }
+            #elif defined(RHYTHM_IMPACT)
+            half4 Impact(float2 uv)
+            {
+                float2 p = uv * 2.0 - 1.0;
+                float radius = length(p);
+                float age = _Effect.x;
+                float seed = _Effect.y;
+                float heavy = _Effect.z;
+                float angle = atan2(p.y, p.x + 0.00001);
+                float cell = floor((angle + PI) * (12.0 / TWO_PI));
+                float random = Hash(cell * 7.0 + seed);
+                float rayAngle = (cell + lerp(0.30, 0.70, random)) * (TWO_PI / 12.0) - PI;
+                float2 direction = float2(cos(rayAngle), sin(rayAngle));
+                float forward = dot(p, direction);
+                float sideways = dot(p, float2(-direction.y, direction.x));
+                float reach = lerp(0.35, 0.81, random) * lerp(0.80, 1.14, saturate(direction.x * 0.5 + 0.5));
+                float tip = reach * lerp(0.66, 1.0, smoothstep(0.0, 0.44, age));
+                float root = lerp(0.045 + random * 0.06, tip * 0.84, age);
+                float jag = (Crackle(forward * 7.2 + random * 7.0) - 0.5) * min(0.12, forward * 0.35);
+                float width = lerp(0.013, 0.005, age) * lerp(0.83, 1.12, heavy);
+                float shape = smoothstep(root, root + 0.065, forward) * (1.0 - smoothstep(tip - 0.045, tip, forward));
+                float fork = sideways - jag + max(0.0, forward - tip * 0.46) * (random - 0.5) * 0.48;
+                float arc = Filament(sideways - jag, width) + Filament(fork, width * 0.48) * 0.36;
+                float life = (1.0 - smoothstep(0.28, 1.0, age));
+                float visible = step(lerp(0.25, 0.12, heavy), random) * shape * life;
+                float core = arc * visible * 0.88;
+                float glow = Filament(sideways - jag, width + 0.037) * visible * 0.37;
+                float fleckTip = tip + 0.04 + age * 0.08;
+                float fleck = 1.0 - smoothstep(0.55, 1.0,
+                    length(float2((forward - fleckTip) / 0.041, (sideways - (random - 0.5) * 0.13) / 0.015)));
+                core += fleck * life * smoothstep(0.06, 0.26, age) * step(0.38, random);
+
+                float flash = (1.0 - smoothstep(0.0, 0.23, age)) * (1.0 - smoothstep(0.036, 0.20, radius));
+                float contact = Filament(p.y + p.x * 0.17, 0.016) * (1.0 - smoothstep(0.04, 0.28, abs(p.x)));
+                return Light(half3(1.0, 0.032, 0.059), glow + flash * 0.44,
+                    core + flash * (0.72 + contact * 0.45), 1.0);
+            }
             #else
+            float TrailSparks(float2 uv)
+            {
+                float position = uv.x * 11.0;
+                float cell = floor(position);
+                float clock = _Time.y * 8.5 + Hash(cell + 12.0);
+                float age = frac(clock);
+                float seed = cell * 9.3 + floor(clock) * 7.9;
+                float origin = 0.18 + Hash(seed + 3.2) * 0.64;
+                float along = frac(position) - origin;
+                float spark = step(0.60, Hash(seed)) * (1.0 - smoothstep(0.05, 0.44, age));
+                float sparkY = 0.88 + along * (Hash(seed + 1.0) - 0.5) * 2.4;
+                sparkY += (Crackle(along * 17.0 + seed) - Crackle(seed)) * 0.095;
+                float taper = 1.0 - smoothstep(0.055, 0.21, abs(along));
+                return Filament(uv.y - sparkY, 0.028) * spark * taper;
+            }
+
             half4 Trail(float2 uv, half4 tint)
             {
-                float travel = uv.x * 21.0 - _Time.y * 29.0;
-                float center = 0.57 + (Crackle(travel) - 0.5) * 0.37;
-                float distanceToLine = uv.y - center;
-                float branch = center + (Crackle(travel * 0.65 + 5.0) - 0.44) * 0.55;
-                float surge = 0.40 + 0.60 * Crackle(travel * 0.28 + 47.0);
-                float core = Filament(distanceToLine, 0.026) * surge;
-                core += Filament(uv.y - branch, 0.014) * smoothstep(0.61, 1.0, surge) * 0.68;
-                float glow = Filament(distanceToLine, 0.13) * 0.37;
-                glow += (1.0 - smoothstep(0.0, 0.46, abs(uv.y - 0.53))) * 0.29;
-                return Light(tint.rgb, glow, core, tint.a);
+                #if defined(RHYTHM_WAKE)
+                    float center = abs(uv.y - 0.5);
+                    tint.a *= 1.0 - smoothstep(0.035, 0.37, center);
+                    uv.y += 0.35;
+                #endif
+                half4 ribbon = half4(tint.rgb * tint.a, tint.a);
+                half4 sparks = Light(tint.rgb, 0.0, TrailSparks(uv), tint.a);
+                return sparks + ribbon * (1.0 - sparks.a);
             }
             #endif
 
@@ -174,6 +249,8 @@ Shader "GuitarHero/Rhythm Electricity"
                     return Edge(input.uv);
                 #elif defined(RHYTHM_AURA)
                     return Aura(input.uv);
+                #elif defined(RHYTHM_IMPACT)
+                    return Impact(input.uv);
                 #else
                     return Trail(input.uv, input.color);
                 #endif

@@ -68,6 +68,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private Vector2 auraFrameCenter;
     private readonly Vector2[] auraUVs = new Vector2[4];
     private TrailRenderer movementTrail;
+    private Material movementTrailMaterial;
     private RhythmStage? movementTrailStage;
     private Vector3 lastTrailPosition;
     private GameObject edgeOverlayRoot;
@@ -176,6 +177,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         if (auraMesh != null) Destroy(auraMesh);
         if (auraMaterial != null) Destroy(auraMaterial);
         if (movementTrail != null) Destroy(movementTrail.gameObject);
+        if (movementTrailMaterial != null) Destroy(movementTrailMaterial);
         if (edgeOverlayRoot != null) Destroy(edgeOverlayRoot);
         if (edgeMaterial != null) Destroy(edgeMaterial);
     }
@@ -295,7 +297,9 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         root.transform.SetParent(transform, false);
         root.transform.localPosition = Vector3.up * movementTrailHeight;
         movementTrail = root.GetComponent<TrailRenderer>();
-        movementTrail.sharedMaterial = material;
+        movementTrailMaterial = new Material(material);
+        movementTrailMaterial.EnableKeyword("RHYTHM_WAKE");
+        movementTrail.sharedMaterial = movementTrailMaterial;
         movementTrail.alignment = LineAlignment.View;
         movementTrail.textureMode = LineTextureMode.Stretch;
         movementTrail.minVertexDistance = 0.045f;
@@ -418,8 +422,9 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
         var aimingBody = chordStrike != null ? chordStrike.AimRenderer : null;
         if (aimingBody != null && aimingBody.enabled) body = aimingBody;
         bool bodyVisible = alive && body != null && body.enabled && !body.forceRenderingOff && body.sprite != null;
-        auraRenderer.enabled = bodyVisible && stage >= RhythmStage.Normal;
-        if (auraRenderer.enabled) RefreshAura(body, flowTime);
+        bool showAura = bodyVisible && stage >= RhythmStage.Normal;
+        if (showAura) RefreshAura(body, flowTime);
+        auraRenderer.enabled = showAura;
 
         if (bodyVisible && rhythm.CurrentGauge > 0f)
             RefreshMovementTrail(body, stage);

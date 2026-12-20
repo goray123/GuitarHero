@@ -212,7 +212,7 @@ public static class AttackVisualsValidation
                 rightBounds[0].y > rightBounds[1].y,
                 "Return swing stays low, overhead swing rises, and the slam has a tall trail");
             Check(playerSprite.sprite.name == "BasicAttack_3_07" &&
-                Object.FindObjectsByType<BluntHitBurst>(FindObjectsSortMode.None).Length == 2,
+                Object.FindObjectsByType<ElectricHitBurst>(FindObjectsSortMode.None).Length == 2,
                 "Each slam preview triggers one impact and uses the contact pose");
 
             animator.SetFloat("AttackProgress", 0.8f);
@@ -236,6 +236,8 @@ public static class AttackVisualsValidation
             Check(attack.CurrentAttackSpeedMultiplier > 1f && attack.SwingProgress > 0.78f &&
                 renderer.enabled && playerSprite.sprite.name.StartsWith("BasicAttack_2_"),
                 "The new sprite and trail stay aligned at a higher rhythm attack speed");
+            Check(Vector3.Distance(renderer.bounds.size, rightBounds[1]) < 0.0001f,
+                "FEVER retains the original attack sweep dimensions");
             Check(echoRenderer.enabled && Get<SpriteRenderer>(echo, "echo").sprite == playerSprite.sprite &&
                 echoMesh.vertexCount == mesh.vertexCount && Vector3.Distance(echoMesh.bounds.size, renderer.bounds.size) < 0.0001f,
                 "The effector replays the new sprite and trail together");
@@ -255,6 +257,7 @@ public static class AttackVisualsValidation
             Call(trail, "LateUpdate");
             float whiffAlpha = TotalAlpha(mesh);
             double noPulse = Get<double>(trail, "pulseStartedAt");
+            int burstsBeforeHit = Object.FindObjectsByType<ElectricHitBurst>(FindObjectsSortMode.None).Length;
             Check(target.GetComponent<EnemyHitFlash>() == null && double.IsNegativeInfinity(noPulse),
                 "A whiff draws the swing without flashing a target or pulsing the trail");
             Capture(camera, "attack-trail-whiff");
@@ -263,6 +266,10 @@ public static class AttackVisualsValidation
             var flash = target.GetComponent<EnemyHitFlash>();
             Check(health.CurrentHealth < health.MaxHealth && flash != null && FlashVisible(flash),
                 "Accepted damage flashes the struck enemy immediately");
+            var impactBursts = Object.FindObjectsByType<ElectricHitBurst>(FindObjectsSortMode.None);
+            Check(impactBursts.Length == burstsBeforeHit + 1 && Array.Exists(impactBursts,
+                burst => burst.GetComponent<MeshRenderer>().sharedMaterial.IsKeywordEnabled("RHYTHM_IMPACT")),
+                "A confirmed hit creates the red spark burst");
             Check(Time.timeScale == 0f && TotalAlpha(mesh) > whiffAlpha,
                 "Confirmed damage brightens the trail while the hit pose is frozen");
             Capture(camera, "attack-trail-impact");
@@ -270,7 +277,8 @@ public static class AttackVisualsValidation
             double pulseStart = Get<double>(trail, "pulseStartedAt");
             float frozenProgress = attack.SwingProgress;
             attack.TryHit(attack.CurrentAttackHitbox, target.GetComponent<BoxCollider2D>());
-            Check(Get<double>(flash, "startedAt") == flashStart && Get<double>(trail, "pulseStartedAt") == pulseStart,
+            Check(Get<double>(flash, "startedAt") == flashStart && Get<double>(trail, "pulseStartedAt") == pulseStart &&
+                Object.FindObjectsByType<ElectricHitBurst>(FindObjectsSortMode.None).Length == impactBursts.Length,
                 "Repeated contact in the same swing does not restart either flash");
             source.flipX = true;
             Call(flash, "LateUpdate");

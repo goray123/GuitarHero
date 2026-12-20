@@ -4,8 +4,8 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerAttack))]
 public class PlayerHitEffects : MonoBehaviour
 {
-    [SerializeField] private BluntHitBurst hitEffectPrefab;
-    [SerializeField] private BluntHitBurst slamEffectPrefab;
+    [SerializeField] private Material electricImpactMaterial;
+    [SerializeField] private Material groundMaterial;
     [Tooltip("1, 2타 이펙트 크기 배율")]
     [SerializeField, Min(0.01f)] private float basicScale = 1f;
     [Tooltip("3타 이펙트 크기 배율")]
@@ -79,10 +79,8 @@ public class PlayerHitEffects : MonoBehaviour
 
     private void OnDiveStarted(bool enhanced)
     {
-        if (playerSprite == null) return;
-        var source = slamEffectPrefab != null ? slamEffectPrefab : hitEffectPrefab;
-        if (source == null || source.EffectMaterial == null) return;
-        if (diveVisuals == null) CreateDiveEffects(source.EffectMaterial);
+        if (playerSprite == null || groundMaterial == null) return;
+        if (diveVisuals == null) CreateDiveEffects(groundMaterial);
 
         diveTrailSamples.Clear();
         diveTrailWidth = enhanced ? 0.31f : 0.23f;
@@ -193,51 +191,35 @@ public class PlayerHitEffects : MonoBehaviour
             return;
         }
 
-        if (slamEffectPrefab != null)
-        {
-            // Place the flash at the guitar body in the landing sprite.
-            float facing = playerSprite != null && playerSprite.flipX ? -1f : 1f;
-            point.x += 0.77f * facing * Mathf.Abs(transform.lossyScale.x);
-            BluntHitBurst effect = Instantiate(slamEffectPrefab, point, Quaternion.identity);
-            effect.Play(Vector2.right, 1f, playerSprite != null ? playerSprite.sortingLayerID : 0,
-                (playerSprite != null ? playerSprite.sortingOrder : 0) + sortingOrderOffset);
-            return;
-        }
-
-        if (hitEffectPrefab == null) return;
-        // 지면 양옆으로 퍼지는 먼지. 명중 여부와 관계없이 착지를 표현.
-        SpawnGroundShock(point + Vector2.left * 0.25f, Vector2.left);
-        SpawnGroundShock(point + Vector2.right * 0.25f, Vector2.right);
+        // 기타가 바닥에 닿는 위치에서 착지 스파크를 발생시킴.
+        float facing = playerSprite != null && playerSprite.flipX ? -1f : 1f;
+        point.x += 0.77f * facing * Mathf.Abs(transform.lossyScale.x);
+        PlayElectricImpact(point, new Vector2(facing, 0.25f), landingScale, true);
     }
 
     private void SpawnRockAndRollImpact(Vector2 groundCenter, Vector2 size, float facing)
     {
-        var prefab = slamEffectPrefab != null ? slamEffectPrefab : hitEffectPrefab;
-        if (prefab == null || prefab.EffectMaterial == null || rockFissureSprite == null || rockPillarSprite == null) return;
+        if (groundMaterial == null || rockFissureSprite == null || rockPillarSprite == null) return;
         int layer = playerSprite != null ? playerSprite.sortingLayerID : 0;
         int playerOrder = playerSprite != null ? playerSprite.sortingOrder : 0;
         var impact = new GameObject("Rock and Roll Ground Impact").AddComponent<RockAndRollGroundImpact>();
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(impact.gameObject, gameObject.scene);
         impact.transform.position = groundCenter;
-        impact.Play(rockFissureSprite, rockPillarSprite, rockShardSprite, prefab.EffectMaterial,
+        impact.Play(rockFissureSprite, rockPillarSprite, rockShardSprite, groundMaterial,
             layer, playerOrder - 1, playerOrder + sortingOrderOffset, size, facing);
     }
 
-    private void SpawnGroundShock(Vector2 point, Vector2 direction)
+    private void PlayElectricImpact(Vector2 point, Vector2 direction, float scale, bool heavy)
     {
-        BluntHitBurst effect = Instantiate(hitEffectPrefab, point, Quaternion.identity);
-        effect.Play(direction, landingScale,
+        ElectricHitBurst.Play(this, electricImpactMaterial, point, direction, scale,
             playerSprite != null ? playerSprite.sortingLayerID : 0,
-            (playerSprite != null ? playerSprite.sortingOrder : 0) + sortingOrderOffset, true);
+            (playerSprite != null ? playerSprite.sortingOrder : 0) + sortingOrderOffset, heavy);
     }
 
     // 적마다 명중한 위치에 생성하고, 무기나 적의 이동과 분리
     private void OnHit(Vector2 point, Vector2 direction, int comboStep)
     {
-        if (hitEffectPrefab == null) return;
-        BluntHitBurst effect = Instantiate(hitEffectPrefab, point, Quaternion.identity);
-        effect.Play(direction, comboStep == 3 ? thirdScale : basicScale,
-            playerSprite != null ? playerSprite.sortingLayerID : 0,
-            (playerSprite != null ? playerSprite.sortingOrder : 0) + sortingOrderOffset);
+        bool heavy = comboStep == 3;
+        PlayElectricImpact(point, direction, heavy ? thirdScale : basicScale, heavy);
     }
 }

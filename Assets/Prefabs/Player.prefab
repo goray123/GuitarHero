@@ -507,8 +507,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 49f415d7453743a794fdaaf168db3443, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHitEffects
-  slamEffectPrefab: {fileID: 8982713638201100070, guid: ab59c81d8db54cb88a4cf1d95af7c604, type: 3}
-  hitEffectPrefab: {fileID: 8982713638201100070, guid: f90ea5733602bb54eb63e768b924339d, type: 3}
+  electricImpactMaterial: {fileID: 2100000, guid: 0d29b004adfe4b13be0b50e54be20a4e, type: 2}
+  groundMaterial: {fileID: 2100000, guid: 79b2395e942268043b3f84483c49c138, type: 2}
   basicScale: 1
   thirdScale: 1.5
   sortingOrderOffset: 8
@@ -685,10 +685,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAttackTrail
   trailMaterial: {fileID: 2100000, guid: 5cc82bfd92cc4d348a852830120869d3, type: 2}
-  basicColor: {r: 0.89, g: 0.025, b: 0.065, a: 0.8}
-  thirdColor: {r: 1, g: 0.07, b: 0.075, a: 0.91}
-  rhythmReach: {x: 1, y: 1.22}
-  rhythmWidth: {x: 0.82, y: 1.65}
+  basicColor: {r: 0.89, g: 0.025, b: 0.065, a: 0.75}
+  thirdColor: {r: 1, g: 0.07, b: 0.075, a: 0.85}
   fadeDuration: 0.07
   comboFadeDuration: 0.11
   hitPulseDuration: 0.045
@@ -737,7 +735,7 @@ MonoBehaviour:
   - {fileID: 875699778, guid: 95ab221a886fefe41b2489450d4f3a46, type: 3}
   - {fileID: 1806943957, guid: 95ab221a886fefe41b2489450d4f3a46, type: 3}
   trailMaterial: {fileID: 2100000, guid: 79b2395e942268043b3f84483c49c138, type: 2}
-  hitEffect: {fileID: 8982713638201100070, guid: f90ea5733602bb54eb63e768b924339d, type: 3}
+  electricImpactMaterial: {fileID: 2100000, guid: 0d29b004adfe4b13be0b50e54be20a4e, type: 2}
   turnsPerSecond: 2.5
   stormColor: {r: 0.66, g: 0.72, b: 1, a: 0.78}
 --- !u!114 &900300017

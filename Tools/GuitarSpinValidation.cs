@@ -305,7 +305,7 @@ public static class GuitarSpinValidation
         Camera camera = null;
         if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
         {
-            foreach (var burst in Object.FindObjectsByType<BluntHitBurst>(FindObjectsSortMode.None))
+            foreach (var burst in Object.FindObjectsByType<ElectricHitBurst>(FindObjectsSortMode.None))
                 burst.gameObject.SetActive(false);
             camera = new GameObject("Spin Preview", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
             camera.orthographic = true;

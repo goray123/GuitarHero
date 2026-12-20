@@ -9,7 +9,7 @@ public class PlayerGuitarSpinVisual : MonoBehaviour
     [Tooltip("현재 주인공이 기타를 든 자세. 한 바퀴의 각도에 맞춰 재생")]
     [SerializeField] private Sprite[] spinFrames;
     [SerializeField] private Material trailMaterial;
-    [SerializeField] private BluntHitBurst hitEffect;
+    [SerializeField] private Material electricImpactMaterial;
     [Tooltip("초당 회전 수. 물리 몸체와 콜라이더는 회전시키지 않음")]
     [SerializeField, Min(0.1f)] private float turnsPerSecond = 2.5f;
     [SerializeField] private Color stormColor = new Color(0.66f, 0.72f, 1f, 0.78f);
@@ -88,9 +88,8 @@ public class PlayerGuitarSpinVisual : MonoBehaviour
 
     private void OnHit(Vector2 point, Vector2 direction)
     {
-        if (hitEffect == null) return;
-        BluntHitBurst burst = Instantiate(hitEffect, point, Quaternion.identity);
-        burst.Play(direction, 0.35f, character.sortingLayerID, character.sortingOrder + 12);
+        ElectricHitBurst.Play(this, electricImpactMaterial, point, direction, 0.45f,
+            character.sortingLayerID, character.sortingOrder + 12);
     }
 
     private void LateUpdate()
