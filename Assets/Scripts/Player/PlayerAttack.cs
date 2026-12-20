@@ -17,22 +17,23 @@ public class PlayerAttack : MonoBehaviour
 
     [Header("Attack 1 and 2 Timing (Seconds)")]
     [Tooltip("1, 2타 공통 선딜레이")]
-    [SerializeField, Min(0.01f)] private float basicWindupTime = 0.125f;
-    [Tooltip("1, 2타 공통 히트박스 활성 시간")]
-    [SerializeField, Min(0.01f)] private float basicActiveTime = 0.125f;
+    [SerializeField, Min(0.01f)] private float basicWindupTime = 0.24f;
+    [Tooltip("1, 2타 공통 휘두르기 구간. 이 구간 안에서 접촉 판정이 시작됨")]
+    [SerializeField, Min(0.01f)] private float basicActiveTime = 0.17f;
     [Tooltip("1, 2타 공통 후딜레이. 선딜레이와 후딜레이 중 슬라이드로 취소 가능")]
-    [SerializeField, Min(0f)] private float basicRecoveryTime = 0.125f;
+    [SerializeField, Min(0f)] private float basicRecoveryTime = 0.19f;
     [Tooltip("휘두르기 시작 후 실제 접촉 판정까지의 시간")]
-    [SerializeField, Min(0f)] private float basicContactDelay = 0.025f;
+    [SerializeField, Min(0f)] private float basicContactDelay = 0.055f;
 
     [Header("Attack 3 Timing (Seconds)")]
-    [SerializeField, Min(0.01f)] private float thirdWindupTime = 0.375f;
-    [SerializeField, Min(0.01f)] private float thirdActiveTime = 0.125f;
+    [SerializeField, Min(0.01f)] private float thirdWindupTime = 0.44f;
+    [SerializeField, Min(0.01f)] private float thirdActiveTime = 0.2f;
     [Tooltip("공중 낙하 공격이 착지한 뒤 히트박스를 유지할 시간")]
-    [SerializeField, Min(0f)] private float thirdLandingActiveTime = 0.125f;
+    [SerializeField, Min(0f)] private float thirdLandingActiveTime = 0.2f;
     [Tooltip("3타 후딜레이. 선딜레이와 후딜레이 중 슬라이드로 취소 가능")]
-    [SerializeField, Min(0f)] private float thirdRecoveryTime = 0.125f;
-    [SerializeField, Min(0f)] private float thirdContactDelay = 0.02f;
+    [SerializeField, Min(0f)] private float thirdRecoveryTime = 0.26f;
+    [Tooltip("내려찍기 시작부터 접촉 판정까지의 시간")]
+    [SerializeField, Min(0f)] private float thirdContactDelay = 0.04f;
 
     [Header("Up / Down Attack Timing (Seconds)")]
     [Tooltip("윗공격과 아랫공격의 공통 선딜레이")]
@@ -41,6 +42,8 @@ public class PlayerAttack : MonoBehaviour
     [SerializeField, Min(0.01f)] private float directionalActiveTime = 0.15f;
     [Tooltip("윗공격과 아랫공격의 공통 후딜레이")]
     [SerializeField, Min(0f)] private float directionalRecoveryTime = 0.15f;
+    [Tooltip("윗공격과 아랫공격의 휘두르기 시작부터 접촉 판정까지의 시간")]
+    [SerializeField, Min(0f)] private float directionalContactDelay = 0.075f;
 
     [Header("Attack 3 Movement")]
     [Tooltip("방향키와 함께 3타를 시작할 때 정점까지 이동할 가로 거리")]
@@ -122,9 +125,11 @@ public class PlayerAttack : MonoBehaviour
     private bool swingStarted;
     private bool slamPresented;
 
-    // 원본 스프라이트의 준비 / 휘두르기 / 마무리 구간 경계
+    // 24fps 클립에서 휘두르기 시작, 접촉 자세, 후딜 시작에 해당하는 프레임.
     private static readonly float[] SwingStarts = { 8f / 20f, 7f / 20f, 10f / 24f };
+    private static readonly float[] BasicContactPoses = { 15f / 20f, 10f / 20f };
     private static readonly float[] SwingEnds = { 18f / 20f, 18f / 20f, 18f / 24f };
+    private const float BasicSwingAtContact = 0.78f;
 
     public bool IsAttacking => isAttacking;
     // 잔상은 공격 시작 시 고정한 피해 배율과 타격 번호를 사용.
@@ -273,8 +278,7 @@ public class PlayerAttack : MonoBehaviour
             swingStarted = true;
             SwingStarted?.Invoke(comboStep);
         }
-        float contactDelay = Mathf.Min(contactDelayDuration, activeDuration * 0.5f);
-        isDamageActive = isAttacking && currentTime >= windupEndTime + contactDelay && currentTime < activeEndTime;
+        isDamageActive = isAttacking && currentTime >= windupEndTime + contactDelayDuration && currentTime < activeEndTime;
         animator.SetBool("IsAttacking", isAttacking || (rockAndRoll != null && rockAndRoll.IsPresenting));
         UpdateHitboxes();
         UpdateAnimation(currentTime);
@@ -435,7 +439,8 @@ public class PlayerAttack : MonoBehaviour
         activeDuration = active;
         recoveryDuration = Mathf.Max(0f, directional ? directionalRecoveryTime : third ? thirdRecoveryTime : basicRecoveryTime) / attackSpeedMultiplier;
         landingActiveDuration = Mathf.Max(0f, thirdLandingActiveTime) / attackSpeedMultiplier;
-        contactDelayDuration = Mathf.Max(0f, third ? thirdContactDelay : basicContactDelay) / attackSpeedMultiplier;
+        float contactDelay = directional ? directionalContactDelay : third ? thirdContactDelay : basicContactDelay;
+        contactDelayDuration = Mathf.Clamp(contactDelay / attackSpeedMultiplier, 0f, activeDuration * 0.5f);
         advanceDistance = Mathf.Max(0f, thirdAdvanceDistance);
         hopHeight = Mathf.Max(0f, thirdHopHeight);
         attackStartTime = currentTime;
@@ -464,9 +469,25 @@ public class PlayerAttack : MonoBehaviour
         float swingEnd = verticalAttackDirection != 0f ? 4f / 6f : SwingEnds[comboStep - 1];
         float progress;
         if (currentTime < windupEndTime)
-            progress = Mathf.Lerp(0f, swingStart, Mathf.InverseLerp(attackStartTime, windupEndTime, currentTime));
+        {
+            float windup = Mathf.InverseLerp(attackStartTime, windupEndTime, currentTime);
+            // 준비 자세까지 올라간 뒤 끝에서 힘을 모으는 시간을 확보.
+            if (IsBasicComboAttack) windup *= 2f - windup;
+            progress = Mathf.Lerp(0f, swingStart, windup);
+        }
         else if (currentTime < activeEndTime)
-            progress = Mathf.Lerp(swingStart, swingEnd, SwingProgressAt(currentTime));
+        {
+            float swing = SwingProgressAt(currentTime);
+            if (IsBasicComboAttack)
+            {
+                float contactPose = BasicContactPoses[comboStep - 1];
+                progress = swing < BasicSwingAtContact ?
+                    Mathf.Lerp(swingStart, contactPose, swing / BasicSwingAtContact) :
+                    Mathf.Lerp(contactPose, swingEnd, Mathf.InverseLerp(BasicSwingAtContact, 1f, swing));
+            }
+            else
+                progress = Mathf.Lerp(swingStart, swingEnd, swing);
+        }
         else
             progress = Mathf.Lerp(swingEnd, 1f, Mathf.InverseLerp(activeEndTime, attackEndTime, currentTime));
         // Inspector의 각 구간 시간에 애니메이션도 맞춤
@@ -475,8 +496,20 @@ public class PlayerAttack : MonoBehaviour
 
     private float SwingProgressAt(float currentTime)
     {
-        if (comboStep != 3)
-            return Mathf.InverseLerp(windupEndTime, windupEndTime + activeDuration, currentTime);
+        if (comboStep == 0)
+            return Mathf.InverseLerp(windupEndTime, activeEndTime, currentTime);
+        if (comboStep < 3)
+        {
+            // 트레일과 자세가 같은 시각에 가속하고, 접촉 후에는 관성으로 천천히 마무리.
+            float contactTime = windupEndTime + contactDelayDuration;
+            if (currentTime < contactTime)
+            {
+                float approach = Mathf.InverseLerp(windupEndTime, contactTime, currentTime);
+                return BasicSwingAtContact * approach * approach;
+            }
+            float followThrough = Mathf.InverseLerp(contactTime, activeEndTime, currentTime);
+            return Mathf.Lerp(BasicSwingAtContact, 1f, followThrough * followThrough);
+        }
         if (slamPresented)
             return 1f;
 

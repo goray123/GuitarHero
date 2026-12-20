@@ -47,7 +47,7 @@ public static class AttackVisualsValidation
         owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
     private static T Get<T>(object owner, string name) => (T)Field(owner, name).GetValue(owner);
     private static void Set(object owner, string name, object value) => Field(owner, name).SetValue(owner, value);
-    private static void Call(object owner, string name, params object[] args) =>
+    private static object Call(object owner, string name, params object[] args) =>
         owner.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(owner, args);
 
     private static Task NextFrame()
@@ -94,6 +94,28 @@ public static class AttackVisualsValidation
         float sum = 0f;
         foreach (Color color in mesh.colors) sum += color.a;
         return sum;
+    }
+
+    private static void CheckBasicContactPose(PlayerAttack attack, int step, string expectedPose)
+    {
+        Call(attack, "StopAttack");
+        Set(attack, "movement", null);
+        Set(attack, "comboStep", step - 1);
+        Call(attack, "StartAttack", Time.time, 1f);
+        float start = Get<float>(attack, "windupEndTime");
+        float delay = Get<float>(attack, "contactDelayDuration");
+        float contact = start + delay;
+        float halfway = (float)Call(attack, "SwingProgressAt", start + delay * 0.5f);
+        Call(attack, "UpdateAttack", contact - 0.001f);
+        bool inactiveBeforeContact = !attack.IsDamageActive;
+        Call(attack, "UpdateAttack", contact + 0.001f);
+        attack.GetComponent<Animator>().Update(0f);
+        var sprite = attack.GetComponent<SpriteRenderer>();
+        bool reachesImpact = attack.IsDamageActive && sprite.sprite.name == expectedPose;
+        Call(attack, "UpdateAttack", contact + (Get<float>(attack, "activeEndTime") - contact) * 0.5f);
+        attack.GetComponent<Animator>().Update(0f);
+        Check(inactiveBeforeContact && reachesImpact && sprite.sprite.name == expectedPose && halfway < 0.25f,
+            $"Attack {step} accelerates into the contact pose and carries it through the swing at {attack.CurrentAttackSpeedMultiplier:0.##}x");
     }
 
     private static bool FlashVisible(EnemyHitFlash flash)
@@ -166,6 +188,8 @@ public static class AttackVisualsValidation
 
             var animator = player.GetComponent<Animator>();
             var playerSprite = player.GetComponent<SpriteRenderer>();
+            CheckBasicContactPose(attack, 1, "BasicAttack_1_06");
+            CheckBasicContactPose(attack, 2, "BasicAttack_2_04");
             Vector3[] rightBounds = new Vector3[3];
             foreach (int step in new[] { 1, 2, 3 })
             {
@@ -194,11 +218,13 @@ public static class AttackVisualsValidation
             animator.SetFloat("AttackProgress", 0.8f);
             animator.Play("Base Layer.PlayerRockAndRoll");
             animator.Update(0f);
-            Check(playerSprite.sprite.name.StartsWith("Player_attack3_"), "RockAndRoll still uses its original clip");
+            Check(AssetDatabase.GetAssetPath(playerSprite.sprite) == "Assets/Characters/Player/PC_RockAndRoll.png",
+                "RockAndRoll uses its dedicated sprite sheet during the slam");
 
             var rhythm = player.GetComponent<PlayerRhythmGauge>();
             rhythm.enabled = true;
             Call(rhythm, "SetGauge", 1000f);
+            CheckBasicContactPose(attack, 2, "BasicAttack_2_04");
             var echo = player.GetComponent<PlayerEffector>();
             Set(echo, "echoDelay", 0f);
             echo.SetEnabled(true);
@@ -207,7 +233,7 @@ public static class AttackVisualsValidation
             Call(echo, "LateUpdate");
             MeshRenderer echoRenderer = Get<MeshRenderer>(echo, "echoTrailRenderer");
             Mesh echoMesh = Get<Mesh>(echo, "echoTrailMesh");
-            Check(attack.CurrentAttackSpeedMultiplier > 1f && Mathf.Abs(attack.SwingProgress - 0.6f) < 0.001f &&
+            Check(attack.CurrentAttackSpeedMultiplier > 1f && attack.SwingProgress > 0.78f &&
                 renderer.enabled && playerSprite.sprite.name.StartsWith("BasicAttack_2_"),
                 "The new sprite and trail stay aligned at a higher rhythm attack speed");
             Check(echoRenderer.enabled && Get<SpriteRenderer>(echo, "echo").sprite == playerSprite.sprite &&
@@ -275,7 +301,9 @@ public static class AttackVisualsValidation
 
             Time.timeScale = 1f;
             StartSwing(attack, 1);
-            Set(attack, "windupEndTime", Time.time - Get<float>(attack, "activeDuration") - 0.01f);
+            Set(attack, "activeEndTime", Time.time);
+            Set(attack, "attackEndTime", Time.time + 0.2f);
+            Call(trail, "LateUpdate");
             await WaitReal(0.12f);
             Check(!renderer.enabled, "The trail fades out after the swing");
             StartSwing(attack, 2);

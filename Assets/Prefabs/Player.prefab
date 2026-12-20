@@ -428,18 +428,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAttack
   inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
-  basicWindupTime: 0.2
-  basicActiveTime: 0.3
-  basicRecoveryTime: 0.1
-  basicContactDelay: 0.1
-  thirdWindupTime: 0.4
-  thirdActiveTime: 0.3
-  thirdLandingActiveTime: 0.3
-  thirdRecoveryTime: 0.2
-  thirdContactDelay: 0.3
+  basicWindupTime: 0.24
+  basicActiveTime: 0.17
+  basicRecoveryTime: 0.19
+  basicContactDelay: 0.055
+  thirdWindupTime: 0.44
+  thirdActiveTime: 0.2
+  thirdLandingActiveTime: 0.2
+  thirdRecoveryTime: 0.26
+  thirdContactDelay: 0.04
   directionalWindupTime: 0.15
   directionalActiveTime: 0.15
   directionalRecoveryTime: 0.15
+  directionalContactDelay: 0.075
   thirdAdvanceDistance: 1.5
   thirdHopHeight: 0.7
   thirdAttackFallSpeed: 20
@@ -693,7 +694,9 @@ MonoBehaviour:
   basicColor: {r: 1, g: 0.66, b: 0.3, a: 0.75}
   thirdColor: {r: 1, g: 0.42, b: 0.18, a: 0.85}
   fadeDuration: 0.07
+  comboFadeDuration: 0.11
   hitPulseDuration: 0.045
+  thirdHitPulseDuration: 0.085
   sortingOrderOffset: 4
 --- !u!114 &6699514772750210337
 MonoBehaviour:

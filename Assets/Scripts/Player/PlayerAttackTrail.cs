@@ -8,7 +8,11 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     [SerializeField] private Color basicColor = new Color(1f, 0.66f, 0.3f, 0.75f);
     [SerializeField] private Color thirdColor = new Color(1f, 0.42f, 0.18f, 0.85f);
     [SerializeField, Min(0.01f)] private float fadeDuration = 0.07f;
+    [Tooltip("일반 콤보의 휘두르기 끝에서 트레일이 사라지는 시간")]
+    [SerializeField, Min(0.01f)] private float comboFadeDuration = 0.11f;
     [SerializeField, Min(0.01f)] private float hitPulseDuration = 0.045f;
+    [Tooltip("3타가 명중했을 때 트레일이 밝아졌다 돌아오는 실제 시간")]
+    [SerializeField, Min(0.01f)] private float thirdHitPulseDuration = 0.085f;
     [SerializeField] private int sortingOrderOffset = 4;
 
     private const int Segments = 32;
@@ -31,6 +35,8 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     private Color swingColor;
     private float fadeStartedAt;
     private float fadeTime;
+    private float pulseTime;
+    private float fadeStartProgress;
     private double pulseStartedAt = double.NegativeInfinity;
     private bool directionalSwing;
     private bool playing;
@@ -112,7 +118,9 @@ public sealed class PlayerAttackTrail : MonoBehaviour
         mesh.RecalculateBounds();
         swingColor = comboStep == 3 ? thirdColor : basicColor;
         fadeStartedAt = float.PositiveInfinity;
-        fadeTime = fadeDuration / Mathf.Max(0.01f, attack.CurrentAttackSpeedMultiplier);
+        fadeTime = (directionalSwing ? fadeDuration : comboFadeDuration) / attack.CurrentAttackSpeedMultiplier;
+        fadeStartProgress = comboStep == 1 || comboStep == 2 ? 0.9f : 1f;
+        pulseTime = comboStep == 3 ? thirdHitPulseDuration : hitPulseDuration;
         pulseStartedAt = double.NegativeInfinity;
         playing = true;
         LateUpdate();
@@ -134,7 +142,7 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     private void BuildGuitarSweep(int comboStep)
     {
         Vector2[] path = SweepPaths[comboStep - 1];
-        float maxWidth = comboStep == 3 ? 0.38f : comboStep == 2 ? 0.23f : 0.30f;
+        float maxWidth = comboStep == 3 ? 0.47f : comboStep == 2 ? 0.29f : 0.38f;
         for (int segment = 0; segment <= Segments; segment++)
         {
             float t = segment / (float)Segments;
@@ -170,12 +178,13 @@ public sealed class PlayerAttackTrail : MonoBehaviour
             return;
         }
         float progress = attack.SwingProgress;
-        if (progress >= 1f && float.IsPositiveInfinity(fadeStartedAt))
+        if (progress >= fadeStartProgress && float.IsPositiveInfinity(fadeStartedAt))
             fadeStartedAt = Time.time;
-        float opacity = 1f - Mathf.Clamp01((Time.time - fadeStartedAt) / Mathf.Max(0.01f, fadeTime));
+        float fade = Mathf.Clamp01((Time.time - fadeStartedAt) / Mathf.Max(0.01f, fadeTime));
+        float opacity = directionalSwing ? 1f - fade : 1f - Mathf.SmoothStep(0f, 1f, fade);
         // The sweep freezes with the pose; its brief impact pulse finishes in real time.
-        float pulse = 1f - Mathf.Clamp01((float)(Time.unscaledTimeAsDouble - pulseStartedAt) / Mathf.Max(0.01f, hitPulseDuration));
-        float head = directionalSwing ? progress : Mathf.Lerp(0.16f, 1.03f, progress);
+        float pulse = 1f - Mathf.Clamp01((float)(Time.unscaledTimeAsDouble - pulseStartedAt) / Mathf.Max(0.01f, pulseTime));
+        float head = directionalSwing ? progress : Mathf.Lerp(0.06f, 1.03f, progress);
         Color impactColor = new Color(1f, 0.96f, 0.82f, 1f);
         for (int ring = 0; ring < Radii.Length; ring++)
         for (int segment = 0; segment <= Segments; segment++)

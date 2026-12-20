@@ -138,15 +138,15 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Combat/BluntHitBurst.cs": {
-    "mtime": 1792850987.900785,
-    "seen": 1795082554.4715788,
-    "ast_hash": "a1b3f688c91bf66fd59764b1e76bd8d0",
+    "mtime": 1797174525.3677156,
+    "seen": 1797756129.8943312,
+    "ast_hash": "194f0ad6a8df08b3e30444aae5a58306",
     "semantic_hash": ""
   },
   "Assets/Scripts/Combat/ChordNoteProjectile.cs": {
-    "mtime": 1797082526.146096,
-    "seen": 1797082609.8570435,
-    "ast_hash": "600d26cd339dcde31e7255d099abbcfb",
+    "mtime": 1797159476.8241737,
+    "seen": 1797756129.8943312,
+    "ast_hash": "71cc0a3bc8bdbd49bc3242fb7db3a178",
     "semantic_hash": ""
   },
   "Assets/Scripts/Combat/Damageable.cs": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerAttack.cs": {
-    "mtime": 1797082526.2099853,
-    "seen": 1797082609.8570435,
-    "ast_hash": "f125e109c7b0261cc2f30c43016303b2",
+    "mtime": 1797755727.8680472,
+    "seen": 1797756129.8943312,
+    "ast_hash": "01dd215afabadf38db5e7e2d6d709141",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerAttackHitbox.cs": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerChordStrike.cs": {
-    "mtime": 1797082526.220598,
-    "seen": 1797082609.8570435,
-    "ast_hash": "bb9d763dad8566f0abfb522f7554b745",
+    "mtime": 1797159476.3113005,
+    "seen": 1797756129.8943312,
+    "ast_hash": "6a384687818fbd13e065afd8e67f321b",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerHealth.cs": {
@@ -198,21 +198,21 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerHitAudio.cs": {
-    "mtime": 1796633866.2988167,
-    "seen": 1796634961.102907,
-    "ast_hash": "3f96fdad113212f1f1c07c0b08d270e3",
+    "mtime": 1797174523.149984,
+    "seen": 1797756129.8943312,
+    "ast_hash": "10d5393ca62f5dfa4f505a56b3daabe4",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerHitCameraShake.cs": {
-    "mtime": 1795737792.7711525,
-    "seen": 1795741045.0631285,
-    "ast_hash": "605ea24f85f2983ab578e6924de8821f",
+    "mtime": 1797174523.5105553,
+    "seen": 1797756129.8943312,
+    "ast_hash": "4375016c636ba76e18093ab9be065b19",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerHitEffects.cs": {
-    "mtime": 1797082526.2425318,
-    "seen": 1797082609.8570435,
-    "ast_hash": "62b561b1d9e20f5042c17292fe49a7d0",
+    "mtime": 1797753837.27078,
+    "seen": 1797756129.8943312,
+    "ast_hash": "3480783de5fdeba3f3cec37159ecc89f",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerHitStop.cs": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerMovement.cs": {
-    "mtime": 1797082526.247533,
-    "seen": 1797082609.8570435,
-    "ast_hash": "40b6338fe08fbe986ba77affb282c80f",
+    "mtime": 1797753812.274157,
+    "seen": 1797756129.8943312,
+    "ast_hash": "04dc4c40a8c27cc92ec1bc8d8c116247",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerRhythmGauge.cs": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerRhythmGaugeUI.cs": {
-    "mtime": 1797082526.2600927,
-    "seen": 1797082609.8570435,
-    "ast_hash": "f631203c7f6d8104c5a2cdc803249730",
+    "mtime": 1797156250.6099138,
+    "seen": 1797756129.8943312,
+    "ast_hash": "d2a22cf03c0b02191664c829c7b8a009",
     "semantic_hash": ""
   },
   "Docs/\uae30\ud68d\ubb38\uc11c/assets/\ub9ac\ub4ec\uac8c\uc774\uc9c0/\uacc4\uc0b0\uacb0\uacfc.json": {
@@ -282,9 +282,9 @@
     "semantic_hash": ""
   },
   "Tools/CombatFeelValidation.cs": {
-    "mtime": 1797082526.3387337,
-    "seen": 1797082609.8570435,
-    "ast_hash": "e1990112e2994483eb06412a33000ed3",
+    "mtime": 1797174524.463111,
+    "seen": 1797756129.8943312,
+    "ast_hash": "b39f32690e4dd604465430e0e0d7b58b",
     "semantic_hash": ""
   },
   "Tools/GenerateCombatAudio.ps1": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "Tools/RhythmGaugeValidation.cs": {
-    "mtime": 1797082526.360753,
-    "seen": 1797082609.8570435,
-    "ast_hash": "09dd4ac7c68563a19ca236ee7a947f97",
+    "mtime": 1797174524.9314337,
+    "seen": 1797756129.8943312,
+    "ast_hash": "3740b06559eaa7e5ae24451c39e1f00f",
     "semantic_hash": ""
   },
   "Tools/ValidateCombatFeel.ps1": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "Assets/Effects/ChordStrike/ArtSource.txt": {
-    "mtime": 1793095096.2346911,
-    "seen": 1795082554.4715788,
-    "ast_hash": "df4ccc2b87b0a3aa04b78b0be5e4ff14",
+    "mtime": 1797152908.291811,
+    "seen": 1797756129.8943312,
+    "ast_hash": "b9de7f33490a8a9d0f3cf16b89f64fa7",
     "semantic_hash": ""
   },
   "Assets/Environment/City01/ArtSources.txt": {
@@ -390,9 +390,9 @@
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\ud0c0\uaca9\uac10 \ud29c\ub2dd.md": {
-    "mtime": 1797082526.316184,
-    "seen": 1797082609.8570435,
-    "ast_hash": "6ebcb4ff767dfac3576ae58d59b57ba5",
+    "mtime": 1797755858.1949463,
+    "seen": 1797756129.8943312,
+    "ast_hash": "edbd25281f3306513059b2393a8b7ead",
     "semantic_hash": ""
   },
   "ProjectSettings/ProjectVersion.txt": {
@@ -551,82 +551,10 @@
     "ast_hash": "cd03aa8d3ab4f3e2ff72c3b9f17380f0",
     "semantic_hash": ""
   },
-  "Assets/Characters/Player/PC_AttackSwing1.png": {
-    "mtime": 1790744976.0440328,
-    "seen": 1795082554.4715788,
-    "ast_hash": "72d7d5c8cb92f59ee718dda2f24c500c",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_AttackSwing2.png": {
-    "mtime": 1790744976.047506,
-    "seen": 1795082554.4715788,
-    "ast_hash": "1deb99808b7a9d29804e6f37266218bb",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_AttackSwing3.png": {
-    "mtime": 1790744976.0523245,
-    "seen": 1795082554.4715788,
-    "ast_hash": "e34606050184e8ca0e18d61ec6228f20",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_Death.png": {
-    "mtime": 1790744976.0554528,
-    "seen": 1795082554.4715788,
-    "ast_hash": "dbeaa4bc0e2bc2f7e754be183a3d0d87",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_Idle.png": {
-    "mtime": 1790744976.0554528,
-    "seen": 1795082554.4715788,
-    "ast_hash": "8df51ceb450d5302ae0e86b67dc6edc9",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_Jump.png": {
-    "mtime": 1790744976.0554528,
-    "seen": 1795082554.4715788,
-    "ast_hash": "1ab11834af6ded5193341734b4f5f094",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_Kneel.png": {
-    "mtime": 1790744976.0554528,
-    "seen": 1795082554.4715788,
-    "ast_hash": "d9cd33fef5ccf4691f99ffe9f4d09d75",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_Landing.png": {
-    "mtime": 1790744976.0631988,
-    "seen": 1795082554.4715788,
-    "ast_hash": "34f9d817c38a668c827c0e8c87772f46",
-    "semantic_hash": ""
-  },
   "Assets/Characters/Player/PC_MainSheet.png": {
     "mtime": 1795086018.5034156,
     "seen": 1795444692.280613,
     "ast_hash": "30a579b787c9b83d394a388e91a5f649",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_Run.png": {
-    "mtime": 1790744976.0660167,
-    "seen": 1795082554.4715788,
-    "ast_hash": "35f7c4004a8f19132c1097202c2f4e8e",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_Sheathing.png": {
-    "mtime": 1790744976.0660167,
-    "seen": 1795082554.4715788,
-    "ast_hash": "60246e969b912ba035c43b0487d53eff",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_Slide.png": {
-    "mtime": 1790744976.0713868,
-    "seen": 1795082554.4715788,
-    "ast_hash": "feaf9b9434ce666da6abd53829b73a18",
-    "semantic_hash": ""
-  },
-  "Assets/Characters/Player/PC_WallJump.png": {
-    "mtime": 1790744976.0713868,
-    "seen": 1795082554.4715788,
-    "ast_hash": "7852fe01128ca260d220fa404e4d0705",
     "semantic_hash": ""
   },
   "Assets/Characters/TrainingDummy/Gameplay/HealthBar.png": {
@@ -1248,15 +1176,15 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerAttackTrail.cs": {
-    "mtime": 1797082526.215503,
-    "seen": 1797082609.8570435,
-    "ast_hash": "7ccea14e2602d4692c762a8b833d9f8a",
+    "mtime": 1797755749.2994714,
+    "seen": 1797756129.8943312,
+    "ast_hash": "fd9ef085080450ff9d2d71f38de567fc",
     "semantic_hash": ""
   },
   "Tools/AttackVisualsValidation.cs": {
-    "mtime": 1797082526.322702,
-    "seen": 1797082609.8570435,
-    "ast_hash": "26f4d8352158c6537ca50f0c4edd492e",
+    "mtime": 1797756354.1380675,
+    "seen": 1797756382.1107311,
+    "ast_hash": "0f54cb5c1ff81e6afa944fd1941577da",
     "semantic_hash": ""
   },
   "Assets/Scripts/Characters/CombatHealthBar.cs": {
@@ -1296,9 +1224,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerGuitarSpin.cs": {
-    "mtime": 1797082526.2325191,
-    "seen": 1797082609.8570435,
-    "ast_hash": "e2f7d9a43d7cb1b605cc6592d9cec550",
+    "mtime": 1797156248.7152674,
+    "seen": 1797756129.8943312,
+    "ast_hash": "ebeb363ca4aa7c11f742bc5b638f22ca",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerGuitarSpinVisual.cs": {
@@ -1338,15 +1266,15 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/EffectorEquipment.cs": {
-    "mtime": 1797082526.2029953,
-    "seen": 1797082609.8570435,
-    "ast_hash": "619de60d86de2dd5dd5440c068baddce",
+    "mtime": 1797159607.682179,
+    "seen": 1797756129.8943312,
+    "ast_hash": "c0d6960c17206e970393d21b582cafe5",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerEffector.cs": {
-    "mtime": 1797082526.227523,
-    "seen": 1797082609.8570435,
-    "ast_hash": "0881152a142732593c87f041d7cfac35",
+    "mtime": 1797156320.2911606,
+    "seen": 1797756129.8943312,
+    "ast_hash": "9a430f40490ec1a3ce0141b1808998d4",
     "semantic_hash": ""
   },
   "Assets/Scripts/UI/EffectorMenu.cs": {
@@ -1452,27 +1380,27 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Editor/SkillMenuValidation.cs": {
-    "mtime": 1797082526.1803117,
-    "seen": 1797082609.8570435,
-    "ast_hash": "d765d083ccfb437747f24721c80b1962",
+    "mtime": 1797754073.5987816,
+    "seen": 1797756129.8943312,
+    "ast_hash": "03d93a1725798464c34201002b161538",
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/SkillEquipment.cs": {
-    "mtime": 1797082526.2670865,
-    "seen": 1797082609.8570435,
-    "ast_hash": "5da6274cf7c43b9ba1e7b1d84963dc9c",
+    "mtime": 1797753812.7228253,
+    "seen": 1797756129.8943312,
+    "ast_hash": "6ffea71307e702af1699c97675d0719d",
     "semantic_hash": ""
   },
   "Assets/Scripts/UI/BossClearMenu.cs": {
-    "mtime": 1797082569.4927628,
-    "seen": 1797082609.8570435,
-    "ast_hash": "67a50477b632624f11bc442ac5c575e4",
+    "mtime": 1797094863.0736637,
+    "seen": 1797756129.8943312,
+    "ast_hash": "38f7fca8b4ff683a87559e859edb958a",
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\uc5f0\uc8fc \uc2a4\ud0ac \uad50\uccb4 UI.md": {
-    "mtime": 1797082526.3041823,
-    "seen": 1797082609.8570435,
-    "ast_hash": "bba3f3c2ef90b61ca24c46942936ad9a",
+    "mtime": 1797754124.8148835,
+    "seen": 1797756129.8943312,
+    "ast_hash": "2f4a72823e32fda339d5279694b03d7c",
     "semantic_hash": ""
   },
   "Assets/Resources/Skills/AirShot.png": {
@@ -1506,9 +1434,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Editor/EffectorValidation.cs": {
-    "mtime": 1797082526.1713245,
-    "seen": 1797082609.8570435,
-    "ast_hash": "7a49309e3c6f8ac7123da941d8473285",
+    "mtime": 1797159513.7484746,
+    "seen": 1797756129.8943312,
+    "ast_hash": "22945700937f02670ab1fc6dd8080c64",
     "semantic_hash": ""
   },
   "Assets/Scripts/UI/BossProgress.cs": {
@@ -1518,9 +1446,9 @@
     "semantic_hash": ""
   },
   "Docs/\uc704\ud0a4/\uc774\ud399\ud130 \uc804\ud22c \uad6c\ud604.md": {
-    "mtime": 1797082526.3111832,
-    "seen": 1797082609.8570435,
-    "ast_hash": "60c5184a21463e7128789cf723847e16",
+    "mtime": 1797159514.261627,
+    "seen": 1797756129.8943312,
+    "ast_hash": "bdfa1c6417c21b3dbc8076a8e9a65c32",
     "semantic_hash": ""
   },
   "Art/BasicAttack/asset-manifest.json": {
@@ -1536,9 +1464,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Player/PlayerRockAndRoll.cs": {
-    "mtime": 1797082526.2620995,
-    "seen": 1797082609.8570435,
-    "ast_hash": "36d92e3ad03c5a8192cb1948d302a0fe",
+    "mtime": 1797753811.788137,
+    "seen": 1797756129.8943312,
+    "ast_hash": "4da642104912681acb584da8973a9188",
     "semantic_hash": ""
   },
   "Assets/Scripts/UI/BossStarIcon.cs": {
@@ -1620,9 +1548,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/Characters/Boss2FinalPatterns.cs": {
-    "mtime": 1797082530.0285606,
-    "seen": 1797082609.8570435,
-    "ast_hash": "acf02b9dfa0e850f18f5f00bb657caec",
+    "mtime": 1797090759.5312786,
+    "seen": 1797756129.8943312,
+    "ast_hash": "bd5b4c52ce358eb6e89fba6096be7b59",
     "semantic_hash": ""
   },
   "Assets/Scripts/Characters/Boss2Hanging.cs": {
@@ -1656,9 +1584,9 @@
     "semantic_hash": ""
   },
   "Assets/Scripts/UI/PlayerDeathPresentation.cs": {
-    "mtime": 1797082530.0638485,
-    "seen": 1797082609.8570435,
-    "ast_hash": "48afeae894371a457e1c8cd9742a6a35",
+    "mtime": 1797094863.598736,
+    "seen": 1797756129.8943312,
+    "ast_hash": "b0bc9f6ac68d89f9250772c60625ecb2",
     "semantic_hash": ""
   },
   "Assets/Characters/Boss2/Sprites/Attack/attack1.png": {
@@ -1782,9 +1710,75 @@
     "semantic_hash": ""
   },
   "Assets/Resources/UI/PlayerCollapse.png": {
-    "mtime": 1797082530.0135765,
-    "seen": 1797082609.8570435,
-    "ast_hash": "e54b864d4e97ab2e37e9d21f6a478b54",
+    "mtime": 1797087507.8984845,
+    "seen": 1797756129.8943312,
+    "ast_hash": "488ab67e5158263ef2de9aac703eb69a",
+    "semantic_hash": ""
+  },
+  "Art/RockAndRoll/asset-manifest.json": {
+    "mtime": 1797754334.2003076,
+    "seen": 1797756129.8943312,
+    "ast_hash": "9800500914885c8d1eb23dfc098f5939",
+    "semantic_hash": ""
+  },
+  "Assets/Scripts/Combat/ChordNoteVisual.cs": {
+    "mtime": 1797157031.6354089,
+    "seen": 1797756129.8943312,
+    "ast_hash": "fedab13c22d86b2eee479bab4ebec82b",
+    "semantic_hash": ""
+  },
+  "Assets/Scripts/Combat/ChordStrikeImpact.cs": {
+    "mtime": 1797152782.0333304,
+    "seen": 1797756129.8943312,
+    "ast_hash": "d4bc383e665b3001ce607617fe985546",
+    "semantic_hash": ""
+  },
+  "Assets/Scripts/Combat/RockAndRollGroundImpact.cs": {
+    "mtime": 1797754073.0994964,
+    "seen": 1797756129.8943312,
+    "ast_hash": "66c1336c2cfcd5315b297dab55ca803a",
+    "semantic_hash": ""
+  },
+  "Assets/Characters/Player/PC_RockAndRoll.png": {
+    "mtime": 1797754017.487064,
+    "seen": 1797756129.8943312,
+    "ast_hash": "49fdf72811ec9f693ce9888d7bfe046e",
+    "semantic_hash": ""
+  },
+  "Assets/Effects/BluntHit/RockAndRollCrater.png": {
+    "mtime": 1797177092.2139091,
+    "seen": 1797756129.8943312,
+    "ast_hash": "c28bd48ebc02f04471ab86feb13520a6",
+    "semantic_hash": ""
+  },
+  "Assets/Effects/BluntHit/RockAndRollFissure.png": {
+    "mtime": 1797754017.490596,
+    "seen": 1797756129.8943312,
+    "ast_hash": "c40c6e9914c5fbe1d019326f7a9e8cc1",
+    "semantic_hash": ""
+  },
+  "Assets/Effects/BluntHit/RockAndRollNotePillar.png": {
+    "mtime": 1797754017.4895961,
+    "seen": 1797756129.8943312,
+    "ast_hash": "f7a613b5df5180ed2627510a02de852a",
+    "semantic_hash": ""
+  },
+  "Assets/Effects/BluntHit/RockAndRollShard.png": {
+    "mtime": 1797177092.216104,
+    "seen": 1797756129.8943312,
+    "ast_hash": "a1fcc757a734502717c70404dc5d2bf8",
+    "semantic_hash": ""
+  },
+  "Assets/Effects/ChordStrike/ChordStrikeImpact.png": {
+    "mtime": 1797152881.7774498,
+    "seen": 1797756129.8943312,
+    "ast_hash": "db19d5a4c174c2d92d6d1237fe24116d",
+    "semantic_hash": ""
+  },
+  "Assets/Effects/ChordStrike/OverdriveNote.png": {
+    "mtime": 1797152881.7407231,
+    "seen": 1797756129.8943312,
+    "ast_hash": "3844ba8f5e88594a9346596b1f916f9c",
     "semantic_hash": ""
   }
 }
