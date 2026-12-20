@@ -23,15 +23,14 @@ public partial class Boss2Encounter : MonoBehaviour
 
     private void Start()
     {
-        if (player == null || boss == null || view == null)
+        if (player == null || boss == null || view == null || !player.TryGetComponent(out playerHealth) ||
+            !player.TryGetComponent(out rhythm))
         {
             enabled = false;
             return;
         }
 
         landingPosition = new Vector2(boss.transform.position.x, boss.ArenaFloor);
-        rhythm = player.GetComponent<PlayerRhythmGauge>();
-        playerHealth = player.GetComponent<PlayerHealth>();
         playerHealth.Damaged += OnPlayerDamaged;
         playerHealth.Died += OnPlayerDied;
         player.Jumped += OnJumped;
@@ -127,7 +126,7 @@ public partial class Boss2Encounter : MonoBehaviour
         RestoreControls();
         sceneEffects?.EndFrame();
         if (overlay != null) overlay.gameObject.SetActive(false);
-        if (boss == null) return;
+        if (boss == null || preparationLabel == null) return;
         boss.SetHealthReveal(1f);
         if (CurrentPhase == Phase.Defeat)
         {

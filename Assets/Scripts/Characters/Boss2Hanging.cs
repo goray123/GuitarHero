@@ -36,8 +36,8 @@ public partial class Boss2Combat
 
     [Header("Attack rectangles — face RIGHT; edit with Scene handles")]
     [SerializeField] private Rect[] hitboxes = {
-        new Rect(.6f,.5f,3f,1.3f), new Rect(.6f,.5f,3f,1.3f),
-        new Rect(.4f,.5f,4.5f,1.3f), new Rect(.25f,0,1.62f,1.8f),
+        new Rect(.6f,.65f,3f,1.15f), new Rect(.6f,.65f,3f,1.15f),
+        new Rect(.4f,.65f,4.5f,1.15f), new Rect(.25f,0,1.62f,1.8f),
         new Rect(-1,-.0f,2,2.2f)
     };
 

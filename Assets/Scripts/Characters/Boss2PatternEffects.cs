@@ -11,12 +11,19 @@ public partial class Boss2Combat
     private float steelContactStarted = float.NegativeInfinity;
     private Vector2 steelContactPoint;
     private float phaseSurgeStarted = float.NegativeInfinity;
+
+    private void ClearPatternEffects()
+    {
+        groundImpactStarted = steelContactStarted = phaseSurgeStarted = float.NegativeInfinity;
+        patternEffects?.EndFrame();
+        SetRushCharge(0f);
+    }
     private Boss2EffectLines PatternEffects => patternEffects ??=
         new Boss2EffectLines(transform, visual, rebarMaterial);
 
     private void DrawPatternEffects()
     {
-        if (visual == null) return;
+        if (visual == null || CurrentStage == Stage.PlayerDefeated) return;
 
         float charge = CurrentStage == Stage.RushPrepare ? timer / Mathf.Max(.01f, trackingDuration) * .65f :
             CurrentStage == Stage.RushAim ? Mathf.Lerp(.65f, 1f, timer / Mathf.Max(.01f, lockDuration)) : 0f;

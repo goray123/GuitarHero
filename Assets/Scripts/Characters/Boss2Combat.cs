@@ -93,6 +93,7 @@ public partial class Boss2Combat : Damageable
             ReleasePlayer();
             CloseAttack();
             HideRushLine();
+            ClearPatternEffects();
             body.enabled=false;
             if (Defeated != null) Defeated.Invoke();
             else PoseEntranceIdle();
@@ -305,6 +306,8 @@ public partial class Boss2Combat : Damageable
     {
         if (CurrentStage == Stage.Dead || CurrentStage == Stage.PlayerDefeated) return;
         CurrentStage = Stage.PlayerDefeated;
+        HideRushLine();
+        ClearPatternEffects();
         CleanupFinalPatterns();
         ReleasePlayer();
         CloseAttack();
@@ -314,8 +317,7 @@ public partial class Boss2Combat : Damageable
 
     private void OnDisable()
     {
-        patternEffects?.EndFrame();
-        SetRushCharge(0f);
+        ClearPatternEffects();
         HideRushLine();
         if (health != null) health.Died -= OnPlayerDied;
         CleanupFinalPatterns();
