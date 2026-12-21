@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+[RequireComponent(typeof(CanvasRenderer))]
 public class BossStarIcon : MaskableGraphic
 {
     private const int PointCount = 10;

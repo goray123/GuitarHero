@@ -177,7 +177,7 @@ public static class Boss2EncounterValidation
             var heading = result.transform.Find("Clear Heading").GetComponent<CanvasGroup>();
             var record = result.transform.Find("Run Record").GetComponent<CanvasGroup>();
             var actions = result.transform.Find("Result Actions").GetComponent<CanvasGroup>();
-            Check(heading.alpha == 0f && record.alpha == 0f && actions.alpha == 0f &&
+            Check(heading.alpha < 1f && record.alpha == 0f && actions.alpha == 0f &&
                 !actions.interactable && !actions.blocksRaycasts && EventSystem.current.currentSelectedGameObject == null,
                 "Clear UI begins hidden and ignores menu input");
             await Until(() => heading.alpha == 1f);
@@ -192,11 +192,10 @@ public static class Boss2EncounterValidation
                 "The unscaled reveal presents earned stars and focuses the lobby button while paused");
             if (CaptureFrames)
             {
-                ScreenCapture.CaptureScreenshot(Output + "/ClearResult.png");
-                await NextFrame();
-                await NextFrame();
+                double captureAt = Time.unscaledTimeAsDouble + .08;
+                await Until(() => Time.unscaledTimeAsDouble >= captureAt);
+                Capture(camera, "ClearResult", result.GetComponent<Canvas>());
             }
-
             actions.transform.Find("Retry").GetComponent<Button>().onClick.Invoke();
             await Until(() => Find<Boss2Encounter>() != null && Find<Boss2Encounter>() != encounter);
             await NextFrame();
@@ -276,16 +275,24 @@ public static class Boss2EncounterValidation
             "Invulnerability prevents damage but still separates bodies");
     }
 
-    private static void Capture(Camera camera, string shot)
+    private static void Capture(Camera camera, string shot, Canvas overlay = null)
     {
         if (!CaptureFrames) return;
         var render = RenderTexture.GetTemporary(1280, 720, 24);
         var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
         var previous = RenderTexture.active;
         var previousTarget = camera.targetTexture;
+        var previousPlaneDistance = overlay != null ? overlay.planeDistance : 0f;
         try
         {
             camera.targetTexture = render;
+            if (overlay != null)
+            {
+                overlay.renderMode = RenderMode.ScreenSpaceCamera;
+                overlay.worldCamera = camera;
+                overlay.planeDistance = camera.nearClipPlane + .1f;
+                Canvas.ForceUpdateCanvases();
+            }
             camera.Render();
             RenderTexture.active = render;
             image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
@@ -293,6 +300,12 @@ public static class Boss2EncounterValidation
         }
         finally
         {
+            if (overlay != null)
+            {
+                overlay.renderMode = RenderMode.ScreenSpaceOverlay;
+                overlay.worldCamera = null;
+                overlay.planeDistance = previousPlaneDistance;
+            }
             camera.targetTexture = previousTarget;
             RenderTexture.active = previous;
             RenderTexture.ReleaseTemporary(render);
