@@ -25,19 +25,14 @@ public class BossClearMenu : MonoBehaviour
         return $"{ticks / 6000:00}:{ticks / 100 % 60:00}:{ticks % 100:00}";
     }
 
-    public static void Show(double seconds, BossStars stars)
+    public static void Show(string bossName, double seconds, BossStars stars)
     {
         if (FindFirstObjectByType<BossClearMenu>() != null) return;
         var menu = Instantiate(Resources.Load<BossClearMenu>("UI/BossClearMenu"));
         menu.timeLabel.text = FormatTime(seconds);
-        for (int i = 0; i < BossProgress.StarCount; i++)
-        {
-            var icon = BossStarIcon.Create("RunStar" + i, menu.timeLabel.transform.parent,
-                new Vector2(.5f, .5f), new Vector2((i - 1) * 36f, -44f), 28f);
-            icon.SetEarned(BossProgress.HasStar(stars, i));
-        }
         menu.Open(FindFirstObjectByType<PlayerMovement>());
-        menu.EnableInput(menu.lobbyButton);
+        EventSystem.current.SetSelectedGameObject(null);
+        menu.GetComponent<BossClearPresentation>().Play(bossName, stars);
     }
 
     public static void ShowDefeat(PlayerHealth player, int? bossHealthPercent)
@@ -73,6 +68,7 @@ public class BossClearMenu : MonoBehaviour
         retryButton.onClick.AddListener(Retry);
     }
 
+    internal void EnableLobbyInput() => EnableInput(lobbyButton);
     internal void EnableRetryInput() => EnableInput(retryButton);
 
     private void EnableInput(Button selected)
@@ -100,12 +96,6 @@ public class BossClearMenu : MonoBehaviour
                 EventSystem.current.SetSelectedGameObject(retryButton.gameObject);
             else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame)
                 EventSystem.current.SetSelectedGameObject(lobbyButton.gameObject);
-        }
-        else if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame ||
-            keyboard.upArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame)
-        {
-            bool onLobby = EventSystem.current.currentSelectedGameObject == lobbyButton.gameObject;
-            EventSystem.current.SetSelectedGameObject((onLobby ? retryButton : lobbyButton).gameObject);
         }
         if (waitForRelease) { waitForRelease = keyboard.eKey.isPressed; return; }
         if (keyboard.eKey.wasPressedThisFrame)

@@ -3,9 +3,11 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -171,7 +173,31 @@ public static class Boss2EncounterValidation
                 "Airborne defeat lands and holds the final sprite as the clear screen pauses");
             Check(BossProgress.GetStars(Arena) == BossStars.All, "Fast clear with at most three hits and no jump earns three stars");
 
-            Find<BossClearMenu>().Retry();
+            var result = Find<BossClearMenu>();
+            var heading = result.transform.Find("Clear Heading").GetComponent<CanvasGroup>();
+            var record = result.transform.Find("Run Record").GetComponent<CanvasGroup>();
+            var actions = result.transform.Find("Result Actions").GetComponent<CanvasGroup>();
+            Check(heading.alpha == 0f && record.alpha == 0f && actions.alpha == 0f &&
+                !actions.interactable && !actions.blocksRaycasts && EventSystem.current.currentSelectedGameObject == null,
+                "Clear UI begins hidden and ignores menu input");
+            await Until(() => heading.alpha == 1f);
+            Check(record.alpha < 1f && actions.alpha == 0f && !actions.interactable &&
+                heading.transform.Find("Defeated Boss Name").GetComponent<TMP_Text>().text == "MONK-2Y",
+                "The title identifies the boss before the record and actions finish revealing");
+            await Until(() => actions.interactable);
+            var lobby = actions.transform.Find("Return to Lobby").gameObject;
+            Check(Time.timeScale == 0f && actions.alpha == 1f && actions.blocksRaycasts &&
+                EventSystem.current.currentSelectedGameObject == lobby &&
+                record.GetComponentsInChildren<BossStarIcon>().Count(star => star.Earned) == BossProgress.StarCount,
+                "The unscaled reveal presents earned stars and focuses the lobby button while paused");
+            if (CaptureFrames)
+            {
+                ScreenCapture.CaptureScreenshot(Output + "/ClearResult.png");
+                await NextFrame();
+                await NextFrame();
+            }
+
+            actions.transform.Find("Retry").GetComponent<Button>().onClick.Invoke();
             await Until(() => Find<Boss2Encounter>() != null && Find<Boss2Encounter>() != encounter);
             await NextFrame();
             encounter = Find<Boss2Encounter>();

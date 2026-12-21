@@ -100,7 +100,7 @@ public partial class Boss2Encounter
         FinishCinematic();
         RestoreControls();
         CurrentPhase = Phase.Cleared;
-        BossClearMenu.Show(clearTime, stars);
+        BossClearMenu.Show(boss.DisplayName, clearTime, stars);
     }
 
     private Sprite DeathFrame(int frame) =>

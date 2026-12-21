@@ -103,7 +103,7 @@ public class Boss1Encounter : MonoBehaviour
         Restore(controls, controlsEnabled);
         controls = null;
         CurrentPhase = Phase.Cleared;
-        BossClearMenu.Show(clearTime, stars);
+        BossClearMenu.Show(boss.DisplayName, clearTime, stars);
     }
 
     private void OnDestroy()
