@@ -17,6 +17,7 @@ public partial class Boss2Combat
     [SerializeField, Range(.05f,1)] private float phase2HurricaneTravelMultiplier=.2f;
     [SerializeField, Min(.01f)] private float hurricaneOpenTime=.7f, phase2HurricaneOpenTime=.6f;
     [SerializeField, Min(.01f)] private float hurricaneSpinTime=.7f, hurricaneGrabTime=1;
+    [SerializeField, Min(0), Tooltip("회전 속도 (도/초)")] private float hurricaneRotationSpeed=720;
     [SerializeField] private Vector2 hurricaneCenter=Vector2.zero;
     [SerializeField, Min(.01f)] private float hurricaneRadius=3;
     [SerializeField, Min(0)] private float hurricaneDamage=15, hurricaneLandingJump=1.5f;
@@ -36,7 +37,7 @@ public partial class Boss2Combat
 
     private void SelectGroundPattern()
     {
-        var options=new List<int>(3);
+        var options=new List<int>(4);
         int rangePattern=Gap<=meleeDistance?0:1;
         if(lastPattern!=rangePattern)options.Add(rangePattern);
         if(lastPattern!=4)options.Add(4);
@@ -46,14 +47,16 @@ public partial class Boss2Combat
     }
     private void SelectHangingPattern()
     {
-        var options=new List<int>(3);
+        var options=new List<int>(4);
         if(lastPattern!=3)options.Add(3);
         if(lastPattern!=5)options.Add(5);
         if(Phase2 && lastPattern!=7)options.Add(7);
+        if(lastPattern!=DropSlamPattern)options.Add(DropSlamPattern);
         StartSelected(options[Random.Range(0,options.Count)]);
     }
     private void StartSelected(int pattern)
     {
+        if(pattern==DropSlamPattern){BeginDropSlam();return;}
         if(pattern<2){Begin(pattern);return;}
         if(pattern==3){rushesLeft=Random.Range(minimumRushRepeats,Mathf.Max(minimumRushRepeats,maximumRushRepeats)+1);BeginRush();return;}
         if(pattern==4)BeginKick();else if(pattern==5)BeginHurricane();else if(pattern==6)BeginWhirlwind();else if(pattern==7)BeginRebarThrow();
@@ -76,7 +79,7 @@ public partial class Boss2Combat
         lastPattern=5;enhancedPattern=Phase2;CloseAttack();RestorePose();FacePlayer();
         Vector2 playerPoint=playerBody.bounds.center;
         float min=Mathf.Min(hurricaneHeightRange.x,hurricaneHeightRange.y),max=Mathf.Max(hurricaneHeightRange.x,hurricaneHeightRange.y);
-        structureTarget=new Vector2(NearestColumn(playerPoint.x),Mathf.Clamp(playerPoint.y+2,min,max));
+        structureTarget=new Vector2(NearestColumn(playerPoint.x),Mathf.Clamp(playerPoint.y,min,max));
         foreach(float rail in railHeights){if(rail<min || rail>max)continue;
             Vector2 candidate=new Vector2(ClampX(playerPoint.x),rail);
             if((candidate-playerPoint).sqrMagnitude<(structureTarget-playerPoint).sqrMagnitude)structureTarget=candidate;
@@ -92,7 +95,7 @@ public partial class Boss2Combat
         switch(CurrentStage){
         case Stage.KickApproach:
             Move(Vector2.MoveTowards(rb.position,structureTarget,kickApproachSpeed*dt));
-            if(Vector2.Distance(rb.position,structureTarget)<.04f){timer=0;CurrentStage=Stage.KickPrepare;SetKickPose(0);}
+            if(Vector2.Distance(rb.position,structureTarget)<.04f){SteelContact(structureTarget+Vector2.up*1.4f);timer=0;CurrentStage=Stage.KickPrepare;SetKickPose(0);}
             break;
         case Stage.KickPrepare:
             if(timer>=kickPrepareTime){timer=0;CurrentStage=Stage.KickSpin;}
@@ -107,7 +110,7 @@ public partial class Boss2Combat
         case Stage.KickLand:
             float land=Mathf.Clamp01(timer/Mathf.Max(.01f,kickLandTime));
             Move(new Vector2(structureTarget.x,groundY+kickLandingHeight*4*land*(1-land)));
-            if(land>=1)FinishStructure();break;
+            if(land>=1){GroundImpact(structureTarget,.58f);FinishStructure();}break;
         case Stage.HurricanePrepare:
             if(timer>=(enhancedPattern?phase2HurricanePrepareTime:hurricanePrepareTime)){timer=0;CurrentStage=Stage.HurricaneTravel;Pose(jump);}
             break;
@@ -116,17 +119,17 @@ public partial class Boss2Combat
             Vector2 p=Vector2.Lerp(moveStart,structureTarget,t);
             if(moveStart.y<structureTarget.y)p.y=Mathf.Lerp(moveStart.y,structureTarget.y,1-(1-t)*(1-t));
             Move(p);
-            if(t>=1){timer=0;CurrentStage=Stage.HurricaneOpen;SetHurricanePose(0);}
+            if(t>=1){SteelContact(structureTarget);timer=0;CurrentStage=Stage.HurricaneOpen;SetHurricanePose(0);}
             break;
         case Stage.HurricaneOpen:
             SetHurricanePose(0);
             if(timer>=(enhancedPattern?phase2HurricaneOpenTime:hurricaneOpenTime)){timer=0;CurrentStage=Stage.HurricaneSpin;hitThisStrike=false;}
             break;
         case Stage.HurricaneSpin:
-            SetHurricanePose(timer*720);
+            SetHurricanePose(timer*hurricaneRotationSpeed);
             if(!hitThisStrike && CircleTouchesPlayer()){
                 if(enhancedPattern){if(!health.IsInvulnerable)GrabAndThrow();}
-                else{hitThisStrike=true;health.TryTakeDamage(new AttackHit(hurricaneDamage,playerBody.bounds.center,Vector2.right*facing,0));}
+                else{hitThisStrike=true;health.TryTakeDamage(new AttackHit(hurricaneDamage,playerBody.bounds.center,Vector2.right*facing,0,AttackHitSource.Boss));}
             }
             if(CurrentStage==Stage.HurricaneSpin && timer>=(enhancedPattern?hurricaneGrabTime:hurricaneSpinTime))BeginHurricaneLanding();
             break;
@@ -136,17 +139,18 @@ public partial class Boss2Combat
             capturedBody.MovePosition(Vector2.Lerp(throwStart,throwTarget,f));
             if(f>=1){
                 capturedBody.position=throwTarget;ReleasePlayer();
-                health.TryTakeDamage(new AttackHit(throwDamage,playerBody.bounds.center,Vector2.right*facing,0));
+                GroundImpact(new Vector2(throwTarget.x,groundY),.86f);
+                health.TryTakeDamage(new AttackHit(throwDamage,playerBody.bounds.center,Vector2.right*facing,0,AttackHitSource.Boss));
                 patternsSinceTransition++;RestorePose();
                 // The follow-up is a distinct rush pattern, so the next random rush is excluded.
-                rushesLeft=1;selectedRail=railHeights.Length==0?8.5f:railHeights[railHeights.Length-1];BeginRush();
+                rushesLeft=1;BeginRush();
             }break;
         case Stage.HurricaneLand:
             float a=Mathf.Clamp01(timer/Mathf.Max(.01f,hurricaneLandingTime));
             float upFraction=Mathf.Clamp01(a/.35f);
             float y=a<.35f?moveStart.y+hurricaneLandingJump*(1-(1-upFraction)*(1-upFraction)):
                 Mathf.Lerp(moveStart.y+hurricaneLandingJump,groundY,Mathf.Pow((a-.35f)/.65f,2));
-            Move(new Vector2(moveStart.x,y));if(a>=1)FinishStructure();break;
+            Move(new Vector2(moveStart.x,y));if(a>=1){GroundImpact(new Vector2(moveStart.x,groundY),.68f);FinishStructure();}break;
         }
         return true;
     }
@@ -154,7 +158,7 @@ public partial class Boss2Combat
     {
         attackBox.size=rect.size;attackBox.offset=new Vector2(rect.center.x*facing,rect.center.y);attackBox.enabled=true;
         Physics2D.SyncTransforms();
-        if(!hitThisStrike && attackBox.Distance(playerBody).isOverlapped){hitThisStrike=true;health.TryTakeDamage(new AttackHit(damage,playerBody.bounds.center,Vector2.right*facing,0));}
+        if(!hitThisStrike && attackBox.Distance(playerBody).isOverlapped){hitThisStrike=true;health.TryTakeDamage(new AttackHit(damage,playerBody.bounds.center,Vector2.right*facing,0,AttackHitSource.Boss));}
     }
     private void SetKickPose(float progress)
     {
@@ -186,6 +190,7 @@ public partial class Boss2Combat
         float x=Mathf.Clamp(rb.position.x+Random.Range(-throwDistance,throwDistance),leftEdge+half+.02f,rightEdge-half-.02f);
         throwTarget=new Vector2(x,groundY+rootToFeet+.02f);
         timer=0;CurrentStage=Stage.HurricaneThrow;
+        SteelContact(rb.position+hurricaneCenter);
     }
     private void ReleasePlayer()
     {

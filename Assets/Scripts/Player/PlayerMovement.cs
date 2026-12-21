@@ -60,6 +60,7 @@ public class PlayerMovement : MonoBehaviour
     private readonly List<SpriteRenderer> slideGhosts = new List<SpriteRenderer>();
 
     public bool IsSliding => isSliding;
+    public event System.Action Jumped;
     public bool IsEnhancedSliding => isActiveAndEnabled && isSliding && enhancedSlide;
     public Vector2 MovementInput => moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
     public float MoveSpeed => Mathf.Max(0f, moveSpeed);
@@ -348,6 +349,7 @@ public class PlayerMovement : MonoBehaviour
                 velocity.y = SpeedForHeight(Mathf.Max(minimumJumpHeight, maximumJumpHeight));
                 isJumping = true;
                 isGrounded = false;
+                Jumped?.Invoke();
 
                 // 점프에 사용한 코요테 타임과 동시 슬라이드 입력 소모
                 lastGroundedTime = float.NegativeInfinity;

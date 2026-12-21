@@ -1,0 +1,295 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+[InitializeOnLoad]
+public static class Boss2EncounterValidation
+{
+    private const string Pending = "Boss2EncounterValidation.Pending";
+    private const string Arena = "SteelFrame_Backdrop";
+    private const string Output = "Logs/Boss2Validation";
+    private const string Report = Output + "/results.txt";
+    private static readonly bool CaptureFrames = Environment.GetCommandLineArgs().Contains("-boss2Capture");
+    private static int passed;
+
+    static Boss2EncounterValidation()
+    {
+        EditorApplication.playModeStateChanged += state =>
+        {
+            if (state != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Pending, false)) return;
+            SessionState.EraseBool(Pending);
+            Validate();
+        };
+    }
+
+    public static void Run()
+    {
+        if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty)
+            throw new InvalidOperationException("Run from a saved scene in Edit mode.");
+        Directory.CreateDirectory(Output);
+        passed = 0;
+        File.WriteAllText(Report, "");
+        EditorSceneManager.OpenScene("Assets/Scenes/Lobby.unity");
+        SessionState.SetBool(Pending, true);
+        EditorApplication.EnterPlaymode();
+    }
+
+    private static async void Validate()
+    {
+        string clearKey = BossProgress.SaveKey(Arena);
+        string starsKey = BossProgress.StarsKey(Arena);
+        int previousClear = PlayerPrefs.GetInt(clearKey, -1);
+        int previousStars = PlayerPrefs.GetInt(starsKey, -1);
+        bool success = false;
+        try
+        {
+            PlayerPrefs.DeleteKey(clearKey);
+            PlayerPrefs.DeleteKey(starsKey);
+            await Until(() => Find<PlayerMovement>() != null);
+            EffectorMenu.ShowBosses();
+            var menu = Find<EffectorMenu>();
+            Check(menu != null && menu.IsBossMenu, "Lobby opens the boss selection menu");
+            menu.transform.Find("InventoryViewport/InventoryGrid/Boss_1").GetComponent<Button>().onClick.Invoke();
+            await NextFrame();
+            menu.ToggleEquip();
+            await Until(() => SceneManager.GetActiveScene().name == Arena && Find<Boss2Encounter>() != null);
+            await NextFrame();
+
+            var encounter = Find<Boss2Encounter>();
+            var boss = Find<Boss2Combat>();
+            var player = Find<PlayerMovement>();
+            var playerBody = player.GetComponent<Rigidbody2D>();
+            var health = player.GetComponent<PlayerHealth>();
+            var camera = Camera.main;
+            float originalSize = camera.orthographicSize;
+            Vector3 cameraHome = camera.transform.position;
+            Check(encounter.CurrentPhase == Boss2Encounter.Phase.Preparation && player.enabled &&
+                !boss.GetComponentInChildren<SpriteRenderer>().enabled && !boss.TryTakeDamage(1f),
+                "Preparation hides the boss, keeps controls active, and rejects damage");
+            Check(!BossProgress.IsCleared(Arena), "Entering the arena does not save a clear");
+            MovePlayer(playerBody, -1f);
+            await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Entrance && camera.orthographicSize < originalSize);
+            Check(!player.enabled && !boss.TryTakeDamage(1f) && !boss.GetComponent<BoxCollider2D>().enabled,
+                "Entrance frames the boss and suspends control and collision");
+            await Until(() => FindObjectsNamed<Text>("Boss title").Any(label => label.color.a > .9f));
+            Capture(camera, "Entrance");
+            await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Combat);
+            Check(player.enabled && Mathf.Approximately(camera.orthographicSize, originalSize) &&
+                Vector3.Distance(camera.transform.position, cameraHome) < .25f && boss.GetComponent<BoxCollider2D>().enabled,
+                "Combat restores controls, camera, and hurtbox");
+
+            MovePlayer(playerBody, -11f);
+            Invoke(boss, "BeginDropSlam");
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.DropSlamTrack);
+            await NextFrame();
+            Check(ActiveLines(boss) >= 5, "Drop slam displays the tracked column");
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.DropSlamLock);
+            float lockedX = boss.transform.position.x;
+            MovePlayer(playerBody, 8f);
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.DropSlamRecovery);
+            Check(Mathf.Abs(lockedX - boss.transform.position.x) < .15f, "Drop slam locks horizontally before descent");
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.Waiting);
+            Check((int)Field(boss, "patternsSinceTransition").GetValue(boss) == 0, "Drop slam returns to the ground and resets the rail counter");
+
+            MovePlayer(playerBody, 0f);
+            Invoke(boss, "BeginHurricane");
+            MovePlayer(playerBody, 11f);
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.HurricaneOpen);
+            await NextFrame();
+            Check(ActiveLines(boss) >= 3, "Hurricane outlines its danger radius before spinning");
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.HurricaneSpin);
+            await NextFrame();
+            Check(ActiveLines(boss) >= 5, "Hurricane renders its rotating wind trails");
+            Capture(camera, "Hurricane");
+            Invoke(boss, "FinishStructure");
+
+            MovePlayer(playerBody, -11f);
+            Invoke(boss, "BeginRush");
+            Check(boss.CurrentStage == Boss2Combat.Stage.RushBrace, "Rush begins with a rail brace");
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.RushAim);
+            await NextFrame();
+            Check(ActiveLines(boss) >= 2, "Rush marks the locked line and landing point");
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.RushRebound);
+            Invoke(boss, "FinishStructure");
+
+            Check(boss.TryTakeDamage(boss.MaxHealth * .5f) && boss.IsPhaseTwo, "Half health starts phase two");
+            Invoke(boss, "BeginWhirlwind");
+            await Until(() => boss.CurrentStage == Boss2Combat.Stage.WhirlwindActive);
+            await NextFrame();
+            Check(ActiveLines(boss) >= 12, "Whirlwind shows wind bands and inward-moving particles");
+            Capture(camera, "Whirlwind");
+            Invoke(boss, "FinishStructure");
+
+            Invoke(boss, "BeginRebarThrow");
+            await Until(() => Find<Boss2RebarProjectile>() != null);
+            var thrown = Find<Boss2RebarProjectile>();
+            await NextFrame();
+            Check(thrown != null && ActiveLines(thrown) >= 3, "Thrown rebar carries its streaks in flight");
+
+            health.ResetHealth();
+            var bossBody = boss.GetComponent<Rigidbody2D>();
+            bossBody.position = new Vector2(4f, 5f);
+            Check(boss.TryTakeDamage(boss.MaxHealth) && encounter.CurrentPhase == Boss2Encounter.Phase.Defeat &&
+                BossProgress.IsCleared(Arena) && Find<BossClearMenu>() == null,
+                "Lethal damage saves progress and delays the clear UI");
+            await NextFrame();
+            Check(Find<Boss2RebarProjectile>() == null && !boss.TryTakeDamage(1f), "Defeat removes live projectiles and rejects subsequent damage");
+            await Until(() => Time.timeScale < 1f && !player.enabled);
+            await Until(() => FindObjectsNamed<SpriteRenderer>("MONK-2Y core explosion").Any(blast => blast.sprite != null));
+            Capture(camera, "Defeat");
+            await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Cleared);
+            Check(Find<BossClearMenu>() != null && Time.timeScale == 0f &&
+                Mathf.Abs(boss.transform.position.y) < .1f && Mathf.Approximately(camera.orthographicSize, originalSize),
+                "Airborne defeat lands and restores framing before the clear screen pauses");
+            Check(BossProgress.GetStars(Arena) == BossStars.All, "Fast clear with at most three hits and no jump earns three stars");
+
+            Find<BossClearMenu>().Retry();
+            await Until(() => Find<Boss2Encounter>() != null && Find<Boss2Encounter>() != encounter);
+            await NextFrame();
+            encounter = Find<Boss2Encounter>();
+            player = Find<PlayerMovement>();
+            boss = Find<Boss2Combat>();
+            Check(encounter.CurrentPhase == Boss2Encounter.Phase.Preparation && Time.timeScale == 1f &&
+                player.enabled && Mathf.Approximately(boss.CurrentHealth, boss.MaxHealth),
+                "Retry resets controls, health, time scale, and preparation");
+            MovePlayer(player.GetComponent<Rigidbody2D>(), -1f);
+            await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Combat);
+            CheckBodyContact(boss, player);
+            player.GetComponent<PlayerHealth>().ResetHealth();
+            player.GetComponent<PlayerHealth>().TryTakeDamage(1000f);
+            await Until(() => Find<PlayerDeathPresentation>() != null);
+            Check(encounter.CurrentPhase == Boss2Encounter.Phase.PlayerDefeated && !boss.TryTakeDamage(1f),
+                "Player defeat still opens its own result and stops the boss");
+
+            success = true;
+        }
+        catch (Exception error)
+        {
+            File.AppendAllText(Report, error + Environment.NewLine);
+            Debug.LogException(error);
+        }
+        finally
+        {
+            RestorePref(clearKey, previousClear);
+            RestorePref(starsKey, previousStars);
+            PlayerPrefs.Save();
+            File.AppendAllText(Report, $"{passed} checks passed{Environment.NewLine}");
+            if (Application.isBatchMode) EditorApplication.Exit(success ? 0 : 1);
+            else EditorApplication.ExitPlaymode();
+        }
+    }
+
+    private static T Find<T>() where T : Object => Object.FindFirstObjectByType<T>();
+    private static System.Collections.Generic.IEnumerable<T> FindObjectsNamed<T>(string objectName) where T : Component =>
+        Object.FindObjectsByType<T>(FindObjectsSortMode.None).Where(component => component.gameObject.name == objectName);
+    private static int ActiveLines(Component parent) => parent.GetComponentsInChildren<LineRenderer>().Count(line => line.enabled);
+
+    private static FieldInfo Field(object target, string name) =>
+        target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+
+    private static void Invoke(object target, string method) =>
+        target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).Invoke(target, null);
+
+    private static void MovePlayer(Rigidbody2D body, float x)
+    {
+        body.position = new Vector2(x, body.position.y);
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+    }
+
+    private static void CheckBodyContact(Boss2Combat boss, PlayerMovement player)
+    {
+        var body = player.GetComponent<Rigidbody2D>();
+        var collider = player.GetComponent<BoxCollider2D>();
+        var bossCollider = boss.GetComponent<BoxCollider2D>();
+        var health = player.GetComponent<PlayerHealth>();
+        var sliding = Field(player, "isSliding");
+        MethodInfo contact = boss.GetType().GetMethod("ResolveBodyContact", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        MovePlayer(body, boss.transform.position.x);
+        float hp = health.CurrentHealth;
+        sliding.SetValue(player, true);
+        contact.Invoke(boss, new object[] { Time.fixedDeltaTime });
+        Check(Mathf.Approximately(health.CurrentHealth, hp) && collider.bounds.Intersects(bossCollider.bounds),
+            "Sliding through the body bypasses contact damage and separation");
+
+        sliding.SetValue(player, false);
+        health.TryTakeDamage(1f);
+        hp = health.CurrentHealth;
+        contact.Invoke(boss, new object[] { Time.fixedDeltaTime });
+        Physics2D.SyncTransforms();
+        Check(Mathf.Approximately(health.CurrentHealth, hp) && !collider.bounds.Intersects(bossCollider.bounds),
+            "Invulnerability prevents damage but still separates bodies");
+    }
+
+    private static void Capture(Camera camera, string shot)
+    {
+        if (!CaptureFrames) return;
+        var render = RenderTexture.GetTemporary(1280, 720, 24);
+        var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        var previous = RenderTexture.active;
+        var previousTarget = camera.targetTexture;
+        try
+        {
+            camera.targetTexture = render;
+            camera.Render();
+            RenderTexture.active = render;
+            image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            File.WriteAllBytes($"{Output}/{shot}.png", image.EncodeToPNG());
+        }
+        finally
+        {
+            camera.targetTexture = previousTarget;
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(render);
+            Object.Destroy(image);
+        }
+    }
+
+    private static void RestorePref(string key, int value)
+    {
+        if (value == -1) PlayerPrefs.DeleteKey(key);
+        else PlayerPrefs.SetInt(key, value);
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException("FAIL: " + message);
+        passed++;
+        File.AppendAllText(Report, "PASS: " + message + Environment.NewLine);
+    }
+
+    private static async Task Until(Func<bool> check)
+    {
+        double limit = EditorApplication.timeSinceStartup + 15d;
+        while (!check())
+        {
+            if (EditorApplication.timeSinceStartup > limit) throw new TimeoutException("Timed out waiting for a play-mode state");
+            await NextFrame();
+        }
+    }
+
+    private static Task NextFrame()
+    {
+        var completion = new TaskCompletionSource<bool>();
+        int frame = Time.frameCount;
+        void Tick()
+        {
+            EditorApplication.QueuePlayerLoopUpdate();
+            if (Time.frameCount == frame) return;
+            EditorApplication.update -= Tick;
+            completion.SetResult(true);
+        }
+        EditorApplication.update += Tick;
+        EditorApplication.QueuePlayerLoopUpdate();
+        return completion.Task;
+    }
+}
