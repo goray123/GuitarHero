@@ -119,7 +119,6 @@ public partial class Boss2Encounter
         RestoreControls();
         ResetDefeatEffects();
         FinishCinematic();
-        sceneEffects?.EndFrame();
         if (overlay != null) overlay.gameObject.SetActive(false);
     }
 

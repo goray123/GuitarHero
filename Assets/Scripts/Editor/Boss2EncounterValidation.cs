@@ -88,22 +88,37 @@ public static class Boss2EncounterValidation
             await Until(() => player.IsOnGround);
             Check(dummies.All(dummy => dummy.TryTakeDamage(1f) && dummy.CurrentHealth < dummy.MaxHealth),
                 "The extended floor supports the player and the warmup dummies accept hits");
+            Check(ActiveLines(encounter) == 0, "Preparation does not draw a trigger marker");
             Capture(camera, "Warmup");
             Check(!BossProgress.IsCleared(Arena), "Entering the arena does not save a clear");
             MovePlayer(playerBody, entranceX - .3f);
             await NextFrame();
             Check(encounter.CurrentPhase == Boss2Encounter.Phase.Preparation && !gate.enabled,
-                "Approaching the entrance marker keeps the warmup open");
+                "Approaching the entrance threshold keeps the warmup open");
+            float centerX = boss.transform.position.x;
             MovePlayer(playerBody, entranceX + .5f);
             await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Entrance && camera.orthographicSize < originalSize);
             Check(gate.enabled && !player.enabled && !boss.TryTakeDamage(1f) && !boss.GetComponent<BoxCollider2D>().enabled,
                 "Entering from the left closes the gate and frames the boss while control and boss collision are suspended");
+            var entranceSprite = boss.GetComponentInChildren<SpriteRenderer>();
+            await Until(() => entranceSprite.enabled);
+            float startX = boss.transform.position.x;
+            Check(startX > centerX + 7f, "Boss enters on the rail from the far right");
+            await Until(() => boss.transform.position.x < startX - 4f);
+            Vector3 onScreen = camera.WorldToViewportPoint(entranceSprite.bounds.center);
+            Capture(camera, "Rail Entry");
+            float railY = GameObject.Find("Hanging Rail 5.5").transform.position.y;
+            Check(boss.transform.position.x > centerX + 1f && Mathf.Abs(entranceSprite.bounds.max.y - railY) < .1f,
+                $"The boss moves left with its sprite attached to the lower rail at {railY:F2} (top {entranceSprite.bounds.max.y:F2})");
+            Check(onScreen.x > 0f && onScreen.x < 1f && onScreen.y > 0f && onScreen.y < 1f && ActiveLines(encounter) == 0,
+                $"The camera sees the boss on the rail without an entrance marker (viewport {onScreen})");
             await Until(() => FindObjectsNamed<Text>("Boss title").Any(label => label.color.a > .9f));
             Capture(camera, "Entrance");
             await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Combat);
             Check(player.enabled && Mathf.Approximately(camera.orthographicSize, originalSize) &&
-                Mathf.Abs(camera.transform.position.x) < .25f && boss.GetComponent<BoxCollider2D>().enabled,
-                "Combat restores controls and the arena-wide camera and enables the boss hurtbox");
+                Mathf.Abs(camera.transform.position.x) < .25f && boss.GetComponent<BoxCollider2D>().enabled &&
+                Mathf.Abs(boss.transform.position.x - centerX) < .1f && Mathf.Abs(boss.transform.position.y) < .1f,
+                "Boss lands in the center before combat resumes with the arena-wide camera");
 
             MovePlayer(playerBody, -11f);
             Invoke(boss, "BeginDropSlam");

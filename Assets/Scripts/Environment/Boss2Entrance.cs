@@ -7,8 +7,10 @@ using UnityEngine.UI;
 public partial class Boss2Encounter
 {
     [Header("Entrance (seconds)")]
-    [SerializeField, Min(.05f)] private float railRevealTime = .55f;
-    [SerializeField, Min(.05f)] private float arrivalDropTime = .48f;
+    [SerializeField, Min(.05f)] private float railRevealTime = .45f;
+    [SerializeField, Min(.05f)] private float railTravelTime = 1.2f;
+    [UnityEngine.Serialization.FormerlySerializedAs("arrivalDropTime")]
+    [SerializeField, Min(.05f)] private float dismountTime = .42f;
     [SerializeField, Min(.05f)] private float titleHoldTime = 1.05f;
     [SerializeField, Min(.05f)] private float healthFillTime = .75f;
     [SerializeField] private AudioClip releaseSound, landingSound, startSound;
@@ -21,8 +23,6 @@ public partial class Boss2Encounter
     private Image dim, upperBar, lowerBar;
     private Text title, epithet;
     private AudioSource cues;
-    private float descentProgress;
-    private float landedAt = float.NegativeInfinity;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetSeenEntrance() => entranceSeen = false;
@@ -36,26 +36,34 @@ public partial class Boss2Encounter
         SuspendControls();
         BuildCinematicHud();
 
-        Vector2 rail = boss.PoseOnEntranceRail(landingPosition, player.transform.position.x);
-        descentProgress = 0f;
-        landedAt = float.NegativeInfinity;
-        BeginCamera(new Vector3(rail.x, Mathf.Lerp(landingPosition.y, rail.y, .54f), 0f), .19f);
-        boss.SetEncounterVisibility(true, false);
-        PlayCue(releaseSound, .38f, .72f);
+        float startX = boss.ArenaEdges.y;
+        float dismountX = landingPosition.x + 1.4f;
+        Vector2 rail = boss.PoseOnEntranceRail(startX, 0);
+        float railCameraY = Mathf.Lerp(landingPosition.y, boss.EntranceRailHeight, .62f);
+        BeginCamera(new Vector3(startX, railCameraY, 0f), .19f);
         yield return Animate(entranceSeen ? .24f : railRevealTime, t => SetFraming(Ease(t)));
 
-        boss.PoseEntranceDrop();
-        yield return Animate(arrivalDropTime, t =>
+        boss.SetEncounterVisibility(true, false);
+        yield return Animate(entranceSeen ? .75f : railTravelTime, t =>
         {
-            descentProgress = t;
+            float x = Mathf.Lerp(startX, dismountX, Ease(t));
+            int frame = Mathf.FloorToInt((startX - x) * 1.2f) % 4;
+            rail = boss.PoseOnEntranceRail(x, frame);
+            cameraAim.x = Mathf.Lerp(startX, landingPosition.x, Ease(t));
+        });
+
+        boss.PoseEntranceDrop();
+        PlayCue(releaseSound, .38f, .9f);
+        yield return Animate(dismountTime, t =>
+        {
             float drop = t * t;
-            boss.SetPresentationPosition(Vector2.Lerp(rail, landingPosition, drop));
-            cameraAim = new Vector3(landingPosition.x, Mathf.Lerp(rail.y * .54f, landingPosition.y + 2.3f, drop), 0f);
+            boss.SetPresentationPosition(new Vector2(Mathf.Lerp(rail.x, landingPosition.x, t),
+                Mathf.Lerp(rail.y, landingPosition.y, drop)));
+            cameraAim.y = Mathf.Lerp(railCameraY, landingPosition.y + 2.3f, drop);
         });
 
         boss.SetPresentationPosition(landingPosition);
         boss.PoseEntranceLand(1f);
-        landedAt = Time.unscaledTime;
         boss.GroundImpact(landingPosition, 1.45f);
         PlayCue(landingSound, .85f, .88f);
         if (player.TryGetComponent(out PlayerHitStop stop)) stop.StopFor(.07f, true);
@@ -91,33 +99,6 @@ public partial class Boss2Encounter
             yield return null;
         }
         boss.SetHealthReveal(1f);
-    }
-
-    private void DrawEntrance()
-    {
-        if (landedAt > float.NegativeInfinity) return;
-
-        float y = boss.transform.position.y;
-        float heightRatio = Mathf.InverseLerp(landingPosition.y + 6f, landingPosition.y, y);
-        Color marker = Boss2EffectLines.Alpha(Boss2EffectLines.Spark, framing * Mathf.Lerp(.27f, .85f, heightRatio));
-        sceneEffects.Ring(landingPosition + Vector2.up * .075f, new Vector2(1.35f + .7f * heightRatio, .2f),
-            .079f, marker, -1);
-
-        Vector2 center = boss.transform.position;
-        if (descentProgress <= 0f)
-        {
-            Vector2 beam = new Vector2(center.x, boss.EntranceRailHeight);
-            float sweep = Mathf.Sin(framing * Mathf.PI) * 2.2f;
-            sceneEffects.Arc(beam, new Vector2(.73f, .33f), 0f, Mathf.Max(.1f, sweep), .065f, marker, 2);
-            return;
-        }
-
-        for (int i = -2; i <= 2; i++)
-        {
-            Vector2 tip = center + new Vector2(i * .34f, .55f + .26f * Mathf.Abs(i));
-            sceneEffects.Streak(tip + Vector2.up * (1.3f + heightRatio * 1.75f), tip,
-                .074f, Boss2EffectLines.Alpha(Boss2EffectLines.Wind, .7f), -1);
-        }
     }
 
     private void BuildCinematicHud()
@@ -169,7 +150,7 @@ public partial class Boss2Encounter
 
     private void ApplyCamera()
     {
-        if (!cameraActive) return;
+        if (!cameraActive || view == null) return;
         Vector3 target = new Vector3(cameraAim.x, cameraAim.y, cameraHome.z);
         float size = cameraSize * (1f - cameraZoom * framing);
         float halfWidth = size * view.aspect;
@@ -178,7 +159,7 @@ public partial class Boss2Encounter
         {
             float left = edges.x + halfWidth;
             float right = edges.y - halfWidth;
-            target.x = left <= right ? Mathf.Clamp(target.x, left, right) : cameraHome.x;
+            target.x = left <= right ? Mathf.Clamp(target.x, left, right) : (edges.x + edges.y) * .5f;
         }
         view.transform.position = Vector3.Lerp(cameraHome, target, framing);
         view.orthographicSize = size;

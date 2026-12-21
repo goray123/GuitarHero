@@ -117,14 +117,14 @@ public partial class Boss2Combat : Damageable
 
     internal float ArenaFloor => groundY;
     internal Vector2 ArenaEdges => new Vector2(leftEdge, rightEdge);
-    internal float EntranceRailHeight => railHeights.Length > 0 ? Mathf.Max(railHeights) : groundY + 8.5f;
+    internal float EntranceRailHeight => railHeights.Length > 0 ? Mathf.Min(railHeights) : groundY + 5.5f;
 
-    internal Vector2 PoseOnEntranceRail(Vector2 landing, float playerX)
+    internal Vector2 PoseOnEntranceRail(float x, int frame)
     {
-        facing = playerX < landing.x ? -1f : 1f;
+        facing = -1f;
         RestorePose();
-        Pose(At(hangFrames, 0));
-        var point = new Vector2(landing.x + .7f, EntranceRailHeight - visual.sprite.bounds.max.y * visual.transform.localScale.y);
+        Pose(At(hangFrames, frame));
+        var point = new Vector2(x, EntranceRailHeight - visual.sprite.bounds.max.y * visual.transform.localScale.y);
         SetPresentationPosition(point);
         return point;
     }
@@ -155,8 +155,6 @@ public partial class Boss2Combat : Damageable
         RestorePose();
         Pose(sprite ?? idle);
     }
-
-    internal Boss2EffectLines CreateEffects(Transform parent) => new Boss2EffectLines(parent, visual, rebarMaterial);
 
     internal void SetEncounterVisibility(bool visible, bool combat)
     {

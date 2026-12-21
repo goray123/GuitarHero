@@ -19,7 +19,6 @@ public partial class Boss2Encounter : MonoBehaviour
     private Canvas overlay;
     private Text preparationLabel;
     private PlayerRhythmGauge rhythm;
-    private Boss2EffectLines sceneEffects;
     private Vector2 landingPosition;
     private Vector3 combatCameraPosition;
     private float warmupCameraVelocity;
@@ -42,7 +41,6 @@ public partial class Boss2Encounter : MonoBehaviour
         playerHealth.Died += OnPlayerDied;
         player.Jumped += OnJumped;
         boss.Defeated += OnBossDefeated;
-        sceneEffects = boss.CreateEffects(transform);
         boss.SetEncounterVisibility(false, false);
 
         overlay = new GameObject("MONK-2Y Encounter HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler))
@@ -79,30 +77,12 @@ public partial class Boss2Encounter : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (sceneEffects == null) return;
         ApplyCamera();
 
-        if (CurrentPhase == Phase.Preparation)
-        {
-            if (warmupBoundary != null && Time.timeScale > 0f)
-            {
-                Vector3 target = WarmupCameraPosition();
-                target.x = Mathf.SmoothDamp(view.transform.position.x, target.x, ref warmupCameraVelocity, .16f);
-                view.transform.position = target;
-            }
-
-            float floor = boss.ArenaFloor + .06f;
-            Color marker = Boss2EffectLines.Alpha(Boss2EffectLines.Spark, .78f);
-            for (int i = 0; i < 4; i++)
-            {
-                Vector2 tip = new Vector2(entranceX + i * .29f, floor + .12f);
-                sceneEffects.Streak(tip + Vector2.left * .18f - Vector2.up * .13f, tip, .058f, marker, 1);
-                sceneEffects.Streak(tip + Vector2.left * .18f + Vector2.up * .13f, tip, .058f, marker, 1);
-            }
-        }
-        else if (CurrentPhase == Phase.Entrance) DrawEntrance();
-
-        sceneEffects.EndFrame();
+        if (CurrentPhase != Phase.Preparation || warmupBoundary == null || Time.timeScale <= 0f) return;
+        Vector3 target = WarmupCameraPosition();
+        target.x = Mathf.SmoothDamp(view.transform.position.x, target.x, ref warmupCameraVelocity, .16f);
+        view.transform.position = target;
     }
 
     private Vector3 WarmupCameraPosition()
@@ -145,7 +125,6 @@ public partial class Boss2Encounter : MonoBehaviour
         ResetDefeatEffects();
         FinishCinematic();
         RestoreControls();
-        sceneEffects?.EndFrame();
         if (overlay != null) overlay.gameObject.SetActive(false);
         if (boss == null || preparationLabel == null) return;
         boss.SetHealthReveal(1f);
