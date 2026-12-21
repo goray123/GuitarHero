@@ -407,6 +407,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6b8093164954af2999317f820f40a86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  meleeImpactFrames:
+  - {fileID: 7820967880335009001, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
+  - {fileID: 7820967880335009002, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
+  - {fileID: 7820967880335009003, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
+  - {fileID: 7820967880335009004, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
+  - {fileID: 7820967880335009005, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
+  - {fileID: 7820967880335009006, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
+  - {fileID: 7820967880335009007, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
+  - {fileID: 7820967880335009008, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
+  - {fileID: 7820967880335009009, guid: bdd1b37969044954b7c8ff40f0d67d0c, type: 3}
   sweepAnimation: {fileID: 7400000, guid: 870530ca30b9a714cb3376388c06312c, type: 2}
   punchAnimation: {fileID: 7400000, guid: c7dcf0aa90983a54996b3361e9d2f9d2, type: 2}
   slamAnimation: {fileID: 7400000, guid: b12367a52cd33f24dae597e6cc591b21, type: 2}

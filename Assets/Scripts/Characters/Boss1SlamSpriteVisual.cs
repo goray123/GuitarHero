@@ -4,6 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(Boss1ProximityAttack), typeof(Boss1PrototypeModel))]
 public sealed class Boss1SlamSpriteVisual : MonoBehaviour
 {
+    [SerializeField] private Sprite[] meleeImpactFrames;
     [SerializeField] private AnimationClip sweepAnimation;
     [SerializeField] private AnimationClip punchAnimation;
     [SerializeField] private AnimationClip slamAnimation;
@@ -26,7 +27,8 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
 
     private Boss1ProximityAttack owner;
     private Boss1PrototypeModel prototype;
-    private SpriteRenderer visual;
+    private SpriteRenderer visual, meleeImpact;
+    private Boss1AttackHitboxes hitboxes;
     private Boss1BoostRush rush;
     private Boss1LeapSlam leap;
     private Boss1Backstep backstep;
@@ -44,6 +46,7 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
     {
         owner = GetComponent<Boss1ProximityAttack>();
         prototype = GetComponent<Boss1PrototypeModel>();
+        hitboxes = GetComponent<Boss1AttackHitboxes>();
         rush = GetComponent<Boss1BoostRush>();
         leap = GetComponent<Boss1LeapSlam>();
         backstep = GetComponent<Boss1Backstep>();
@@ -71,6 +74,8 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (meleeImpact != null) meleeImpact.enabled = false;
+        if (visual != null) visual.transform.localRotation = Quaternion.identity;
         if (Application.isPlaying && defeatTime >= 0f && defeatAnimation != null)
         {
             CreateVisual();
@@ -128,9 +133,43 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
         // 기존 임시 보스 높이(플레이어 기준 높이의 3.45배)에 맞춤.
         float referenceHeight = attack == 3 ? referenceSpriteHeight : meleeReferenceSpriteHeight;
         float scale = 3.45f * owner.Height / Mathf.Max(0.01f, referenceHeight);
-        visual.transform.localScale = new Vector3(scale * facing, scale, 1f);
+        float crouch = clock.CurrentStage == BossMeleeTimeline.Stage.Windup ?
+            Mathf.SmoothStep(0f, attack == 1 ? .085f : attack == 2 ? .025f : .05f, progress) : 0f;
+        visual.transform.localScale = new Vector3(scale * facing * (1f + crouch * .5f), scale * (1f - crouch), 1f);
         visual.enabled = visual.sprite != null;
+        if (clock.CurrentStage == BossMeleeTimeline.Stage.Active) ShowMeleeImpact(attack, progress);
         if (prototype != null) prototype.SetBodyVisible(!visual.enabled);
+    }
+
+    private void ShowMeleeImpact(int attack, float progress)
+    {
+        const int framesPerAttack = 3;
+        int frameIndex = (attack - 1) * framesPerAttack +
+            Mathf.Min(framesPerAttack - 1, Mathf.FloorToInt(progress * framesPerAttack));
+        if (meleeImpactFrames == null || frameIndex >= meleeImpactFrames.Length || hitboxes == null) return;
+        Sprite frame = meleeImpactFrames[frameIndex];
+        if (frame == null) return;
+
+        if (meleeImpact == null)
+        {
+            var child = new GameObject("Melee impact sprite");
+            child.hideFlags = HideFlags.HideAndDontSave;
+            child.transform.SetParent(transform, false);
+            meleeImpact = child.AddComponent<SpriteRenderer>();
+            meleeImpact.sharedMaterial = visual.sharedMaterial;
+            meleeImpact.sortingLayerID = visual.sortingLayerID;
+            meleeImpact.sortingOrder = visual.sortingOrder + 1;
+        }
+
+        hitboxes.GetArea(attack, out var center, out var size);
+        center.x *= owner.Facing;
+        Vector2 nativeSize = frame.rect.size / frame.pixelsPerUnit;
+        meleeImpact.sprite = frame;
+        meleeImpact.flipX = owner.Facing < 0f;
+        meleeImpact.transform.localPosition = center;
+        meleeImpact.transform.localScale = new Vector3(size.x / nativeSize.x, size.y / nativeSize.y, 1f);
+        meleeImpact.color = new Color(1f, 1f, 1f, Mathf.Lerp(1f, .18f, progress * progress));
+        meleeImpact.enabled = true;
     }
 
     // Sample presentation from the combat phase, including shortened warnings and early wall stops.
@@ -140,11 +179,23 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
         float time = 0f;
         float facing = owner.Facing;
         float height = movementReferenceSpriteHeight;
+        float compression = 0f;
+        float lean = 0f;
         if (rush != null && rush.BlocksActions && rushAnimation != null)
         {
             clip = rushAnimation;
             facing = rush.Facing;
             float p = Mathf.Clamp01(rush.StageProgress);
+            if (rush.Stage == Boss1BoostRush.RushStage.Windup)
+            {
+                compression = .07f * p;
+                lean = -facing * 5f * p;
+            }
+            else if (rush.Stage == Boss1BoostRush.RushStage.Moving)
+            {
+                compression = .11f;
+                lean = -facing * 6f;
+            }
             switch (rush.Stage)
             {
                 case Boss1BoostRush.RushStage.Windup: time = Mathf.Lerp(0f, .849f, p); break;
@@ -157,6 +208,8 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
         {
             clip = leapAnimation;
             float p = Mathf.Clamp01(leap.Progress);
+            if (leap.CurrentPhase == Boss1LeapSlam.Phase.Windup) compression = .10f * p;
+            if (leap.CurrentPhase == Boss1LeapSlam.Phase.Impact) compression = .14f * (1f - p);
             switch (leap.CurrentPhase)
             {
                 case Boss1LeapSlam.Phase.Windup: time = Mathf.Lerp(0f, .799f, p); break;
@@ -195,7 +248,8 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
         if (clip != null) clip.SampleAnimation(visual.gameObject, time);
         else visual.sprite = idleSprite;
         float scale = 3.45f * owner.Height / Mathf.Max(.01f, height);
-        visual.transform.localScale = new Vector3(scale * facing, scale, 1f);
+        visual.transform.localScale = new Vector3(scale * facing * (1f + compression * .5f), scale * (1f - compression), 1f);
+        visual.transform.localRotation = Quaternion.Euler(0f, 0f, lean);
         visual.flipX = false;
         visual.enabled = visual.sprite != null;
         prototype.SetBodyVisible(!visual.enabled);
@@ -205,6 +259,13 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
     private void OnDisable()
     {
         if (prototype != null) prototype.SetBodyVisible(true);
+        if (meleeImpact != null)
+        {
+            meleeImpact.enabled = false;
+            if (Application.isPlaying) Destroy(meleeImpact.gameObject);
+            else DestroyImmediate(meleeImpact.gameObject);
+            meleeImpact = null;
+        }
         if (visual == null) return;
         visual.enabled = false;
         if (Application.isPlaying) Destroy(visual.gameObject);
