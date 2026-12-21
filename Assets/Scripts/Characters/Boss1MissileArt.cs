@@ -6,6 +6,7 @@ using UnityEngine;
 public class Boss1MissileArt : MonoBehaviour
 {
     [SerializeField] private Sprite missileSprite;
+    [SerializeField] private Sprite impactReticle;
     [SerializeField] private Sprite[] explosionFrames;
     [SerializeField, Min(0.1f)] private float explosionDuration = 1f;
     [Tooltip("불꽃을 포함한 미사일 전체 길이 (H)")]
@@ -16,6 +17,7 @@ public class Boss1MissileArt : MonoBehaviour
     private Boss1RearMissiles rear;
     private Boss1AimedMissile aimed;
     private readonly SpriteRenderer[] rockets = new SpriteRenderer[3];
+    private readonly SpriteRenderer[] reticles = new SpriteRenderer[3];
     private readonly List<Burst> bursts = new List<Burst>();
     private bool rearWasExploding, aimedWasExploding;
     public bool HasMissileArt => isActiveAndEnabled && missileSprite != null;
@@ -41,6 +43,8 @@ public class Boss1MissileArt : MonoBehaviour
             if (rockets[i] == null) rockets[i] = CreateRenderer("Missile Art " + i, 24);
             rockets[i].sprite = missileSprite;
         }
+        for (int i = 0; i < reticles.Length; i++)
+            if (reticles[i] == null) reticles[i] = CreateImpactReticle(transform);
     }
 
     private SpriteRenderer CreateRenderer(string label, int order)
@@ -69,6 +73,19 @@ public class Boss1MissileArt : MonoBehaviour
     private void LateUpdate()
     {
         if (owner == null || !owner.isActiveAndEnabled) { Clear(); return; }
+        bool debugRanges = BossAttackRangeDebug.Visible;
+        for (int i = 0; i < 2; i++)
+        {
+            bool warn = !debugRanges && rear != null && rear.isActiveAndEnabled && rear.WarningVisible;
+            if (warn) PoseImpactReticle(reticles[i], rear.Target(i), rear.Radius, rear.InFlight);
+            else if (reticles[i] != null) reticles[i].enabled = false;
+        }
+        bool aimedWarning = aimed != null && aimed.isActiveAndEnabled && aimed.HasPredictedImpact &&
+            (aimed.AimVisible || aimed.CurrentPhase == Boss1AimedMissile.Phase.Flying);
+        if (!debugRanges && aimedWarning)
+            PoseImpactReticle(reticles[2], aimed.AimEnd, aimed.ExplosionRadius, aimed.CurrentPhase != Boss1AimedMissile.Phase.Tracking);
+        else if (reticles[2] != null) reticles[2].enabled = false;
+
         if (!HasMissileArt)
         {
             foreach (var rocket in rockets) if (rocket != null) rocket.enabled = false;
@@ -84,6 +101,28 @@ public class Boss1MissileArt : MonoBehaviour
         }
         rockets[2].enabled = aimed != null && aimed.isActiveAndEnabled && aimed.CurrentPhase == Boss1AimedMissile.Phase.Flying;
         if (rockets[2].enabled) PoseRocket(rockets[2], aimed.ProjectilePosition, aimed.Direction);
+    }
+
+    internal SpriteRenderer CreateImpactReticle(Transform parent)
+    {
+        if (impactReticle == null) return null;
+        var marker = CreateRenderer("Missile impact reticle", 23);
+        marker.transform.SetParent(parent, false);
+        marker.sprite = impactReticle;
+        return marker;
+    }
+
+    internal void PoseImpactReticle(SpriteRenderer marker, Vector2 point, float radius, bool imminent)
+    {
+        if (marker == null) return;
+        marker.enabled = true;
+        marker.transform.position = point;
+        float diameter = radius * 2f / impactReticle.bounds.size.x;
+        Vector3 parentScale = marker.transform.parent.lossyScale;
+        marker.transform.localScale = new Vector3(diameter / Mathf.Abs(parentScale.x),
+            diameter / Mathf.Abs(parentScale.y), 1f);
+        float pulse = .87f + .13f * Mathf.Sin(Time.time * (imminent ? 25f : 12f));
+        marker.color = imminent ? new Color(1f, .44f, .23f, pulse) : new Color(1f, .8f, .44f, pulse);
     }
 
     public void PoseRocket(SpriteRenderer renderer, Vector2 position, Vector2 direction)
@@ -135,6 +174,7 @@ public class Boss1MissileArt : MonoBehaviour
     private void Clear()
     {
         foreach (var rocket in rockets) if (rocket != null) rocket.enabled = false;
+        foreach (var marker in reticles) if (marker != null) marker.enabled = false;
         foreach (var burst in bursts) if (burst.renderer != null) Release(burst.renderer.gameObject);
         bursts.Clear(); rearWasExploding = aimedWasExploding = false;
     }
@@ -143,6 +183,7 @@ public class Boss1MissileArt : MonoBehaviour
     {
         Clear();
         foreach (var rocket in rockets) if (rocket != null) Release(rocket.gameObject);
+        foreach (var marker in reticles) if (marker != null) Release(marker.gameObject);
     }
     private static void Release(Object value) { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
 }

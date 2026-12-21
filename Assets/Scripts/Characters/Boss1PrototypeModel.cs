@@ -20,14 +20,12 @@ public class Boss1PrototypeModel : MonoBehaviour
     private Boss1BoosterFlameVisual boosterFlame;
     private Transform backstepPath, backstepEnd;
     private Boss1RearMissiles rearMissiles;
-    private Transform rearLauncher;
-    private readonly Transform[] rearRockets = new Transform[2];
     private readonly Transform[] rearTargets = new Transform[2];
     private readonly Transform[] rearCrossX = new Transform[2];
     private readonly Transform[] rearCrossY = new Transform[2];
     private Boss1AimedMissile aimedMissile;
     private Boss1MissileArt missileArt;
-    private Transform aimedLine, aimedRocket, aimedBlast, aimedCrossX, aimedCrossY, aimedMuzzle;
+    private Transform aimedLine, aimedBlast, aimedCrossX, aimedCrossY;
 
     private void OnEnable()
     {
@@ -95,23 +93,19 @@ public class Boss1PrototypeModel : MonoBehaviour
         backstepEnd = Part("Backstep Stop", true, new Color(0.1f, 0.8f, 1f, 0.65f), 4);
         backstepPath.SetParent(transform, false);
         backstepEnd.SetParent(transform, false);
-        rearLauncher = Part("Rear Missile Launcher", false, new Color(0.5f, 0.16f, 0.12f), 7);
         for (int i = 0; i < 2; i++)
         {
-            rearRockets[i] = Part("Rear Missile " + i, false, new Color(1f, 0.5f, 0.12f), 12);
             rearTargets[i] = Part("Rear Blast Radius " + i, true, Color.yellow, 10);
             rearCrossX[i] = Part("Rear Aim Horizontal " + i, false, Color.white, 11);
             rearCrossY[i] = Part("Rear Aim Vertical " + i, false, Color.white, 11);
-            rearRockets[i].SetParent(transform, false); rearTargets[i].SetParent(transform, false);
+            rearTargets[i].SetParent(transform, false);
             rearCrossX[i].SetParent(transform, false); rearCrossY[i].SetParent(transform, false);
         }
         aimedLine = Part("Aimed Missile Line", false, Color.yellow, 13);
-        aimedRocket = Part("Aimed Missile Rectangle", false, new Color(1f, 0.45f, 0.1f), 14);
         aimedBlast = Part("Aimed Explosion Radius", true, new Color(1f, 0.15f, 0.05f, 0.5f), 12);
         aimedCrossX = Part("Aimed Cross Horizontal", false, Color.white, 14);
         aimedCrossY = Part("Aimed Cross Vertical", false, Color.white, 14);
-        aimedMuzzle = Part("Aimed Launcher", false, new Color(0.75f, 0.2f, 0.1f), 12);
-        foreach (var part in new[] { aimedLine, aimedRocket, aimedBlast, aimedCrossX, aimedCrossY, aimedMuzzle })
+        foreach (var part in new[] { aimedLine, aimedBlast, aimedCrossX, aimedCrossY })
             part.SetParent(transform, false);
     }
 
@@ -233,15 +227,12 @@ public class Boss1PrototypeModel : MonoBehaviour
 
     private void UpdateAimedMissile(float h)
     {
-        bool aiming = aimedMissile != null && aimedMissile.AimVisible;
-        bool flying = aimedMissile != null && aimedMissile.CurrentPhase == Boss1AimedMissile.Phase.Flying;
+        bool aiming = BossAttackRangeDebug.Visible && aimedMissile != null && aimedMissile.AimVisible;
         bool exploding = aimedMissile != null && aimedMissile.CurrentPhase == Boss1AimedMissile.Phase.Exploding;
         aimedLine.gameObject.SetActive(aiming);
         aimedCrossX.gameObject.SetActive(aiming); aimedCrossY.gameObject.SetActive(aiming);
-        aimedMuzzle.gameObject.SetActive(false);
         if (missileArt == null) missileArt = GetComponent<Boss1MissileArt>();
-        aimedRocket.gameObject.SetActive(flying && !(missileArt != null && missileArt.HasMissileArt));
-        aimedBlast.gameObject.SetActive(exploding && !(missileArt != null && missileArt.HasExplosionArt));
+        aimedBlast.gameObject.SetActive(exploding && (BossAttackRangeDebug.Visible || missileArt == null || !missileArt.HasExplosionArt));
         if (aimedMissile == null) return;
         Vector2 direction = aimedMissile.Direction;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
@@ -249,8 +240,6 @@ public class Boss1PrototypeModel : MonoBehaviour
         {
             bool locked = aimedMissile.CurrentPhase == Boss1AimedMissile.Phase.Locked;
             Vector2 a = aimedMissile.AimOrigin, b = aimedMissile.AimEnd;
-            aimedMuzzle.position = a; aimedMuzzle.localScale = new Vector3(0.25f * h, 0.4f * h, 1);
-            aimedMuzzle.rotation = Quaternion.Euler(0, 0, angle - 90f);
             aimedLine.position = (a + b) * 0.5f;
             aimedLine.localScale = new Vector3(Vector2.Distance(a, b) / Mathf.Abs(transform.lossyScale.x), (locked ? 0.045f : 0.025f) * h, 1);
             aimedLine.rotation = Quaternion.Euler(0, 0, angle);
@@ -259,12 +248,6 @@ public class Boss1PrototypeModel : MonoBehaviour
             aimedCrossX.position = aimedCrossY.position = b;
             aimedCrossX.localScale = new Vector3((locked ? 0.35f : 0.2f) * h, 0.04f * h, 1);
             aimedCrossY.localScale = new Vector3(0.04f * h, (locked ? 0.35f : 0.2f) * h, 1);
-        }
-        if (flying)
-        {
-            aimedRocket.position = aimedMissile.ProjectilePosition;
-            aimedRocket.localScale = new Vector3(0.18f * h, 0.45f * h, 1);
-            aimedRocket.rotation = Quaternion.Euler(0, 0, angle - 90f);
         }
         if (exploding)
         {
@@ -277,19 +260,15 @@ public class Boss1PrototypeModel : MonoBehaviour
     private void UpdateRearMissiles(float h)
     {
         bool active = rearMissiles != null && rearMissiles.HasLiveMissiles;
-        rearLauncher.gameObject.SetActive(false);
-        Set(rearLauncher, new Vector2(-0.7f * h, 2.7f * h), new Vector2(0.55f, 0.9f) * h);
-        rearLauncher.localRotation = Quaternion.Euler(0, 0, 35f);
         for (int i = 0; i < 2; i++)
         {
             if (missileArt == null) missileArt = GetComponent<Boss1MissileArt>();
-            bool useMissileArt = missileArt != null && missileArt.HasMissileArt;
             bool useExplosionArt = missileArt != null && missileArt.HasExplosionArt;
-            bool marker = active && (rearMissiles.WarningVisible || (rearMissiles.Exploding && !useExplosionArt));
+            bool debugWarning = active && BossAttackRangeDebug.Visible && rearMissiles.WarningVisible;
+            bool marker = debugWarning || (active && rearMissiles.Exploding && (BossAttackRangeDebug.Visible || !useExplosionArt));
             rearTargets[i].gameObject.SetActive(marker);
-            rearCrossX[i].gameObject.SetActive(active && rearMissiles.WarningVisible);
-            rearCrossY[i].gameObject.SetActive(active && rearMissiles.WarningVisible);
-            rearRockets[i].gameObject.SetActive(active && rearMissiles.InFlight && !useMissileArt);
+            rearCrossX[i].gameObject.SetActive(debugWarning);
+            rearCrossY[i].gameObject.SetActive(debugWarning);
             if (!active) continue;
             Vector2 point = rearMissiles.Target(i);
             float diameter = rearMissiles.Radius * 2f;
@@ -300,10 +279,6 @@ public class Boss1PrototypeModel : MonoBehaviour
             rearCrossX[i].position = rearCrossY[i].position = point;
             rearCrossX[i].localScale = new Vector3(0.25f * h, 0.04f * h, 1);
             rearCrossY[i].localScale = new Vector3(0.04f * h, 0.25f * h, 1);
-            rearRockets[i].position = rearMissiles.MissilePosition(i);
-            rearRockets[i].localScale = new Vector3(0.18f * h, 0.45f * h, 1);
-            Vector2 tangent = point - rearMissiles.LaunchPoint + Vector2.up * (4f * rearMissiles.Radius * (1f - 2f * rearMissiles.FlightProgress));
-            rearRockets[i].rotation = Quaternion.Euler(0, 0, Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg - 90f);
         }
     }
 
@@ -350,11 +325,10 @@ public class Boss1PrototypeModel : MonoBehaviour
         Release(waveRight != null ? waveRight.gameObject : null);
         Release(backstepPath != null ? backstepPath.gameObject : null);
         Release(backstepEnd != null ? backstepEnd.gameObject : null);
-        foreach (var part in new[] { aimedLine, aimedRocket, aimedBlast, aimedCrossX, aimedCrossY, aimedMuzzle })
+        foreach (var part in new[] { aimedLine, aimedBlast, aimedCrossX, aimedCrossY })
             Release(part != null ? part.gameObject : null);
         for (int i = 0; i < 2; i++)
         {
-            Release(rearRockets[i] != null ? rearRockets[i].gameObject : null);
             Release(rearTargets[i] != null ? rearTargets[i].gameObject : null);
             Release(rearCrossX[i] != null ? rearCrossX[i].gameObject : null);
             Release(rearCrossY[i] != null ? rearCrossY[i].gameObject : null);
