@@ -112,19 +112,25 @@ public static class EffectorValidation
             var menu = Object.FindObjectsByType<EffectorMenu>(FindObjectsSortMode.None).Single(x => !x.IsSkillMenu && !x.IsBossMenu);
             var grid = menu.GetComponentInChildren<GridLayoutGroup>();
             Check(grid.transform.childCount == 4, "Saved lobby menu lists four effectors");
-            var action = menu.transform.Find("EquipToggle").GetComponent<Button>();
+            Check(menu.transform.Find("EquipToggle") == null, "Effector cards are the only inventory actions");
             for (int i = 0; i < EffectorEquipment.Ids.Length; i++)
             {
                 var item = grid.transform.GetChild(i).GetComponent<Button>();
                 EventSystem.current.SetSelectedGameObject(item.gameObject);
+                Check(!EffectorEquipment.HasEffector, "Focus alone does not equip");
                 item.onClick.Invoke();
-                Check(!EffectorEquipment.HasEffector, "Inspecting item does not equip it");
-                action.onClick.Invoke();
-                Check(EffectorEquipment.EquippedId == EffectorEquipment.Ids[i], "Equip and save " + EffectorEquipment.Ids[i]);
+                Check(EffectorEquipment.EquippedId == EffectorEquipment.Ids[i] &&
+                    EventSystem.current.currentSelectedGameObject == item.gameObject, "Equip in one action and retain focus on " + EffectorEquipment.Ids[i]);
                 Check(menu.transform.Find("Details/Title").GetComponent<TMP_Text>().text == EffectorEquipment.Name(EffectorEquipment.Ids[i]), "Selected description matches equipment");
-                action.onClick.Invoke();
+                item.onClick.Invoke();
                 Check(!EffectorEquipment.HasEffector, "Unequip " + EffectorEquipment.Ids[i]);
             }
+            var distortion = grid.transform.GetChild(1).GetComponent<Button>();
+            var equippedSlot = menu.transform.Find("EquippedEffector").GetComponent<Button>();
+            distortion.onClick.Invoke();
+            equippedSlot.onClick.Invoke();
+            Check(!EffectorEquipment.HasEffector && EventSystem.current.currentSelectedGameObject == distortion.gameObject,
+                "Unequipping from the slot restores focus to the matching item");
             menu.Close();
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
@@ -177,21 +183,28 @@ public static class EffectorValidation
 
             EffectorEquipment.Equip(EffectorEquipment.DistortionId);
             var speeds = new[] { .75f, 1f, 1f, 1f };
-            var damages = new[] { 1f, 1.125f, 1.5625f, 2.25f };
+            var damages = new[] { 1f, 1.125f, 1.25f, 1.5f };
             for (int stage = 0; stage < 4; stage++)
             {
                 Call(rhythm, "SetGauge", stage * 250f);
                 Near(rhythm.AttackSpeedMultiplier, speeds[stage], "Distortion speed stage " + stage);
-                Near(rhythm.AttackDamageMultiplier, damages[stage], "Distortion damage stage " + stage);
+                Near(rhythm.DistortionDamageMultiplier, damages[stage], "Distortion damage stage " + stage);
             }
             Call(attack, "StartAttack", Time.time, 0f);
-            Near(attack.CurrentAttackDamageMultiplier, 2.25f, "Basic attack snapshots converted damage");
+            Near(attack.CurrentAttackDamageMultiplier, 1.5f, "Basic attack snapshots converted damage");
+            Call(rhythm, "SetGauge", 700f);
+            rhythm.RecordConfirmedDamage(attack.CurrentDamage);
+            Near(rhythm.CurrentGauge, 812.5f, "Basic hit rewards the attack's snapshotted 1.5x distortion bonus");
             attack.CancelForSkill();
             var notePrefab = Get<ChordNoteProjectile>(chord, "notePrefab");
             var note = Object.Instantiate(notePrefab, player.transform.position, Quaternion.identity);
             created.Add(note.gameObject);
             note.Launch(player.transform, 1f, 0f, 0f, 0f, 10f, 10f, 5f, ~0, 0, 0);
             Near(Get<float>(note, "damage"), 7.5f, "Projectile receives distortion bonus");
+            Call(rhythm, "SetGauge", 500f);
+            var noteTarget = Target(body.position + Vector2.right * 10f);
+            Call(note, "TryContact", noteTarget.GetComponent<Collider2D>(), (Vector2)noteTarget.transform.position, Vector2.right);
+            Near(rhythm.CurrentGauge, 570.3125f, "Note hit rewards the damage snapshotted at launch");
             Object.DestroyImmediate(note.gameObject);
 
             EffectorEquipment.Equip(EffectorEquipment.FuzzId);
@@ -209,7 +222,7 @@ public static class EffectorValidation
                 float total = 10f * new[] { .2f, .25f, .33f, .5f }[stage];
                 Near(200f - target.CurrentHealth, total, "Fuzz total stage " + stage);
                 Near(health.CurrentHealth - beforeHealth, total * .5f, "Fuzz healing stage " + stage);
-                Near(rhythm.CurrentGauge, gauge, "Fuzz does not reward rhythm");
+                Near(rhythm.CurrentGauge, gauge + total * 9.375f, "Fuzz rewards its damage");
             }
             Call(rhythm, "SetGauge", 0f);
             var stacked = Target(body.position + Vector2.right * 12f);

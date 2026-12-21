@@ -583,24 +583,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerRhythmGauge
   low:
     attackSpeed: 0.75
-    attackDamage: 1
     decayPerSecond: 12.5
   normal:
     attackSpeed: 1.25
-    attackDamage: 1
     decayPerSecond: 25
   high:
     attackSpeed: 1.5
-    attackDamage: 1.25
     decayPerSecond: 50
   fever:
     attackSpeed: 2
-    attackDamage: 1.5
     decayPerSecond: 100
   distortionConversion: 0.5
-  basicHitGain: 75
-  enhancedHitMultiplier: 2
-  noteHitMultiplier: 0.5
+  gainPerDamage: 9.375
   bossHitLoss: 100
 --- !u!114 &900100040
 MonoBehaviour:

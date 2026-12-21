@@ -59,9 +59,10 @@ public static class Boss2EncounterValidation
             EffectorMenu.ShowBosses();
             var menu = Find<EffectorMenu>();
             Check(menu != null && menu.IsBossMenu, "Lobby opens the boss selection menu");
-            menu.transform.Find("InventoryViewport/InventoryGrid/Boss_1").GetComponent<Button>().onClick.Invoke();
             await NextFrame();
-            menu.ToggleEquip();
+            var card = menu.transform.Find("InventoryViewport/InventoryGrid/Boss_1").gameObject;
+            ExecuteEvents.Execute(card, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
+                ExecuteEvents.pointerClickHandler);
             await Until(() => SceneManager.GetActiveScene().name == Arena && Find<Boss2Encounter>() != null);
             await NextFrame();
 
@@ -160,6 +161,12 @@ public static class Boss2EncounterValidation
 
             Invoke(boss, "BeginRebarThrow");
             await Until(() => Find<Boss2RebarProjectile>() != null);
+            var rebar = new SerializedObject(boss);
+            Rect hitbox = rebar.FindProperty("rebarHitbox").rectValue;
+            Check(Mathf.Approximately(rebar.FindProperty("rebarThrowInterval").floatValue, .52f) &&
+                Mathf.Approximately(rebar.FindProperty("rebarArtSize").vector2Value.x, .4f) &&
+                Mathf.Approximately(hitbox.width, .4f) && Mathf.Approximately(hitbox.center.x, 0f),
+                "Rebar volley uses the longer interval and centered half-width hitbox and art");
             var thrown = Find<Boss2RebarProjectile>();
             await NextFrame();
             Check(thrown != null && ActiveLines(thrown) >= 3, "Thrown rebar carries its streaks in flight");
@@ -202,7 +209,7 @@ public static class Boss2EncounterValidation
                 "Clear UI begins hidden and ignores menu input");
             await Until(() => heading.alpha == 1f);
             Check(record.alpha < 1f && actions.alpha == 0f && !actions.interactable &&
-                heading.transform.Find("Defeated Boss Name").GetComponent<TMP_Text>().text == "MONK-2Y",
+                heading.transform.Find("Defeated Boss Name").GetComponent<TMP_Text>().text == "스피드워커 MONK-2Y",
                 "The title identifies the boss before the record and actions finish revealing");
             await Until(() => objectiveRows[0].alpha > 0f);
             Check(starRow.anchoredPosition.y > initialStarY + 40f && objectiveRows[1].alpha == 0f &&

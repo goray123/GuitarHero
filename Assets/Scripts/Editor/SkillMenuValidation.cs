@@ -178,35 +178,32 @@ public static class SkillMenuValidation
             Check(EventSystem.current.currentSelectedGameObject.name == "Back", "Empty equipped slots are skipped");
             Move(MoveDirection.Down);
             Move(MoveDirection.Right); Move(MoveDirection.Right);
-            Submit();
-            Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle", "Submitting an owned skill moves focus to the action button");
-            Check(SkillEquipment.EquippedCount == 0, "Selecting a skill does not equip it before confirmation");
-            Move(MoveDirection.Left);
-            Check(EventSystem.current.currentSelectedGameObject.name == "Skill_2", "Left returns to the skill chosen for confirmation");
-            Submit();
-            Check(menu.transform.Find("Details/Title").GetComponent<TMP_Text>().text == "기타 스핀", "Focus updates skill details");
+            Check(SkillEquipment.EquippedCount == 0 &&
+                menu.transform.Find("Details/Title").GetComponent<TMP_Text>().text == "기타 스핀", "Focus previews a skill without equipping it");
             Check(menu.transform.Find("Details/SkillTags/방어").gameObject.activeSelf &&
                 !menu.transform.Find("Details/SkillTags/이동").gameObject.activeSelf, "Focus replaces the visible tags");
             Submit();
-            Check(SkillEquipment.IsEquipped(2) && SkillEquipment.Key(2) == "A", "First selected skill occupies A");
-            EventSystem.current.SetSelectedGameObject(menu.transform.Find("InventoryViewport/InventoryGrid/Skill_0").gameObject);
-            menu.ToggleEquip();
-            Check(SkillEquipment.Key(0) == "S" && SkillEquipment.EquippedCount == 2, "Second selected skill occupies S");
+            Check(SkillEquipment.IsEquipped(2) && SkillEquipment.Key(2) == "A" &&
+                EventSystem.current.currentSelectedGameObject.name == "Skill_2", "One submit equips the skill in A and keeps focus");
+            var firstPick = menu.transform.Find("InventoryViewport/InventoryGrid/Skill_0").gameObject;
+            ExecuteEvents.Execute(firstPick, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
+                ExecuteEvents.pointerClickHandler);
+            Check(SkillEquipment.Key(0) == "S" && SkillEquipment.EquippedCount == 2, "One click equips a different skill in S");
             Check(menu.transform.Find("EquippedSkill1/EquippedState").GetComponent<TMP_Text>().text.Contains("기타 스핀\nA") &&
                 menu.transform.Find("EquippedSkill2/EquippedState").GetComponent<TMP_Text>().text.Contains("코드 스트라이크\nS"),
                 "Equipped slots display the assigned keys");
             EventSystem.current.SetSelectedGameObject(menu.transform.Find("InventoryViewport/InventoryGrid/Skill_1").gameObject);
-            Check(menu.transform.Find("EquipToggle/ActionLabel").GetComponent<TMP_Text>().text == "슬롯 가득 참", "Full inventory explains why equip is blocked");
-            menu.ToggleEquip();
+            Check(menu.transform.Find("Details/EquipmentState").GetComponent<TMP_Text>().text == "장착 슬롯 가득 참", "Full inventory explains why equip is blocked");
+            Submit();
             Check(!SkillEquipment.IsEquipped(1) && SkillEquipment.EquippedCount == 2, "Third skill cannot be equipped");
             Move(MoveDirection.Up);
             Check(EventSystem.current.currentSelectedGameObject.name == "EquippedSkill1", "Up reaches first equipped slot");
             Move(MoveDirection.Right);
             Check(EventSystem.current.currentSelectedGameObject.name == "EquippedSkill2", "Both equipped slots are navigable");
-            menu.ToggleEquip();
+            Submit();
             Check(!SkillEquipment.IsEquipped(0) && SkillEquipment.EquippedCount == 1, "Unequip updates state and removes empty-slot focus");
             Check(EventSystem.current.currentSelectedGameObject.name == "Skill_0", "Removing focused equipped slot returns to its owned pick");
-            menu.ToggleEquip();
+            Submit();
             Check(SkillEquipment.AtSlot(0) == 2 && SkillEquipment.AtSlot(1) == 0 && PlayerPrefs.GetInt(SkillEquipment.SaveKey) == 13,
                 "Equipment and selection order persist for the next scene and restart");
             menu.Close();
@@ -233,10 +230,6 @@ public static class SkillMenuValidation
             EffectorMenu.Show();
             Check(effector.gameObject.activeSelf && !menu.gameObject.activeSelf, "Existing effector entry still opens its own menu");
             Check(EventSystem.current.currentSelectedGameObject.name == "Delay", "Existing effector focus remains intact");
-            bool hadEffector = EffectorEquipment.HasEchoPick;
-            Submit();
-            Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle" && EffectorEquipment.HasEchoPick == hadEffector,
-                "Selecting an owned effector moves to its action without changing equipment");
             effector.Close();
             await NextFrame();
             InputSlots(player);

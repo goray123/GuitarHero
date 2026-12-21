@@ -497,7 +497,7 @@ public class PlayerMovement : MonoBehaviour
         if (!target.TryTakeDamage(new AttackHit(enhancedSlideDamage, point, enhancedSlideDirection, 0))) return;
         slideTargets.Add(target);
         effector?.RecordHit(target, enhancedSlideDamage);
-        rhythm?.RecordConfirmedDamage(RhythmHitKind.Skill, enhancedSlideDamage);
+        rhythm?.RecordConfirmedDamage(enhancedSlideDamage);
     }
 
     private void MakeSlideGhost()

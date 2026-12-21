@@ -19,7 +19,7 @@ public partial class Boss2Encounter
     private float cameraSize, framing, cameraZoom;
     private bool cameraActive;
     private Image dim, upperBar, lowerBar;
-    private Text title;
+    private Text title, epithet;
     private AudioSource cues;
     private float descentProgress;
     private float landedAt = float.NegativeInfinity;
@@ -63,7 +63,7 @@ public partial class Boss2Encounter
         yield return Animate(hold, t =>
         {
             float pop = Ease(t * hold / .18f);
-            title.color = Boss2EffectLines.Alpha(title.color, pop);
+            SetTitleAlpha(pop);
             title.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.08f, 1f, pop);
             boss.PoseEntranceLand(1f - Ease(t * hold / .24f));
         });
@@ -71,7 +71,7 @@ public partial class Boss2Encounter
         cameraHome = combatCameraPosition;
         yield return Animate(.44f, t =>
         {
-            title.color = Boss2EffectLines.Alpha(title.color, 1f - Ease(t * 1.8f));
+            SetTitleAlpha(1f - Ease(t * 1.8f));
             SetFraming(1f - Ease(t));
         });
 
@@ -127,11 +127,19 @@ public partial class Boss2Encounter
         dim = MakePanel("Cinematic shade", Vector2.zero, Vector2.one, Color.clear);
         upperBar = MakePanel("Upper letterbox", Vector2.up, Vector2.one, Color.black);
         lowerBar = MakePanel("Lower letterbox", Vector2.zero, Vector2.right, Color.black);
+        epithet = MakeLabel("Boss epithet", Boss2Combat.Epithet, 32, new Vector2(.07f, .29f), new Vector2(.93f, .37f));
+        epithet.color = new Color(1f, .65f, .3f);
         title = MakeLabel("Boss title", boss.DisplayName, 83, new Vector2(.07f, .16f), new Vector2(.93f, .32f));
-        title.color = Boss2EffectLines.Alpha(title.color, 0f);
+        SetTitleAlpha(0f);
         var shadow = title.gameObject.AddComponent<Shadow>();
         shadow.effectColor = new Color(0f, 0f, 0f, .88f);
         shadow.effectDistance = new Vector2(3f, -4f);
+    }
+
+    private void SetTitleAlpha(float alpha)
+    {
+        epithet.color = Boss2EffectLines.Alpha(epithet.color, alpha);
+        title.color = Boss2EffectLines.Alpha(title.color, alpha);
     }
 
     private Image MakePanel(string objectName, Vector2 min, Vector2 max, Color color)
@@ -179,7 +187,7 @@ public partial class Boss2Encounter
     private void FinishCinematic()
     {
         if (!cameraActive) return;
-        title.color = Boss2EffectLines.Alpha(title.color, 0f);
+        SetTitleAlpha(0f);
         SetFraming(0f);
         ApplyCamera();
         cameraActive = false;

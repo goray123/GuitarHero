@@ -24,16 +24,17 @@ public class EffectorMenu : MonoBehaviour
         [Range(1, 5), Tooltip("난이도 마름모 개수")] public int difficulty = 1;
         [Tooltip("획득 가능한 별 조건을 위에서부터 순서대로 표시")] public string[] objectives;
         [Tooltip("목록과 상세에서 공유할 보스 초상")] public Sprite portrait;
+        [Tooltip("목록과 상세의 보스 초상을 좌우 반전")] public bool flipPortrait;
         [Tooltip("빌드 목록에 등록한 보스 씬 이름")] public string sceneName;
         [Tooltip("해금에 필요한 보스 씬. 비워 두면 처음부터 도전 가능")] public string prerequisiteScene;
     }
 
     [SerializeField] private TMP_FontAsset font;
-    [SerializeField] private UIButton pickButton, equipButton, equippedButton, closeButton;
+    [SerializeField] private UIButton pickButton, equippedButton, closeButton;
     [SerializeField] private UIButton[] effectorButtons;
     private int selectedEffector;
     [SerializeField] private UIImage equippedIcon;
-    [SerializeField] private TMP_Text actionLabel, statusLabel;
+    [SerializeField] private TMP_Text detailStatus, statusLabel;
     [SerializeField] private GameObject detail, selection;
     [SerializeField] private bool isSkillMenu;
     [SerializeField] private UIButton[] skillButtons, skillSlots;
@@ -59,13 +60,15 @@ public class EffectorMenu : MonoBehaviour
     [SerializeField] private BossStarIcon[] bossObjectiveStars, bossCardStars;
     [SerializeField] private GameObject bossObjectivePanel;
     [SerializeField] private UIImage bossPortrait;
-    private int selectedBoss, bossSelectedFrame;
+    private int selectedBoss;
     private bool transitioning;
     private int selectedSkill;
     private static EffectorMenu instance;
     private static int closedFrame = -1;
     private readonly List<Behaviour> suspended = new List<Behaviour>();
     private GameObject ownedEventSystem, previousSelection;
+    private InputSystemUIInputModule inputModule;
+    private bool previousDeselectOnBackgroundClick;
     private float previousScale;
     private bool hasPause;
     private int openedFrame;
@@ -104,7 +107,7 @@ public class EffectorMenu : MonoBehaviour
             for (int i = 0; i < bossButtons.Length; i++)
             {
                 int boss = i;
-                bossButtons[i].onClick.AddListener(() => SelectBoss(boss));
+                bossButtons[i].onClick.AddListener(() => ChallengeBoss(boss));
                 TrackFocus(bossButtons[i]);
             }
         }
@@ -113,13 +116,13 @@ public class EffectorMenu : MonoBehaviour
             for (int i = 0; i < skillButtons.Length; i++)
             {
                 int skill = i;
-                skillButtons[i].onClick.AddListener(() => SelectSkill(skill));
+                skillButtons[i].onClick.AddListener(() => ToggleSkill(skill, skillButtons[skill]));
                 TrackFocus(skillButtons[i]);
             }
             for (int i = 0; i < skillSlots.Length; i++)
             {
                 int slot = i;
-                skillSlots[i].onClick.AddListener(() => InspectSlot(slot));
+                skillSlots[i].onClick.AddListener(() => ToggleSkill(SkillEquipment.AtSlot(slot), skillSlots[slot]));
                 TrackFocus(skillSlots[i]);
             }
         }
@@ -129,20 +132,18 @@ public class EffectorMenu : MonoBehaviour
             for (int i = 0; i < effectorButtons.Length; i++)
             {
                 int index = i;
-                effectorButtons[i].onClick.AddListener(() => SelectEffector(index));
+                effectorButtons[i].onClick.AddListener(() => ToggleEffector(index, effectorButtons[index]));
                 TrackFocus(effectorButtons[i]);
             }
             equippedButton.onClick.AddListener(() =>
             {
                 int index = System.Array.IndexOf(EffectorEquipment.Ids, EffectorEquipment.EquippedId);
-                if (index >= 0) SelectEffector(index);
+                if (index >= 0) ToggleEffector(index, equippedButton);
             });
             TrackFocus(equippedButton);
         }
-        equipButton.onClick.AddListener(ToggleEquip);
         closeButton.onClick.AddListener(Close);
-        foreach (var button in new[] { equipButton, closeButton })
-            TrackFocus(button);
+        TrackFocus(closeButton);
     }
 
     private void OnEnable()
@@ -153,6 +154,12 @@ public class EffectorMenu : MonoBehaviour
         if (EventSystem.current == null)
             ownedEventSystem = new GameObject("EffectorEventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         previousSelection = EventSystem.current.currentSelectedGameObject;
+        inputModule = EventSystem.current.GetComponent<InputSystemUIInputModule>();
+        if (inputModule != null)
+        {
+            previousDeselectOnBackgroundClick = inputModule.deselectOnBackgroundClick;
+            inputModule.deselectOnBackgroundClick = false;
+        }
         EffectorEquipment.Changed += Refresh;
         if (isSkillMenu) SkillEquipment.Changed += Refresh;
         var player = FindFirstObjectByType<PlayerMovement>();
@@ -172,7 +179,6 @@ public class EffectorMenu : MonoBehaviour
         selectedSkill = 0;
         selectedEffector = 0;
         selectedBoss = 0;
-        bossSelectedFrame = openedFrame;
         transitioning = false;
         detail.SetActive(true);
         Refresh();
@@ -210,9 +216,6 @@ public class EffectorMenu : MonoBehaviour
         var selected = new EventTrigger.Entry { eventID = EventTriggerType.Select };
         selected.callback.AddListener(_ => ShowFocus(button));
         trigger.triggers.Add(selected);
-        var pointed = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-        pointed.callback.AddListener(_ => { if (button.IsInteractable()) Focus(button); });
-        trigger.triggers.Add(pointed);
         if (isBossMenu)
         {
             var cancel = new EventTrigger.Entry { eventID = EventTriggerType.Cancel };
@@ -223,8 +226,8 @@ public class EffectorMenu : MonoBehaviour
 
     private void Focus(UIButton button)
     {
-        EventSystem.current.SetSelectedGameObject(button.gameObject);
-        ShowFocus(button);
+        if (EventSystem.current.currentSelectedGameObject != button.gameObject)
+            EventSystem.current.SetSelectedGameObject(button.gameObject);
     }
 
     private void ShowFocus(UIButton button)
@@ -267,37 +270,20 @@ public class EffectorMenu : MonoBehaviour
         rect.SetAsLastSibling();
     }
 
-    public void SelectEcho()
+    private void ToggleSkill(int skill, UIButton button)
     {
-        SelectEffector(0);
+        if (skill < 0) return;
+        Focus(button);
+        if (SkillEquipment.IsEquipped(skill)) SkillEquipment.Unequip(skill);
+        else SkillEquipment.TryEquip(skill);
     }
 
-    private void SelectEffector(int index)
+    private void ToggleEffector(int index, UIButton button)
     {
-        selectedEffector = index;
-        detail.SetActive(true);
-        Refresh();
-        Focus(equipButton);
-    }
-
-    public void ToggleEquip()
-    {
-        if (isBossMenu) { ChallengeBoss(); return; }
-        if (isSkillMenu)
-        {
-            if (SkillEquipment.IsEquipped(selectedSkill)) SkillEquipment.Unequip(selectedSkill);
-            else SkillEquipment.TryEquip(selectedSkill);
-            return;
-        }
-        string id = EffectorEquipment.Ids[selectedEffector];
+        Focus(button);
+        string id = EffectorEquipment.Ids[index];
         if (EffectorEquipment.EquippedId == id) EffectorEquipment.Unequip();
         else EffectorEquipment.Equip(id);
-    }
-
-    public void Unequip()
-    {
-        if (isSkillMenu) SkillEquipment.Unequip(selectedSkill);
-        else EffectorEquipment.Unequip();
     }
 
     private void Refresh()
@@ -305,22 +291,22 @@ public class EffectorMenu : MonoBehaviour
         if (isBossMenu) { RefreshBosses(); return; }
         if (isSkillMenu) { RefreshSkills(); return; }
         bool equipped = EffectorEquipment.HasEffector;
+        bool equippedSlotFocused = EventSystem.current.currentSelectedGameObject == equippedButton.gameObject;
         string selectedId = EffectorEquipment.Ids[selectedEffector];
         equippedIcon.enabled = equipped;
         equippedIcon.sprite = EffectorEquipment.Icon(EffectorEquipment.EquippedId);
         equippedButton.interactable = equipped;
         statusLabel.text = equipped ? EffectorEquipment.Name(EffectorEquipment.EquippedId) + "\n장착 중" : "장착된 이펙터 없음";
-        actionLabel.text = selectedId == EffectorEquipment.EquippedId ? "해제" : "장착";
+        detailStatus.text = selectedId == EffectorEquipment.EquippedId ? "장착 중" : "미장착";
         detail.transform.Find("Title").GetComponent<TMP_Text>().text = EffectorEquipment.Name(selectedId);
         detail.transform.Find("Description").GetComponent<TMP_Text>().text = EffectorEquipment.Description(selectedId);
         for (int i = 0; i < effectorButtons.Length; i++)
             Navigate(effectorButtons[i], equipped ? equippedButton : closeButton, null,
-                i > 0 ? effectorButtons[i - 1] : null, i + 1 < effectorButtons.Length ? effectorButtons[i + 1] : equipButton);
-        Navigate(equippedButton, closeButton, pickButton, null, equipButton);
-        Navigate(equipButton, equipped ? equippedButton : pickButton, null, effectorButtons[selectedEffector], null);
-        Navigate(closeButton, null, equipped ? equippedButton : pickButton, null, equipButton);
-        if (!equipped && EventSystem.current.currentSelectedGameObject == equippedButton.gameObject)
-            Focus(pickButton);
+                i > 0 ? effectorButtons[i - 1] : null, i + 1 < effectorButtons.Length ? effectorButtons[i + 1] : null);
+        Navigate(equippedButton, closeButton, effectorButtons[selectedEffector], null, null);
+        Navigate(closeButton, null, equipped ? equippedButton : effectorButtons[selectedEffector], null, null);
+        if (!equipped && equippedSlotFocused)
+            Focus(effectorButtons[selectedEffector]);
     }
 
     public void EnsureEffectorChoices()
@@ -351,22 +337,7 @@ public class EffectorMenu : MonoBehaviour
         }
     }
 
-    private void SelectSkill(int skill)
-    {
-        selectedSkill = skill;
-        Refresh();
-        Focus(equipButton);
-    }
-
     private bool IsBossUnlocked(BossEntry boss) => string.IsNullOrEmpty(boss.prerequisiteScene) || BossProgress.IsCleared(boss.prerequisiteScene);
-
-    private void SelectBoss(int boss)
-    {
-        selectedBoss = boss;
-        bossSelectedFrame = Time.frameCount;
-        Refresh();
-        Focus(equipButton);
-    }
 
     private void RefreshBosses()
     {
@@ -377,7 +348,7 @@ public class EffectorMenu : MonoBehaviour
         bossDifficulty.gameObject.SetActive(unlocked && boss.difficulty > 0);
         bossDifficulty.text = DifficultyText(boss.difficulty);
         bossLocation.text = unlocked ? "전투 장소 · " + boss.location : "잠긴 의뢰";
-        bossPortrait.sprite = boss.portrait;
+        SetBossPortrait(bossPortrait, boss);
         bossPortrait.color = unlocked ? Color.white : Color.black;
         bossDescription.text = unlocked ? boss.description : UnlockDescription(boss);
         bool showObjectives = unlocked && boss.objectives != null && boss.objectives.Length == BossProgress.StarCount;
@@ -391,7 +362,6 @@ public class EffectorMenu : MonoBehaviour
                 bossObjectiveStars[i].SetEarned(BossProgress.HasStar(stars, i));
             }
         }
-        actionLabel.text = unlocked ? "도전하기" : "잠김";
         for (int i = 0; i < bosses.Length; i++)
         {
             bool available = IsBossUnlocked(bosses[i]);
@@ -408,12 +378,15 @@ public class EffectorMenu : MonoBehaviour
             Navigate(bossButtons[i], i >= 3 ? bossButtons[i - 3] : closeButton,
                 i + 3 < bosses.Length ? bossButtons[i + 3] : null,
                 i % 3 > 0 ? bossButtons[i - 1] : null,
-                i % 3 < 2 && i + 1 < bosses.Length ? bossButtons[i + 1] : equipButton);
+                i % 3 < 2 && i + 1 < bosses.Length ? bossButtons[i + 1] : null);
         }
-        Navigate(equipButton, closeButton, null, bossButtons[selectedBoss], null);
-        Navigate(closeButton, null, bossButtons[0], null, equipButton);
-        // 잠긴 항목도 설명과 해금 조건을 보고 목록으로 돌아갈 수 있게 합니다.
-        equipButton.interactable = true;
+        Navigate(closeButton, null, bossButtons[selectedBoss], null, null);
+    }
+
+    private static void SetBossPortrait(UIImage image, BossEntry boss)
+    {
+        image.sprite = boss.portrait;
+        image.rectTransform.localScale = new Vector3(boss.flipPortrait ? -1f : 1f, 1f, 1f);
     }
 
     private static string DifficultyText(int difficulty) => "난이도  " + new string('◆', Mathf.Clamp(difficulty, 1, 5));
@@ -424,10 +397,12 @@ public class EffectorMenu : MonoBehaviour
         return prerequisite == null ? "앞선 의뢰를 클리어하면 해금됩니다." : prerequisite.displayName + " 클리어 시 해금됩니다.";
     }
 
-    private void ChallengeBoss()
+    private void ChallengeBoss(int index)
     {
-        var boss = bosses[selectedBoss];
-        if (transitioning || Time.frameCount <= bossSelectedFrame || !IsBossUnlocked(boss)) return;
+        if (transitioning || Time.frameCount <= openedFrame) return;
+        Focus(bossButtons[index]);
+        var boss = bosses[index];
+        if (!IsBossUnlocked(boss)) return;
         if (!Application.CanStreamedLevelBeLoaded(boss.sceneName))
         {
             bossDescription.text = "아직 도전할 수 없습니다.";
@@ -437,15 +412,6 @@ public class EffectorMenu : MonoBehaviour
         transitioning = true;
         Close();
         SceneManager.LoadScene(boss.sceneName, LoadSceneMode.Single);
-    }
-
-    private void InspectSlot(int slot)
-    {
-        int skill = SkillEquipment.AtSlot(slot);
-        if (skill < 0) return;
-        selectedSkill = skill;
-        Refresh();
-        Focus(skillSlots[slot]);
     }
 
     private void RefreshSkills()
@@ -461,9 +427,7 @@ public class EffectorMenu : MonoBehaviour
             skillButtons[i].transform.Find("Key").GetComponent<TMP_Text>().text = SkillEquipment.Key(i);
         bool equipped = SkillEquipment.IsEquipped(selectedSkill);
         bool full = !equipped && count >= SkillEquipment.Capacity;
-        actionLabel.text = equipped ? "해제" : full ? "슬롯 가득 참" : "장착";
-        // 가득 찬 버튼도 포커스를 유지해 방향키로 목록에 돌아갈 수 있게 합니다.
-        equipButton.interactable = true;
+        detailStatus.text = equipped ? "장착 중" : full ? "장착 슬롯 가득 참" : "미장착";
         for (int slot = 0; slot < skillSlots.Length; slot++)
         {
             int skill = SkillEquipment.AtSlot(slot);
@@ -473,14 +437,13 @@ public class EffectorMenu : MonoBehaviour
             skillSlotLabels[slot].text = skill >= 0 ? $"{SkillEquipment.Name(skill)}\n{SkillEquipment.SlotKey(slot)} · 장착 중" : $"{SkillEquipment.SlotKey(slot)} · 빈 슬롯";
             Navigate(skillSlots[slot], closeButton, skillButtons[Mathf.Max(0, skill)],
                 slot > 0 ? skillSlots[slot - 1] : null,
-                slot + 1 < count ? skillSlots[slot + 1] : equipButton);
+                slot + 1 < count ? skillSlots[slot + 1] : null);
         }
         var upper = count > 0 ? skillSlots[0] : closeButton;
         for (int i = 0; i < skillButtons.Length; i++)
             Navigate(skillButtons[i], upper, null, i > 0 ? skillButtons[i - 1] : null,
-                i + 1 < skillButtons.Length ? skillButtons[i + 1] : equipButton);
-        Navigate(equipButton, upper, null, skillButtons[selectedSkill], null);
-        Navigate(closeButton, null, upper == closeButton ? skillButtons[0] : upper, null, equipButton);
+                i + 1 < skillButtons.Length ? skillButtons[i + 1] : null);
+        Navigate(closeButton, null, upper == closeButton ? skillButtons[selectedSkill] : upper, null, null);
         if (focusedSlot >= 0 && SkillEquipment.AtSlot(focusedSlot) != selectedSkill)
             Focus(skillButtons[selectedSkill]);
     }
@@ -559,6 +522,9 @@ public class EffectorMenu : MonoBehaviour
             suspended.Clear();
         }
         if (instance == this) { instance = null; closedFrame = Time.frameCount; }
+        if (inputModule != null)
+            inputModule.deselectOnBackgroundClick = previousDeselectOnBackgroundClick;
+        inputModule = null;
         if (ownedEventSystem != null) Destroy(ownedEventSystem);
         else if (EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(previousSelection != null && previousSelection.activeInHierarchy ? previousSelection : null);
@@ -575,6 +541,8 @@ public class EffectorMenu : MonoBehaviour
         equippedButton = null;
         equippedIcon = null;
         statusLabel = null;
+        DestroyImmediate(detailStatus.gameObject);
+        detailStatus = null;
         transform.Find("ScreenTitle").GetComponent<TMP_Text>().text = "보스 선택";
         var caption = Label("BossListTitle", transform, new Rect(56, 140, 800, 48), "도전 의뢰", 32);
         caption.alignment = TextAlignmentOptions.MidlineLeft;
@@ -593,7 +561,7 @@ public class EffectorMenu : MonoBehaviour
             button.name = "Boss_" + i;
             if (i > 0) DestroyImmediate(button.transform.Find("Selection").gameObject);
             var icon = button.transform.Find("Icon").GetComponent<UIImage>();
-            icon.sprite = entries[i].portrait;
+            SetBossPortrait(icon, entries[i]);
             Place(icon.rectTransform, new Rect(20, 8, 320, 274));
             var label = button.transform.Find("Name").GetComponent<TMP_Text>();
             Place(label.rectTransform, new Rect(8, 282, 344, 60));
@@ -624,6 +592,7 @@ public class EffectorMenu : MonoBehaviour
         bossDifficulty.color = new Color32(181, 226, 255, 255);
         Stretch(bossDifficulty.rectTransform, Vector2.up, Vector2.one, new Vector2(40, -188), new Vector2(-40, -147));
         bossPortrait = Image("Portrait", detail.transform, new Rect(), entries[0].portrait);
+        SetBossPortrait(bossPortrait, entries[0]);
         Stretch(bossPortrait.rectTransform, new Vector2(.08f, 0), new Vector2(.92f, 1), new Vector2(0, 354), new Vector2(0, -198));
         bossLocation = Label("Location", detail.transform, new Rect(), "전투 장소 · " + entries[0].location, 28);
         bossLocation.alignment = TextAlignmentOptions.MidlineLeft;
@@ -657,9 +626,9 @@ public class EffectorMenu : MonoBehaviour
             bossObjectiveStars[i] = BossStarIcon.Create("Star" + i, bossObjectivePanel.transform, Vector2.one,
                 new Vector2(-15, -top - 22), 28);
         }
-        Stretch((RectTransform)equipButton.transform, new Vector2(.69f, .035f), new Vector2(.945f, .125f));
-        actionLabel.text = "도전하기";
-        Stretch(transform.Find("Controls").GetComponent<RectTransform>(), new Vector2(.025f, .015f), new Vector2(.63f, .065f));
+        var help = transform.Find("Controls").GetComponent<TMP_Text>();
+        help.text = "방향키 이동   Enter / E / 클릭 도전   Esc 뒤로";
+        Stretch(help.rectTransform, new Vector2(.025f, .015f), new Vector2(.63f, .065f));
     }
 
     public void BuildSkillLayout(Sprite[] icons, TMP_FontAsset uiFont, Sprite roundedPanel)
@@ -717,7 +686,7 @@ public class EffectorMenu : MonoBehaviour
         }
         skillTitle.text = SkillEquipment.Name(0);
         skillDescription.text = "사용 키  A\n\n" + SkillEquipment.Description(0);
-        actionLabel.text = "해제";
+        detailStatus.text = "장착 중";
     }
 
     // 에디터에서만 작성하며 실제 게임에서는 저장된 프리팹을 사용합니다.
@@ -788,17 +757,12 @@ public class EffectorMenu : MonoBehaviour
         description.lineSpacing = 12f;
         Stretch(heading.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(40, -132), new Vector2(-40, -42));
         Stretch(description.rectTransform, Vector2.zero, Vector2.one, new Vector2(40, 40), new Vector2(-40, -206));
-        equipButton = Button("EquipToggle", transform, new Rect());
-        Stretch((RectTransform)equipButton.transform, new Vector2(.755f, .035f), new Vector2(.945f, .125f));
-        var actionColors = equipButton.colors;
-        actionColors.normalColor = new Color32(35, 59, 77, 255);
-        actionColors.highlightedColor = actionColors.selectedColor = new Color32(42, 103, 145, 255);
-        actionColors.pressedColor = new Color32(24, 70, 100, 255);
-        equipButton.colors = actionColors;
-        actionLabel = Label("ActionLabel", equipButton.transform, new Rect(), "장착", 44);
-        Stretch(actionLabel.rectTransform, Vector2.zero, Vector2.one);
+        detailStatus = Label("EquipmentState", panel.transform, new Rect(), "미장착", 28);
+        detailStatus.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(detailStatus.rectTransform, Vector2.zero, Vector2.right, new Vector2(40, 30), new Vector2(-40, 74));
+        description.rectTransform.offsetMin = new Vector2(40, 90);
 
-        var help = Label("Controls", transform, new Rect(), "방향키 이동   Enter / E 선택   Esc 뒤로", 24);
+        var help = Label("Controls", transform, new Rect(), "방향키 이동   Enter / E / 클릭 장착·해제   Esc 뒤로", 24);
         Stretch(help.rectTransform, new Vector2(.025f, .015f), new Vector2(.70f, .065f));
         help.alignment = TextAlignmentOptions.MidlineLeft;
 

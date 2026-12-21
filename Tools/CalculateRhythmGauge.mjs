@@ -5,15 +5,15 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const rules = [
-  { name: 'Low', min: 0, speed: 0.75, damage: 1, decay: 12.5 },
-  { name: 'Normal', min: 250, speed: 1.25, damage: 1, decay: 25 },
-  { name: 'High', min: 500, speed: 1.5, damage: 1.25, decay: 50 },
-  { name: 'FEVER', min: 750, speed: 2, damage: 1.5, decay: 100 },
+  { name: 'Low', min: 0, speed: 0.75, decay: 12.5 },
+  { name: 'Normal', min: 250, speed: 1.25, decay: 25 },
+  { name: 'High', min: 500, speed: 1.5, decay: 50 },
+  { name: 'FEVER', min: 750, speed: 2, decay: 100 },
 ];
-const parameters = { baseGain: 75, enhancedGainMultiplier: 2, noteGainMultiplier: 0.5, maximum: 1000 };
 const prefabText = read('Assets/Prefabs/Player.prefab');
 const prefabGuid = read('Assets/Prefabs/Player.prefab.meta').match(/^guid:\s*(\S+)/m)[1];
 const attackFields = [
+  'attack1Damage', 'attack2Damage', 'attack3Damage',
   'basicWindupTime', 'basicActiveTime', 'basicRecoveryTime', 'basicContactDelay',
   'thirdWindupTime', 'thirdActiveTime', 'thirdLandingActiveTime',
   'thirdRecoveryTime', 'thirdContactDelay', 'thirdHopHeight', 'thirdAttackFallSpeed',
@@ -21,7 +21,8 @@ const attackFields = [
 
 function component(className, fields) {
   const blocks = prefabText.split(/(?=^--- !u!)/m);
-  const block = blocks.find(item => item.includes('Assembly-CSharp::' + className));
+  const classIdentifier = new RegExp('^  m_EditorClassIdentifier: Assembly-CSharp::' + className + '\\r?$', 'm');
+  const block = blocks.find(item => classIdentifier.test(item));
   if (!block) throw new Error('Missing prefab component: ' + className);
   const id = block.match(/^--- !u!\d+ &(\d+)/m)[1];
   const values = {};
@@ -35,6 +36,7 @@ function component(className, fields) {
 
 const attackComponent = component('PlayerAttack', attackFields);
 const stopComponent = component('PlayerHitStop', ['basicDuration', 'thirdDuration']);
+const parameters = { ...component('PlayerRhythmGauge', ['gainPerDamage']).values, maximum: 1000 };
 const fixedStepMatch = read('ProjectSettings/TimeManager.asset').match(/Fixed Timestep:\s*([0-9.]+)/);
 const fixedStep = Number(fixedStepMatch[1]);
 
@@ -90,7 +92,13 @@ function timings(p, speed, model) {
   };
 }
 
-function rates(p, model, attackUptime = 1, gain = parameters.baseGain) {
+function comboGains(p) {
+  const { attack1Damage, attack2Damage, attack3Damage } = p.attack;
+  return [attack1Damage, attack2Damage, attack3Damage].map(damage => damage * parameters.gainPerDamage);
+}
+
+function rates(p, model, attackUptime = 1) {
+  const totalGain = comboGains(p).reduce((sum, gain) => sum + gain, 0);
   return rules.map(rule => {
     const t = timings(p, rule.speed, model);
     const attackGameSeconds = t.durations.reduce((sum, value) => sum + value, 0);
@@ -103,20 +111,21 @@ function rates(p, model, attackUptime = 1, gain = parameters.baseGain) {
       comboGameSeconds: attackGameSeconds,
       comboRealSeconds: attackGameSeconds + stopSeconds,
       hitsPerRealSecond: 3 / realSeconds,
-      grossGainPerRealSecond: 3 * gain / realSeconds,
+      grossGainPerRealSecond: totalGain / realSeconds,
       decayPerRealSecond: rule.decay * gameSeconds / realSeconds,
-      netGainPerRealSecond: (3 * gain - rule.decay * gameSeconds) / realSeconds,
+      netGainPerRealSecond: (totalGain - rule.decay * gameSeconds) / realSeconds,
       // Alternative clock: decay also runs during hit stop.
-      netWithUnscaledDecay: 3 * gain / realSeconds - rule.decay,
-      minimumAttackUptime: rule.decay * attackGameSeconds / (3 * gain),
+      netWithUnscaledDecay: totalGain / realSeconds - rule.decay,
+      minimumAttackUptime: rule.decay * attackGameSeconds / totalGain,
     };
   });
 }
 
 function simulate(p, {
-  model = 'continuous', attackUptime = 1, targets = 1, gain = parameters.baseGain,
+  model = 'continuous', attackUptime = 1, targets = 1,
   startGauge = 0, realLimit = 120,
 } = {}) {
+  const gainPerHit = comboGains(p);
   let gauge = startGauge, gameTime = 0, realTime = 0, hits = 0, comboIndex = 0;
   let comboGameSeconds = 0;
   const first = {};
@@ -167,7 +176,7 @@ function simulate(p, {
     comboGameSeconds += duration;
     advance(contact);
     const before = gauge;
-    gauge = Math.min(parameters.maximum, gauge + gain * targets);
+    gauge = Math.min(parameters.maximum, gauge + gainPerHit[comboIndex] * targets);
     hits += 1;
     const event = { hit: hits, realSeconds: realTime, gameSeconds: gameTime, before, after: gauge, attackSpeed: rule.speed };
     events.push(event);
@@ -190,7 +199,7 @@ function simulate(p, {
     }
   }
   return {
-    model, attackUptime, targets, gain, firstThresholdRealSeconds: first,
+    model, attackUptime, targets, gainPerHit, firstThresholdRealSeconds: first,
     firstThresholdHitNumber: firstAfterHit, firstFeverExitRealSeconds: firstFeverExit,
     firstFeverDurationRealSeconds: first.FEVER === undefined || firstFeverExit === null
       ? null : firstFeverExit - first.FEVER,
@@ -228,7 +237,7 @@ const report = {
   assumptions: {
     timeBase: 'Decay uses scaled gameplay time; hit stop pauses decay',
     speedApplication: 'Snapshot speed at attack start; divide attack sections and contact delays by speed',
-    targets: 'One target, successful damage once per attack; no incoming damage, skill or enhanced attacks',
+    targets: 'One target, successful damage once per attack; no incoming damage, skills or effectors',
     uptime: 'Fraction of gameplay time spent attacking; downtime is inserted after each full combo',
     landing: 'Standing third attack adds height / fall speed; quantized is a separate 20 ms rounding approximation',
     notMeasured: 'Not a Unity Play-mode measurement; terrain, collision and display-frame delays can change results',

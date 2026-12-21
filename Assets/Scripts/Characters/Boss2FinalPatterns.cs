@@ -15,15 +15,15 @@ public partial class Boss2Combat
     [Header("Phase 2 — Rebar throw")]
     [SerializeField] private Sprite rebarSprite;
     [SerializeField] private Material rebarMaterial;
-    [SerializeField, Min(.01f)] private float rebarClimbTime=.3f, rebarEquipTime=.3f, rebarThrowInterval=.4f;
+    [SerializeField, Min(.01f)] private float rebarClimbTime=.3f, rebarEquipTime=.3f, rebarThrowInterval=.52f;
     [SerializeField, Min(1)] private int rebarThrowCount=5;
     [Tooltip("World units per second. 40 travels 8 tiles in 0.2 seconds.")]
     [SerializeField, Min(.01f)] private float rebarSpeed=40, rebarLifetime=8;
     [SerializeField, Min(0)] private float rebarDamage=15;
-    [SerializeField] private Vector2 rebarArtSize=new Vector2(.8f,4);
+    [SerializeField] private Vector2 rebarArtSize=new Vector2(.4f,4);
     [SerializeField] private Vector2 rebarSpawnOffset=new Vector2(1,1.2f);
     [Tooltip("Projectile-local box. Local +Y points along the thrown rebar.")]
-    [SerializeField] private Rect rebarHitbox=new Rect(-.4f,-2,.8f,4);
+    [SerializeField] private Rect rebarHitbox=new Rect(-.2f,-2,.4f,4);
     private float nextWhirlwindHit;
     private int rebarShots;
     private SpriteRenderer heldRebar;

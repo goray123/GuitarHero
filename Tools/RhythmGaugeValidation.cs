@@ -114,25 +114,23 @@ public static class RhythmGaugeValidation
             Check(gauge.Stage == stages[i], "Exact stage boundary G=" + points[i]);
         }
         float[] speeds = { 0.75f, 1.25f, 1.5f, 2f };
-        float[] damages = { 1f, 1f, 1.25f, 1.5f };
         float[] decays = { 12.5f, 25f, 50f, 100f };
         for (int i = 0; i < 4; i++)
         {
             Call(gauge, "SetGauge", i * 250f);
             Near(gauge.AttackSpeedMultiplier, speeds[i], "Stage speed " + i);
-            Near(gauge.AttackDamageMultiplier, damages[i], "Stage damage " + i);
             Near(gauge.DecayPerSecond, decays[i], "Stage decay " + i);
         }
 
         gauge.ResetGauge();
-        gauge.RecordConfirmedDamage(RhythmHitKind.Basic, 8f);
+        gauge.RecordConfirmedDamage(8f);
         Near(gauge.CurrentGauge, 75f, "Basic accepted damage awards 75");
-        gauge.RecordConfirmedDamage(RhythmHitKind.Enhanced, 1f);
-        Near(gauge.CurrentGauge, 225f, "Enhanced accepted damage awards 150 independently of damage amount");
-        gauge.RecordConfirmedDamage(RhythmHitKind.Note, 5f);
-        Near(gauge.CurrentGauge, 262.5f, "One note awards 37.5");
+        gauge.RecordConfirmedDamage(16f);
+        Near(gauge.CurrentGauge, 225f, "Twice the damage awards twice the rhythm");
+        gauge.RecordConfirmedDamage(4f);
+        Near(gauge.CurrentGauge, 262.5f, "Half the damage awards half the rhythm");
         foreach (float invalid in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
-            gauge.RecordConfirmedDamage(RhythmHitKind.Basic, invalid);
+            gauge.RecordConfirmedDamage(invalid);
         Near(gauge.CurrentGauge, 262.5f, "Rejected or non-finite damage awards nothing");
         gauge.NotifyBossDamageTaken(0f);
         Near(gauge.CurrentGauge, 262.5f, "Rejected boss damage does not reduce rhythm");
@@ -142,7 +140,7 @@ public static class RhythmGaugeValidation
         gauge.NotifyBossDamageTaken(999f);
         Near(gauge.CurrentGauge, 0f, "Boss damage clamps to zero independently of damage amount");
         Call(gauge, "SetGauge", 995f);
-        gauge.RecordConfirmedDamage(RhythmHitKind.Basic, 8f);
+        gauge.RecordConfirmedDamage(8f);
         Near(gauge.CurrentGauge, 1000f, "Rewards clamp at 1000");
 
         Call(gauge, "SetGauge", 260f);
@@ -162,7 +160,7 @@ public static class RhythmGaugeValidation
 
         Call(gauge, "SetGauge", 500f);
         gauge.enabled = false;
-        gauge.RecordConfirmedDamage(RhythmHitKind.Basic, 8f);
+        gauge.RecordConfirmedDamage(8f);
         Near(gauge.CurrentGauge, 0f, "Disabled owner clears rhythm and earns no rewards");
         gauge.enabled = true;
         Near(gauge.CurrentGauge, 0f, "Re-enabled player starts at zero");
@@ -197,12 +195,12 @@ public static class RhythmGaugeValidation
             "Windup is divided by speed");
         float health = dummy.CurrentHealth;
         attack.TryHit(hitbox, target);
-        Near(dummy.CurrentHealth, health - 10f, "High attack applies 8 x 1.25 damage");
+        Near(dummy.CurrentHealth, health - 8f, "High attack deals the base damage");
         Near(gauge.CurrentGauge, 815f, "A real hit crosses into FEVER with +75");
         attack.TryHit(hitbox, target);
         Near(gauge.CurrentGauge, 815f, "Duplicate target collider does not award rhythm twice");
         Near(attack.CurrentAttackSpeedMultiplier, 1.5f, "FEVER gained mid-attack does not change its speed");
-        Near(attack.CurrentAttackDamageMultiplier, 1.25f, "FEVER gained mid-attack does not change its damage");
+        Near(attack.CurrentAttackDamageMultiplier, 1f, "FEVER gained mid-attack does not change its damage");
 
         Call(attack, "StopAttack");
         StartBasicContact(attack, 2f);
@@ -210,7 +208,7 @@ public static class RhythmGaugeValidation
         Call(gauge, "SetGauge", 0f);
         health = dummy.CurrentHealth;
         attack.TryHit(hitbox, target);
-        Near(dummy.CurrentHealth, health - 12f, "Started FEVER attack keeps 8 x 1.5 damage after downgrade");
+        Near(dummy.CurrentHealth, health - 8f, "An attack started in FEVER deals the base damage");
         float basicDuration = Get<float>(attack, "basicWindupTime") + Get<float>(attack, "basicActiveTime") +
             Get<float>(attack, "basicRecoveryTime");
         Near(Get<float>(attack, "attackEndTime") - Get<float>(attack, "attackStartTime"), basicDuration / 2f,
@@ -259,17 +257,17 @@ public static class RhythmGaugeValidation
         var note = LaunchNote(player);
         Call(note, "TryContact", target, Vector2.zero, Vector2.right);
         Call(note, "TryContact", target, Vector2.zero, Vector2.right);
-        Near(gauge.CurrentGauge, 37.5f, "One projectile only awards 37.5 once");
+        Near(gauge.CurrentGauge, 46.875f, "A five-damage projectile awards 46.875 once");
         gauge.ResetGauge();
         for (int i = 0; i < 5; i++)
         {
             var item = LaunchNote(player);
             Call(item, "TryContact", target, Vector2.zero, Vector2.right);
         }
-        Near(gauge.CurrentGauge, 187.5f, "All five accepted notes award 187.5");
+        Near(gauge.CurrentGauge, 234.375f, "All five accepted notes award 234.375");
         note = LaunchNote(player, 0f);
         Call(note, "TryContact", target, Vector2.zero, Vector2.right);
-        Near(gauge.CurrentGauge, 187.5f, "Rejected projectile damage awards nothing");
+        Near(gauge.CurrentGauge, 234.375f, "Rejected projectile damage awards nothing");
         note = LaunchNote(player);
         gauge.ResetGauge();
         Call(note, "TryContact", target, Vector2.zero, Vector2.right);
@@ -949,8 +947,11 @@ public static class RhythmGaugeValidation
         int exitCode = 0;
         bool hadSkills = PlayerPrefs.HasKey(SkillEquipment.SaveKey);
         int savedSkills = PlayerPrefs.GetInt(SkillEquipment.SaveKey);
+        bool hadEffector = PlayerPrefs.HasKey("Equipment.Effector");
+        string savedEffector = EffectorEquipment.EquippedId;
         try
         {
+            EffectorEquipment.Unequip();
             PlayerPrefs.SetInt(SkillEquipment.SaveKey, 3);
             await NextFrame();
             await NextFrame();
@@ -997,6 +998,8 @@ public static class RhythmGaugeValidation
         {
             if (hadSkills) PlayerPrefs.SetInt(SkillEquipment.SaveKey, savedSkills);
             else PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
+            if (hadEffector) PlayerPrefs.SetString("Equipment.Effector", savedEffector);
+            else PlayerPrefs.DeleteKey("Equipment.Effector");
             PlayerPrefs.Save();
             if (Results.Exists(result => result.StartsWith("FAIL:"))) exitCode = 1;
             Time.timeScale = 1f;

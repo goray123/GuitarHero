@@ -156,7 +156,7 @@ public static class Boss1EncounterValidation
             ScreenCapture.CaptureScreenshot("Temp/BossEntrance_Title.png");
             await NextFrame();
             uint entranceLife = rhythm.LifeVersion;
-            rhythm.RecordConfirmedDamage(RhythmHitKind.Basic, 1f);
+            rhythm.RecordConfirmedDamage(8f);
             await Until(() => encounter.CurrentPhase == Boss1Encounter.Phase.Combat);
             Check(boss.enabled && boss.GetComponent<Boss1ProximityAttack>().enabled &&
                 Mathf.Abs(boss.GetComponent<Rigidbody2D>().position.y) < 0.1f,

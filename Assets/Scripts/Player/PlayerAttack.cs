@@ -153,7 +153,7 @@ public class PlayerAttack : MonoBehaviour
     public float CurrentAttackSpeedMultiplier => attackSpeedMultiplier;
     public float CurrentAttackDamageMultiplier => attackDamageMultiplier;
     public float BasicAttackDamage => Mathf.Max(0f, attack1Damage) *
-        (rhythm != null && rhythm.isActiveAndEnabled ? rhythm.AttackDamageMultiplier : 1f);
+        (rhythm != null && rhythm.isActiveAndEnabled ? rhythm.DistortionDamageMultiplier : 1f);
     public BoxCollider2D CurrentAttackHitbox => !isAttacking ? null :
         verticalAttackDirection > 0f ? upperAttackHitbox : verticalAttackDirection < 0f ? downAttackHitbox :
         comboStep == 1 ? attack1Hitbox : comboStep == 2 ? attack2Hitbox : attack3Hitbox;
@@ -444,7 +444,7 @@ public class PlayerAttack : MonoBehaviour
         bool directional = verticalAttackDirection != 0f;
         // 이 공격의 모든 구간과 피해는 시작 시점의 리듬 배율로 고정.
         attackSpeedMultiplier = rhythm != null && rhythm.isActiveAndEnabled ? rhythm.AttackSpeedMultiplier : 1f;
-        attackDamageMultiplier = rhythm != null && rhythm.isActiveAndEnabled ? rhythm.AttackDamageMultiplier : 1f;
+        attackDamageMultiplier = rhythm != null && rhythm.isActiveAndEnabled ? rhythm.DistortionDamageMultiplier : 1f;
         windupDuration = Mathf.Max(0.01f, directional ? directionalWindupTime : third ? thirdWindupTime : basicWindupTime) / attackSpeedMultiplier;
         float active = Mathf.Max(0.01f, directional ? directionalActiveTime : third ? thirdActiveTime : basicActiveTime) / attackSpeedMultiplier;
         activeDuration = active;
@@ -595,7 +595,7 @@ public class PlayerAttack : MonoBehaviour
         {
             hitTargets.Add(target);
             effector?.RecordHit(target, damage);
-            rhythm?.RecordConfirmedDamage(RhythmHitKind.Basic, damage);
+            rhythm?.RecordConfirmedDamage(damage);
             // 정지에 들어가기 전에 접촉 순간의 스프라이트를 확정.
             UpdateAnimation(Time.time);
             animator.Update(0f);

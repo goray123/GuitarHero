@@ -189,7 +189,7 @@ public class PlayerGuitarSpin : MonoBehaviour
             Vector2 point = other.ClosestPoint(center);
             if (!target.TryTakeDamage(new AttackHit(damage, point, direction, 0))) continue;
             effector?.RecordHit(target, damage);
-            rhythm?.RecordConfirmedDamage(RhythmHitKind.Skill, damage);
+            rhythm?.RecordConfirmedDamage(damage);
             HitConfirmed?.Invoke(point, direction);
         }
     }

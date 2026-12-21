@@ -18,9 +18,9 @@ public static class BuildBossMenu
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play mode before building the boss menu.");
         var lobby = SceneManager.GetSceneByPath("Assets/Scenes/Lobby.unity");
         if (lobby.isLoaded && lobby.isDirty) throw new InvalidOperationException("Save the lobby before building the boss menu.");
-        var portrait = AssetDatabase.LoadAllAssetsAtPath("Assets/Characters/Boss1/Animations/Sprites/Sweep/Sweep_prepare.png")
-            .OfType<Sprite>().First();
+        var portrait = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Characters/Boss1/Animations/Sprites/Idle/Idle.png");
         var boss = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Boss1.prefab").GetComponent<Boss1Health>();
+        var boss2 = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Characters/Boss2/Prefabs/Boss2.prefab").GetComponent<Boss2Combat>();
         var boss2Portrait = AssetDatabase.LoadAllAssetsAtPath("Assets/Characters/Boss2/Sprites/Idle/idle.png")
             .OfType<Sprite>().First();
         var entries = new[]
@@ -39,11 +39,13 @@ public static class BuildBossMenu
                     "미사일에 한 번도 맞지 않기"
                 },
                 portrait = portrait,
+                flipPortrait = true,
                 sceneName = "Boss01_Arena"
             },
             new EffectorMenu.BossEntry
             {
-                displayName = "MONK-2Y",
+                displayName = boss2.DisplayName,
+                subtitle = Boss2Combat.Epithet,
                 location = "공사 현장",
                 description = "긴 팔다리와 관절형 꼬리로\n날렵한 연격을 날리는 특수 기동형 로봇",
                 difficulty = 3,

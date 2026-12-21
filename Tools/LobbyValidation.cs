@@ -50,7 +50,7 @@ public static class LobbyValidation
         var cameraSettings = new SerializedObject(follow);
         Check(cameraSettings.FindProperty("target").objectReferenceValue == player.transform &&
             cameraSettings.FindProperty("viewCamera").objectReferenceValue == Camera.main &&
-            Mathf.Approximately(Camera.main.orthographicSize, 2.25f), "Camera follows the player with the reference zoom");
+            Mathf.Approximately(Camera.main.orthographicSize, 2.5f), "Camera follows the player with the wider lobby zoom");
         Check(Camera.main.transform.parent == follow.transform, "Camera shake remains separate from camera tracking");
         var ground = GameObject.Find("LobbyGround").GetComponent<BoxCollider2D>();
         Check(Mathf.Abs(player.GetComponent<BoxCollider2D>().bounds.min.y - ground.bounds.max.y) < 0.03f &&

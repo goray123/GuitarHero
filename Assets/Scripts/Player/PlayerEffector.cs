@@ -96,11 +96,12 @@ public class PlayerEffector : MonoBehaviour
                 if (dot.target == null || !dot.target.isActiveAndEnabled || dot.target.RemainingHealth <= 0f)
                 { dot.ticks = 0; break; }
                 float before = dot.target.RemainingHealth;
-                if (dot.target.TryTakeDamage(dot.damage) && health != null)
+                if (dot.target.TryTakeDamage(dot.damage))
                 {
+                    rhythm?.RecordConfirmedDamage(dot.damage);
                     float applied = float.IsPositiveInfinity(before) ? dot.damage :
                         Mathf.Clamp(before - dot.target.RemainingHealth, 0f, dot.damage);
-                    health.Heal(applied * Mathf.Clamp01(fuzzLifeSteal));
+                    if (health != null) health.Heal(applied * Mathf.Clamp01(fuzzLifeSteal));
                 }
                 dot.ticks--;
                 dot.nextTick += dot.interval;
@@ -345,7 +346,7 @@ public class PlayerEffector : MonoBehaviour
             Vector2 point = other.ClosestPoint(frame.center);
             if (!target.TryTakeDamage(new AttackHit(frame.attack.damage, point, frame.direction, frame.attack.combo))) continue;
             frame.attack.targets.Add(target);
-            rhythm?.RecordConfirmedDamage(RhythmHitKind.Skill, frame.attack.damage);
+            rhythm?.RecordConfirmedDamage(frame.attack.damage);
             HitConfirmed?.Invoke(frame.attack.combo);
         }
     }

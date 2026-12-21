@@ -206,7 +206,7 @@ public class PlayerRockAndRoll : MonoBehaviour
             Vector2 point = other.ClosestPoint(groundCenter);
             if (!target.TryTakeDamage(new AttackHit(damage, point, Vector2.down, 3))) continue;
             effector?.RecordHit(target, damage);
-            rhythm?.RecordConfirmedDamage(RhythmHitKind.Skill, damage);
+            rhythm?.RecordConfirmedDamage(damage);
             TargetHitConfirmed?.Invoke(target);
             HitConfirmed?.Invoke(point, Vector2.down, 3);
         }

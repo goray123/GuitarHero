@@ -3,8 +3,10 @@ using UnityEngine.UI;
 
 public partial class Boss2Combat
 {
+    public const string Epithet = "신출귀몰 암살자";
+
     [Header("Screen Health Bar — Boss1 style")]
-    [SerializeField] private string bossName = "MONK-2Y";
+    [SerializeField] private string bossName = "스피드워커 MONK-2Y";
     [SerializeField] private Font nameFont;
     [SerializeField, Range(48f, 1920f)] private float barLength = 1824f;
     [SerializeField, Min(1f)] private float barHeight = 24f;
@@ -18,7 +20,7 @@ public partial class Boss2Combat
     private Text healthTitle;
     private CombatHealthBar healthBar;
     private HealthBarUI damageNumbers;
-    internal string DisplayName => bossName;
+    public string DisplayName => bossName;
     internal Font BossNameFont => nameFont != null ? nameFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
     private void Start()

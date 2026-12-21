@@ -144,14 +144,14 @@ public static class GuitarSpinValidation
             Near(right.TotalDamage, expectedDamage, "Right target takes the same tick");
             Near(outside.TotalDamage, 0f, "Outside target takes no damage");
             Near(health.CurrentHealth, health.MaxHealth, "Spin never damages its owner");
-            Near(rhythm.CurrentGauge, 75f, "Successful skill ticks use half normal rhythm gain per target");
+            Near(rhythm.CurrentGauge, 2f * expectedDamage * 9.375f, "Successful skill ticks award rhythm based on damage to each target");
             Call(spin, "UpdateSpin", start + 0.49f);
             Near(left.TotalDamage, expectedDamage, "No damage between ticks");
             Call(spin, "UpdateSpin", start + 0.5f);
             Near(left.TotalDamage, 2f * expectedDamage, "Next tick damages each target once again");
             Set(rhythm, "currentGauge", 750f);
             Call(spin, "UpdateSpin", start + 1f);
-            Near(left.TotalDamage, 3.5f * expectedDamage, "Fever multiplies skill damage by 1.5");
+            Near(left.TotalDamage, 3f * expectedDamage, "Fever leaves skill damage unchanged");
 
             Keys(keyboard, Key.S, Key.RightArrow, Key.Z, Key.C, Key.X, Key.D, Key.DownArrow);
             Call(movement, "Update");

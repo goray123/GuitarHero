@@ -141,7 +141,7 @@ public class ChordNoteProjectile : MonoBehaviour
                 if (rhythm == null || rhythm.LifeVersion == ownerLifeVersion)
                 {
                     if (effector != null && effector.isActiveAndEnabled) effector.RecordHit(target, damage);
-                    rhythm?.RecordConfirmedDamage(RhythmHitKind.Note, damage);
+                    rhythm?.RecordConfirmedDamage(damage);
                 }
             }
             Consume();

@@ -2,7 +2,6 @@ using System;
 using UnityEngine;
 
 public enum RhythmStage { Low, Normal, High, Fever }
-public enum RhythmHitKind { Basic, Enhanced, Note, Skill }
 
 // 공격 처리보다 먼저 게임 시간 기준 자연 감소를 적용.
 [DefaultExecutionOrder(-30)]
@@ -13,13 +12,11 @@ public class PlayerRhythmGauge : MonoBehaviour
     private struct StageSettings
     {
         [Min(0.01f)] public float attackSpeed;
-        [Min(0f)] public float attackDamage;
         [Min(0f)] public float decayPerSecond;
 
-        public StageSettings(float speed, float damage, float decay)
+        public StageSettings(float speed, float decay)
         {
             attackSpeed = speed;
-            attackDamage = damage;
             decayPerSecond = decay;
         }
     }
@@ -28,17 +25,16 @@ public class PlayerRhythmGauge : MonoBehaviour
     public const float StageWidth = 250f;
 
     [Header("Stage Settings")]
-    [SerializeField] private StageSettings low = new StageSettings(0.75f, 1f, 12.5f);
-    [SerializeField] private StageSettings normal = new StageSettings(1.25f, 1f, 25f);
-    [SerializeField] private StageSettings high = new StageSettings(1.5f, 1.25f, 50f);
-    [SerializeField] private StageSettings fever = new StageSettings(2f, 1.5f, 100f);
+    [SerializeField] private StageSettings low = new StageSettings(0.75f, 12.5f);
+    [SerializeField] private StageSettings normal = new StageSettings(1.25f, 25f);
+    [SerializeField] private StageSettings high = new StageSettings(1.5f, 50f);
+    [SerializeField] private StageSettings fever = new StageSettings(2f, 100f);
 
     [Header("Confirmed Damage Rewards")]
     [Tooltip("디스토션이 공격속도 증가분을 공격력으로 바꾸는 비율")]
     [SerializeField, Range(0f, 1f)] private float distortionConversion = 0.5f;
-    [SerializeField, Min(0f)] private float basicHitGain = 75f;
-    [SerializeField, Min(0f)] private float enhancedHitMultiplier = 2f;
-    [SerializeField, Min(0f)] private float noteHitMultiplier = 0.5f;
+    [Tooltip("적중한 공격의 피해 1당 획득하는 리듬 게이지")]
+    [SerializeField, Min(0f)] private float gainPerDamage = 9.375f;
     [SerializeField, Min(0f)] private float bossHitLoss = 100f;
 
     private float currentGauge;
@@ -52,7 +48,6 @@ public class PlayerRhythmGauge : MonoBehaviour
     private float RawAttackSpeed => Mathf.Max(0.01f, Settings(Stage).attackSpeed);
     public float DistortionDamageMultiplier => EffectorEquipment.HasDistortion
         ? 1f + Mathf.Max(0f, RawAttackSpeed - 1f) * Mathf.Clamp01(distortionConversion) : 1f;
-    public float AttackDamageMultiplier => Mathf.Max(0f, Settings(Stage).attackDamage) * DistortionDamageMultiplier;
     public float DecayPerSecond => Mathf.Max(0f, Settings(Stage).decayPerSecond);
     public uint LifeVersion { get; private set; }
 
@@ -66,19 +61,10 @@ public class PlayerRhythmGauge : MonoBehaviour
     }
 
     // 피해 적용에 성공한 호출 지점에서 대상별로 한 번만 호출.
-    public void RecordConfirmedDamage(RhythmHitKind kind, float appliedDamage)
+    public void RecordConfirmedDamage(float damage)
     {
-        if (!isActiveAndEnabled || !PositiveFinite(appliedDamage)) return;
-        float multiplier;
-        switch (kind)
-        {
-            case RhythmHitKind.Basic: multiplier = 1f; break;
-            case RhythmHitKind.Enhanced: multiplier = enhancedHitMultiplier; break;
-            case RhythmHitKind.Note:
-            case RhythmHitKind.Skill: multiplier = noteHitMultiplier; break;
-            default: return;
-        }
-        float gain = basicHitGain * multiplier;
+        if (!isActiveAndEnabled || !PositiveFinite(damage)) return;
+        float gain = damage * gainPerDamage;
         if (PositiveFinite(gain)) SetGauge(currentGauge + gain);
     }
 

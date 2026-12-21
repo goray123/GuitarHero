@@ -48,10 +48,18 @@ public static class BossMenuValidation
             var root = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BuildBossMenu.PrefabPath), scene);
             Check(root.GetComponent<EffectorMenu>().IsBossMenu, "Saved prefab is a boss selection menu");
             Check(root.transform.Find("EquippedEffector") == null, "Boss selection has no equipment slot");
+            Check(root.transform.Find("EquipToggle") == null, "Boss selection uses the cards as challenge buttons");
             Check(Mathf.Approximately(root.transform.Find("ScreenDimmer").GetComponent<Image>().color.a, .8f), "Shared 80 percent background dimmer");
             var grid = root.GetComponentInChildren<GridLayoutGroup>();
             Check(grid.constraintCount == 3 && grid.transform.childCount == 2, "Three-column grid contains both bosses");
-            Check(root.transform.Find("Details/Portrait").GetComponent<Image>().sprite != null, "Details use the existing boss sprite");
+            var firstIcon = grid.transform.Find("Boss_0/Icon").GetComponent<Image>();
+            var secondIcon = grid.transform.Find("Boss_1/Icon").GetComponent<Image>();
+            var portrait = root.transform.Find("Details/Portrait").GetComponent<Image>();
+            Check(AssetDatabase.GetAssetPath(firstIcon.sprite).EndsWith("/Boss1/Animations/Sprites/Idle/Idle.png") &&
+                firstIcon.rectTransform.localScale.x == -1f && portrait.sprite == firstIcon.sprite &&
+                portrait.rectTransform.localScale.x == -1f, "Boss 1 uses the mirrored standing sprite in both views");
+            Check(AssetDatabase.GetAssetPath(secondIcon.sprite).EndsWith("/Boss2/Sprites/Idle/idle.png") &&
+                secondIcon.rectTransform.localScale.x == 1f, "Boss 2 keeps its original portrait and orientation");
             var difficulty = root.transform.Find("Details/Difficulty").GetComponent<TMP_Text>();
             var objectives = root.transform.Find("Details/Objectives");
             Check(difficulty.text == "난이도  ◆◆" && difficulty.font.HasCharacter('◆', true, true), "The difficulty row uses supported diamond glyphs");
@@ -188,9 +196,15 @@ public static class BossMenuValidation
             board.Interact();
             EffectorMenu.ShowSkills();
             Check(Object.FindObjectsByType<EffectorMenu>(FindObjectsSortMode.None).Length == 1 && menu.IsBossMenu, "Open menu blocks board and other menus");
-            await Press(keyboard, Key.Enter);
-            Check(SceneManager.GetActiveScene().name == "Lobby" && EventSystem.current.currentSelectedGameObject.name == "EquipToggle", "Enter selects the boss without entering combat");
-            Check(outline.parent.name == "EquipToggle", "Blue focus moves onto challenge button");
+            var otherCard = menu.transform.Find("InventoryViewport/InventoryGrid/Boss_1").gameObject;
+            ExecuteEvents.Execute(otherCard, new PointerEventData(EventSystem.current), ExecuteEvents.pointerEnterHandler);
+            Check(EventSystem.current.currentSelectedGameObject.name == "Boss_0" && outline.parent.name == "Boss_0",
+                "Hovering another boss leaves keyboard focus on the original card");
+            await Press(keyboard, Key.RightArrow);
+            Check(SceneManager.GetActiveScene().name == "Lobby" && outline.parent.name == "Boss_1" &&
+                menu.transform.Find("Details/Title").GetComponent<TMP_Text>().text == "스피드워커 MONK-2Y" &&
+                menu.transform.Find("Details/Subtitle").GetComponent<TMP_Text>().text == "신출귀몰 암살자" &&
+                menu.transform.Find("Details/Portrait").localScale.x == 1f, "Navigation previews the second boss without entering combat");
             await Press(keyboard, Key.LeftArrow);
             Check(EventSystem.current.currentSelectedGameObject.name == "Boss_0", "Left returns to the selected boss");
             await Press(keyboard, Key.Escape);
@@ -198,10 +212,6 @@ public static class BossMenuValidation
             board.Interact();
             Check(Object.FindFirstObjectByType<EffectorMenu>() == sceneMenu, "Reopening reuses the saved instance");
             menu = sceneMenu;
-            var card = menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0").gameObject;
-            ExecuteEvents.Execute(card, new PointerEventData(EventSystem.current), ExecuteEvents.pointerEnterHandler);
-            ExecuteEvents.Execute(card, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
-            Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle", "Mouse hover and click use the same selection flow");
             ExecuteEvents.Execute(EventSystem.current.currentSelectedGameObject, new BaseEventData(EventSystem.current), ExecuteEvents.cancelHandler);
             Check(!EffectorMenu.IsOpen && EffectorMenu.BlocksWorldInput, "Cancel closes and blocks world input for the closing frame");
             board.Interact();
@@ -227,9 +237,8 @@ public static class BossMenuValidation
                 menu.transform.Find("Details/Portrait").GetComponent<Image>().color == Color.black, "Locked boss hides its name and shows a silhouette");
             Check(!menu.transform.Find("Details/Difficulty").gameObject.activeSelf &&
                 !menu.transform.Find("Details/Objectives").gameObject.activeSelf, "Locked boss hides difficulty and star goals");
-            Check(menu.transform.Find("EquipToggle/ActionLabel").GetComponent<TMP_Text>().text == "잠김" &&
+            Check(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0/State").GetComponent<TMP_Text>().text == "잠김" &&
                 menu.transform.Find("Details/Description").GetComponent<TMP_Text>().text.Contains("해금"), "Locked boss explains its unlock condition");
-            await Press(keyboard, Key.Enter);
             await Press(keyboard, Key.Enter);
             Check(SceneManager.GetActiveScene().name == "Lobby", "Locked boss cannot be challenged");
             BossProgress.MarkCleared(Prerequisite);
@@ -238,21 +247,13 @@ public static class BossMenuValidation
             menu.Close();
             await NextFrame();
             board.Interact();
-            Check(menu.transform.Find("EquipToggle/ActionLabel").GetComponent<TMP_Text>().text == "도전하기", "Clearing prerequisite unlocks the challenge");
-            entries[0].prerequisiteScene = "";
-            menu.Close();
+            Check(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0/State").GetComponent<TMP_Text>().text == "도전 가능",
+                "Clearing prerequisite unlocks the challenge");
             await NextFrame();
-            board.Interact();
-            Check(menu.gameObject.activeSelf, "The boss menu can reopen for a new challenge");
-            ExecuteEvents.Execute(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0").gameObject,
-                new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
-            await NextFrame();
-            Check(EventSystem.current.currentSelectedGameObject.name == "EquipToggle", "Selecting the boss focuses the challenge button");
-            ExecuteEvents.Execute(EventSystem.current.currentSelectedGameObject,
-                new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+            await Press(keyboard, Key.E);
             await Until(() => SceneManager.GetActiveScene().name == Arena);
             await NextFrame();
-            Check(!EffectorMenu.IsOpen && Mathf.Approximately(Time.timeScale, scale), "Second confirmation loads the arena and restores time");
+            Check(!EffectorMenu.IsOpen && Mathf.Approximately(Time.timeScale, scale), "One E press loads the arena and restores time");
             Check(!BossProgress.IsCleared(Arena), "Selecting or entering a boss never marks it cleared");
             player = Object.FindFirstObjectByType<PlayerMovement>();
             Check(player.enabled, "Arena player controls start enabled");

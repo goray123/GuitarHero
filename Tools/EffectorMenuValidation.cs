@@ -37,6 +37,8 @@ public static class EffectorMenuValidation
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Effector/EffectorMenu.prefab");
             var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
+            Check(Mathf.Approximately(root.transform.Find("ScreenDimmer").GetComponent<Image>().color.a, .8f),
+                "Prefab dimmer defaults to 80 percent");
             root.GetComponent<CanvasScaler>().enabled = false;
             root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             var grid = root.GetComponentInChildren<GridLayoutGroup>();
@@ -83,45 +85,36 @@ public static class EffectorMenuValidation
             menu = Object.FindFirstObjectByType<EffectorMenu>();
             Check(menu != null && EffectorMenu.BlocksWorldInput, "Lobby interaction opens the menu and blocks world input");
             Check(menu == sceneMenu, "Opening reuses the menu saved in the lobby hierarchy");
-            Check(Mathf.Approximately(menu.transform.Find("ScreenDimmer").GetComponent<Image>().color.a, .8f),
-                "Background dimmer opacity is 80 percent");
             Check(Time.timeScale == 0 && (player == null || !player.enabled), "Menu pauses and suspends player controls");
             var grid = menu.GetComponentInChildren<GridLayoutGroup>();
             var item = grid.GetComponentInChildren<Button>();
             var equipped = menu.transform.Find("EquippedEffector").GetComponent<Button>();
-            var action = menu.transform.Find("EquipToggle").GetComponent<Button>();
             var outline = menu.GetComponentsInChildren<RectTransform>().First(x => x.name == "Selection");
-            var actionLabel = action.GetComponentInChildren<TMP_Text>();
+            var state = menu.transform.Find("Details/EquipmentState").GetComponent<TMP_Text>();
             Check(grid.constraintCount == 6 && grid.transform.childCount == 4, "Inventory has six columns and four effectors");
             Check(EventSystem.current.currentSelectedGameObject == item.gameObject && outline.parent == item.transform,
                 "Inventory item receives initial blue focus");
-            Check(!equipped.interactable && actionLabel.text == "장착", "Empty equipped slot is skipped and action offers equip");
+            Check(!equipped.interactable && state.text == "미장착", "Empty equipped slot is skipped and details show unequipped state");
             Move(MoveDirection.Up);
             Check(EventSystem.current.currentSelectedGameObject.name == "Back", "Up skips an empty equipped slot");
             Move(MoveDirection.Down);
-            Submit();
-            Check(EventSystem.current.currentSelectedGameObject == action.gameObject && outline.parent == action.transform,
-                "Selecting an inventory item reaches equip button and moves the blue border");
             Check(!EffectorEquipment.HasEchoPick, "Moving focus does not equip");
             Submit();
-            Check(EffectorEquipment.HasEchoPick && equipped.interactable && actionLabel.text == "해제",
-                "Submit equips and updates slot and action label");
+            Check(EventSystem.current.currentSelectedGameObject == item.gameObject && outline.parent == item.transform,
+                "Submitting keeps focus on the inventory item");
+            Check(EffectorEquipment.HasEchoPick && equipped.interactable && state.text == "장착 중",
+                "One submit equips and updates the slot and details");
             Check(grid.transform.childCount == 4 && item.gameObject.activeSelf, "Equipping keeps owned items in the list");
             var effect = player == null ? null : player.GetComponent<PlayerEffector>();
             Check(effect == null || effect.IsOn, "Equip activates the existing combat effect");
-            Move(MoveDirection.Left);
             Move(MoveDirection.Up);
             Check(EventSystem.current.currentSelectedGameObject == equipped.gameObject && outline.parent == equipped.transform,
                 "Up reaches the equipped item");
             Submit();
-            Check(EffectorEquipment.HasEchoPick, "Inspecting the equipped item does not unequip it");
-            Move(MoveDirection.Right);
-            Submit();
-            Check(!EffectorEquipment.HasEchoPick && !equipped.interactable && actionLabel.text == "장착",
-                "Submit unequips and leaves the inventory item available");
+            Check(!EffectorEquipment.HasEchoPick && !equipped.interactable && state.text == "미장착",
+                "One submit on the slot unequips the item");
             Check(effect == null || !effect.IsOn, "Unequip disables the combat effect");
-            Move(MoveDirection.Left);
-            Check(EventSystem.current.currentSelectedGameObject == item.gameObject, "Left returns from action to inventory");
+            Check(EventSystem.current.currentSelectedGameObject == item.gameObject, "Emptying the slot returns focus to the inventory item");
             var hud = Object.FindObjectsByType<Image>(FindObjectsSortMode.None).FirstOrDefault(x => x.name == "Equipped Effector");
             Check(EffectorEquipment.EchoIcon != null && (hud == null || hud.sprite == EffectorEquipment.EchoIcon),
                 "Menu and combat HUD use the generated delay pedal sprite");

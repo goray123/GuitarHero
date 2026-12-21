@@ -351,18 +351,18 @@ MonoBehaviour:
   rebarMaterial: {fileID: 2100000, guid: c95bc85ebf2f2dc4ca36f6a375d030b0, type: 2}
   rebarClimbTime: 0.3
   rebarEquipTime: 0.3
-  rebarThrowInterval: 0.4
+  rebarThrowInterval: 0.52
   rebarThrowCount: 5
   rebarSpeed: 40
   rebarLifetime: 8
   rebarDamage: 15
-  rebarArtSize: {x: 0.8, y: 4}
+  rebarArtSize: {x: 0.4, y: 4}
   rebarSpawnOffset: {x: 1, y: 1.2}
   rebarHitbox:
     serializedVersion: 2
-    x: -0.4
+    x: -0.2
     y: -2
-    width: 0.8
+    width: 0.4
     height: 4
   railHeights:
   - 5.5
@@ -425,7 +425,7 @@ MonoBehaviour:
     y: -0
     width: 2
     height: 2.2
-  bossName: MONK-2Y
+  bossName: "\uC2A4\uD53C\uB4DC\uC6CC\uCEE4 MONK-2Y"
   nameFont: {fileID: 12800000, guid: e78d403f88844550b7dc36a3a58fca60, type: 3}
   barLength: 1824
   barHeight: 24

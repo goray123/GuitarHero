@@ -65,6 +65,6 @@ public static class BuildEffectorMenu
             if (!saved) throw new Exception("Could not save the effector menu prefab.");
         }
         finally { EditorSceneManager.ClosePreviewScene(preview); }
-        return "Saved four effectors: six-column grid, blue focus, equipped slot, details and equip toggle.";
+        return "Saved four effectors: six-column grid, blue focus, equipped slot and details.";
     }
 }
