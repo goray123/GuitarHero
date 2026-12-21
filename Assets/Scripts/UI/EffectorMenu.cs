@@ -386,7 +386,17 @@ public class EffectorMenu : MonoBehaviour
     private static void SetBossPortrait(UIImage image, BossEntry boss)
     {
         image.sprite = boss.portrait;
-        image.rectTransform.localScale = new Vector3(boss.flipPortrait ? -1f : 1f, 1f, 1f);
+        var rect = image.rectTransform;
+        if (boss.flipPortrait && rect.pivot.x != 0.5f)
+        {
+            // 중심을 기준으로 뒤집되 카드와 상세 패널의 이미지 영역을 보존합니다.
+            Vector2 min = rect.offsetMin;
+            Vector2 max = rect.offsetMax;
+            rect.pivot = new Vector2(0.5f, rect.pivot.y);
+            rect.offsetMin = min;
+            rect.offsetMax = max;
+        }
+        rect.localScale = new Vector3(boss.flipPortrait ? -1f : 1f, 1f, 1f);
     }
 
     private static string DifficultyText(int difficulty) => "난이도  " + new string('◆', Mathf.Clamp(difficulty, 1, 5));
@@ -561,8 +571,8 @@ public class EffectorMenu : MonoBehaviour
             button.name = "Boss_" + i;
             if (i > 0) DestroyImmediate(button.transform.Find("Selection").gameObject);
             var icon = button.transform.Find("Icon").GetComponent<UIImage>();
-            SetBossPortrait(icon, entries[i]);
             Place(icon.rectTransform, new Rect(20, 8, 320, 274));
+            SetBossPortrait(icon, entries[i]);
             var label = button.transform.Find("Name").GetComponent<TMP_Text>();
             Place(label.rectTransform, new Rect(8, 282, 344, 60));
             label.text = entries[i].displayName;
@@ -592,8 +602,8 @@ public class EffectorMenu : MonoBehaviour
         bossDifficulty.color = new Color32(181, 226, 255, 255);
         Stretch(bossDifficulty.rectTransform, Vector2.up, Vector2.one, new Vector2(40, -188), new Vector2(-40, -147));
         bossPortrait = Image("Portrait", detail.transform, new Rect(), entries[0].portrait);
-        SetBossPortrait(bossPortrait, entries[0]);
         Stretch(bossPortrait.rectTransform, new Vector2(.08f, 0), new Vector2(.92f, 1), new Vector2(0, 354), new Vector2(0, -198));
+        SetBossPortrait(bossPortrait, entries[0]);
         bossLocation = Label("Location", detail.transform, new Rect(), "전투 장소 · " + entries[0].location, 28);
         bossLocation.alignment = TextAlignmentOptions.MidlineLeft;
         Stretch(bossLocation.rectTransform, Vector2.zero, Vector2.right, new Vector2(40, 312), new Vector2(-40, 350));

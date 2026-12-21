@@ -1,0 +1,291 @@
+fileFormatVersion: 2
+guid: a2a9e7c0efcdd024084d30d7bf9a92b6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5442796813244596271
+    second: WorkshopStations_0
+  - first:
+      213: 7864360147430895406
+    second: WorkshopStations_1
+  - first:
+      213: -5772268488201086699
+    second: WorkshopStations_2
+  - first:
+      213: 5457904829723170470
+    second: WorkshopStations_3
+  - first:
+      213: 5874290048869383251
+    second: WorkshopStations_4
+  - first:
+      213: -3418760410183998746
+    second: WorkshopStations_5
+  - first:
+      213: 6797127132101091269
+    second: WorkshopStations_6
+  - first:
+      213: 2878369951465802130
+    second: WorkshopStations_7
+  - first:
+      213: 2534855564301737526
+    second: WorkshopStations_8
+  - first:
+      213: -1894617602822079019
+    second: WorkshopStations_9
+  - first:
+      213: 6356069894085781068
+    second: WorkshopStations_10
+  - first:
+      213: 444246156828386386
+    second: WorkshopStations_11
+  - first:
+      213: -7398138182933396068
+    second: WorkshopStations_12
+  - first:
+      213: -5263971780902567308
+    second: WorkshopStations_13
+  - first:
+      213: -7041925338281837214
+    second: WorkshopStations_14
+  - first:
+      213: -277267738173575332
+    second: WorkshopStations_15
+  - first:
+      213: 4501754602633937750
+    second: WorkshopStations_16
+  - first:
+      213: 95199564789200125
+    second: WorkshopStations_17
+  - first:
+      213: -4739098618990073423
+    second: WorkshopStations_18
+  - first:
+      213: -8829175425369280062
+    second: WorkshopStations_19
+  - first:
+      213: 5467678765447922637
+    second: WorkshopStations_20
+  - first:
+      213: -2546630079833903511
+    second: WorkshopStations_21
+  - first:
+      213: -1064387218157725864
+    second: WorkshopStations_22
+  - first:
+      213: 2406215894428036946
+    second: WorkshopStations_23
+  - first:
+      213: 2727001520685088389
+    second: WorkshopStations_24
+  - first:
+      213: -1234721641615273161
+    second: WorkshopStations_25
+  - first:
+      213: 8401966680401824630
+    second: WorkshopStations_26
+  - first:
+      213: -8509627968160945909
+    second: WorkshopStations_27
+  - first:
+      213: -3781296980510682229
+    second: WorkshopStations_28
+  - first:
+      213: 2606210463207005893
+    second: WorkshopStations_29
+  - first:
+      213: 1870169196964310426
+    second: WorkshopStations_30
+  - first:
+      213: 1703777046407680780
+    second: WorkshopStations_31
+  - first:
+      213: 6428508627357730896
+    second: WorkshopStations_32
+  - first:
+      213: -7329737417150057136
+    second: WorkshopStations_33
+  - first:
+      213: 3278506898762575998
+    second: WorkshopStations_34
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 384
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Guitar Instructor
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 16
+        width: 413
+        height: 685
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b77a35a524f25c444a61ece0df96208c
+      internalID: 197169572
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Quest Board
+      rect:
+        serializedVersion: 2
+        x: 782
+        y: 16
+        width: 601
+        height: 668
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f4cde0600174cec47ace3156e24d7a3b
+      internalID: -1354015682
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pedal Technician
+      rect:
+        serializedVersion: 2
+        x: 1679
+        y: 16
+        width: 322
+        height: 699
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8aa6e8f2e8ac624eacf7613923ae0db
+      internalID: -1641802421
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID: d3f33c8ceace1f943bf3bd5b497c9374
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Guitar Instructor: 197169572
+      Pedal Technician: -1641802421
+      Quest Board: -1354015682
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

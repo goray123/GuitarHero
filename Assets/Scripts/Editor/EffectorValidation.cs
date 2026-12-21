@@ -183,7 +183,7 @@ public static class EffectorValidation
 
             EffectorEquipment.Equip(EffectorEquipment.DistortionId);
             var speeds = new[] { .75f, 1f, 1f, 1f };
-            var damages = new[] { 1f, 1.125f, 1.25f, 1.5f };
+            var damages = new[] { 1f, 1.10f, 1.20f, 1.40f };
             for (int stage = 0; stage < 4; stage++)
             {
                 Call(rhythm, "SetGauge", stage * 250f);
@@ -191,20 +191,20 @@ public static class EffectorValidation
                 Near(rhythm.DistortionDamageMultiplier, damages[stage], "Distortion damage stage " + stage);
             }
             Call(attack, "StartAttack", Time.time, 0f);
-            Near(attack.CurrentAttackDamageMultiplier, 1.5f, "Basic attack snapshots converted damage");
+            Near(attack.CurrentAttackDamageMultiplier, 1.4f, "Basic attack snapshots converted damage");
             Call(rhythm, "SetGauge", 700f);
             rhythm.RecordConfirmedDamage(attack.CurrentDamage);
-            Near(rhythm.CurrentGauge, 812.5f, "Basic hit rewards the attack's snapshotted 1.5x distortion bonus");
+            Near(rhythm.CurrentGauge, 805f, "Basic hit rewards the attack's snapshotted 1.4x distortion bonus");
             attack.CancelForSkill();
             var notePrefab = Get<ChordNoteProjectile>(chord, "notePrefab");
             var note = Object.Instantiate(notePrefab, player.transform.position, Quaternion.identity);
             created.Add(note.gameObject);
             note.Launch(player.transform, 1f, 0f, 0f, 0f, 10f, 10f, 5f, ~0, 0, 0);
-            Near(Get<float>(note, "damage"), 7.5f, "Projectile receives distortion bonus");
+            Near(Get<float>(note, "damage"), 7f, "Projectile receives distortion bonus");
             Call(rhythm, "SetGauge", 500f);
             var noteTarget = Target(body.position + Vector2.right * 10f);
             Call(note, "TryContact", noteTarget.GetComponent<Collider2D>(), (Vector2)noteTarget.transform.position, Vector2.right);
-            Near(rhythm.CurrentGauge, 570.3125f, "Note hit rewards the damage snapshotted at launch");
+            Near(rhythm.CurrentGauge, 565.625f, "Note hit rewards the damage snapshotted at launch");
             Object.DestroyImmediate(note.gameObject);
 
             EffectorEquipment.Equip(EffectorEquipment.FuzzId);

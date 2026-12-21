@@ -32,7 +32,7 @@ public class PlayerRhythmGauge : MonoBehaviour
 
     [Header("Confirmed Damage Rewards")]
     [Tooltip("디스토션이 공격속도 증가분을 공격력으로 바꾸는 비율")]
-    [SerializeField, Range(0f, 1f)] private float distortionConversion = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float distortionConversion = 0.4f;
     [Tooltip("적중한 공격의 피해 1당 획득하는 리듬 게이지")]
     [SerializeField, Min(0f)] private float gainPerDamage = 9.375f;
     [SerializeField, Min(0f)] private float bossHitLoss = 100f;

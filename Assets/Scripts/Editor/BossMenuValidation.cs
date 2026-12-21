@@ -77,6 +77,8 @@ public static class BossMenuValidation
                 ((RectTransform)root.transform).sizeDelta = size;
                 Canvas.ForceUpdateCanvases();
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)grid.transform);
+                Check(IsCenteredHorizontally(firstIcon.rectTransform) && IsCenteredHorizontally(portrait.rectTransform),
+                    "Mirrored Boss 1 portraits are centered in both panels at " + size);
                 var first = (RectTransform)grid.transform.GetChild(0);
                 for (int i = 0; i < 4; i++)
                 {
@@ -105,6 +107,13 @@ public static class BossMenuValidation
             return report;
         }
         finally { EditorSceneManager.ClosePreviewScene(scene); }
+    }
+
+    private static bool IsCenteredHorizontally(RectTransform portrait)
+    {
+        var panel = (RectTransform)portrait.parent;
+        Vector3 center = panel.InverseTransformPoint(portrait.TransformPoint(portrait.rect.center));
+        return Mathf.Abs(center.x - panel.rect.center.x) < 0.1f;
     }
 
     public static void Run()

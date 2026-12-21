@@ -593,7 +593,7 @@ MonoBehaviour:
   fever:
     attackSpeed: 2
     decayPerSecond: 100
-  distortionConversion: 0.5
+  distortionConversion: 0.4
   gainPerDamage: 9.375
   bossHitLoss: 100
 --- !u!114 &900100040

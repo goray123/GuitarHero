@@ -1,0 +1,38 @@
+{
+  "assets": [
+    {
+      "id": "lobby-workshop-backdrop",
+      "path": "Assets/Environment/Lobby/WorkshopBackdrop.png",
+      "role": "정비고를 개조한 로비의 천장, 작업장, 보행로, 지하 구조물",
+      "dimensions": [1921, 819],
+      "alpha": false,
+      "source": {
+        "kind": "ai-generated",
+        "tool": "Built-in image_gen",
+        "prompt_record": "Docs/위키/로비 구현.md"
+      },
+      "license": "프로젝트용으로 새로 생성. 생성 도구의 이용약관 적용.",
+      "edits": "생성 PNG를 그대로 복사하고 Unity에서 바닥선과 월드 원점을 맞춤",
+      "unity": { "sprite_mode": "Single", "pixels_per_unit": 66, "filter": "Bilinear", "mipmaps": false },
+      "technical_checks_passed": true,
+      "visual_review": "1920×1080과 2560×1080 Unity 플레이 모드에서 화면 채움과 바닥선 확인"
+    },
+    {
+      "id": "lobby-workshop-stations",
+      "path": "Assets/Environment/Lobby/WorkshopStations.png",
+      "role": "기타 강사, 의뢰 게시판, 페달 기사",
+      "dimensions": [2172, 724],
+      "alpha": true,
+      "source": {
+        "kind": "ai-generated",
+        "tool": "Built-in image_gen",
+        "prompt_record": "Docs/위키/로비 구현.md"
+      },
+      "license": "프로젝트용으로 새로 생성. 생성 도구의 이용약관 적용.",
+      "edits": "생성 PNG의 알파를 보존하고 Unity Sprite Editor에서 세 개로 분할",
+      "unity": { "sprite_mode": "Multiple", "pixels_per_unit": 384, "pivot": "Bottom Center", "filter": "Bilinear", "mipmaps": false },
+      "technical_checks_passed": true,
+      "visual_review": "Unity 플레이 모드에서 투명 윤곽, 지면 정렬, 표지판 가독성과 구역별 E·클릭 입력 확인"
+    }
+  ]
+}
