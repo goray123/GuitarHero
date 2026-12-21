@@ -249,7 +249,10 @@ public partial class Boss2Combat : Damageable
     {
         if(meleeSlashSprite==null)return;
         Vector2 size=attackBox.size;
-        float width=size.x*meleeSlashWidthFraction;
+        float duration = strikeIndex == 3 ? leapDuration * Mathf.Max(.01f, 1f - scratchStart) : ActiveDuration;
+        float elapsed = strikeIndex == 3 ? Mathf.Max(0f, timer - leapDuration * scratchStart) : timer;
+        float progress = Mathf.Clamp01(elapsed / Mathf.Max(.01f, duration));
+        float width = size.x * Mathf.Lerp(meleeSlashWidthFraction, 1f, Mathf.SmoothStep(0f, 1f, progress * 4f));
         Vector2 center=attackBox.offset+Vector2.right*(facing*(size.x-width)*.5f);
         if(strikeIndex>=0 && strikeIndex<slashContactPixels.Length){
             // Anchor the bright arc (20% from the leading edge) to the claw, not the PNG center.
@@ -260,14 +263,15 @@ public partial class Boss2Combat : Damageable
             if(visual.flipX)contact.x=-contact.x;
             center=attackBox.transform.InverseTransformPoint(visual.transform.TransformPoint(contact));
             center.x-=facing*width*.30f;
-            center.y-=size.y*.05f;
+            float margin = (size.x - width) * .5f;
+            center.x = Mathf.Clamp(center.x, attackBox.offset.x - margin, attackBox.offset.x + margin);
+            center.y = Mathf.Clamp(center.y - size.y * .05f, attackBox.offset.y - size.y * .12f,
+                attackBox.offset.y + size.y * .12f);
             // Keep the low jumping slash above the floor as the boss lands.
             if(strikeIndex==3)center.y=Mathf.Max(center.y,attackBox.offset.y);
         }
         PlaceSlash(ref frontSlash,facing,width,size,center);
-        float duration = strikeIndex == 3 ? leapDuration * Mathf.Max(.01f, 1f - scratchStart) : ActiveDuration;
-        float elapsed = strikeIndex == 3 ? Mathf.Max(0f, timer - leapDuration * scratchStart) : timer;
-        float alpha = Mathf.Lerp(1f, .25f, Mathf.SmoothStep(0f, 1f, elapsed / Mathf.Max(.01f, duration)));
+        float alpha = Mathf.Lerp(1f, .25f, Mathf.SmoothStep(0f, 1f, progress));
         frontSlash.color = Boss2EffectLines.Alpha(strikeIndex == 2 ? Boss2EffectLines.Spark : Color.white, alpha);
     }
 

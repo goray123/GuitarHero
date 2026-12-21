@@ -41,6 +41,10 @@ public partial class Boss2Combat
         SetRushCharge(charge);
         switch (CurrentStage)
         {
+            case Stage.Windup:
+            case Stage.LeapWindup:
+                DrawClawWindup();
+                break;
             case Stage.Leap:
                 Vector2 leapPoint = transform.position;
                 PatternEffects.Streak(leapPoint + new Vector2(-facing * 1.1f, .53f), leapPoint + Vector2.up * .42f,
@@ -67,6 +71,7 @@ public partial class Boss2Combat
                 break;
             case Stage.RushPrepare:
             case Stage.RushAim:
+                DrawDiveWindup((diveTarget - moveStart).normalized, charge);
                 if (!showRange) break;
                 Color floorWarning = Boss2EffectLines.Alpha(Boss2EffectLines.Danger,
                     CurrentStage == Stage.RushAim ? .92f : .42f);
@@ -86,6 +91,9 @@ public partial class Boss2Combat
                 break;
             case Stage.DropSlamTrack:
             case Stage.DropSlamLock:
+                float lockProgress = CurrentStage == Stage.DropSlamLock ? 1f :
+                    Mathf.Clamp01(timer / (Phase2 ? .375f : .5f)) * .65f;
+                DrawDiveWindup(Vector2.down, lockProgress);
                 if (showRange) DrawDropSlamGuide();
                 break;
             case Stage.DropSlamFall:
@@ -100,14 +108,52 @@ public partial class Boss2Combat
         patternEffects?.EndFrame();
     }
 
+    private void DrawClawWindup()
+    {
+        bool leaping = CurrentStage == Stage.LeapWindup;
+        int index = leaping ? 3 : combo;
+        if (index < 0 || index >= hitboxes.Length) return;
+        Rect hit = hitboxes[index];
+        Vector2 origin = (Vector2)transform.position + new Vector2(facing * hit.xMin, hit.center.y);
+        float progress = Mathf.Clamp01(timer / Mathf.Max(.01f, leaping ? leapWindupTime : WindupDuration));
+        Vector2 direction = leaping ? new Vector2(facing, 1f).normalized : new Vector2(facing, index == 2 ? -.14f : .15f);
+        Color glint = Boss2EffectLines.Alpha(Boss2EffectLines.Spark, .08f + .87f * progress * progress);
+        for (int i = -1; i <= 1; i++)
+        {
+            Vector2 tip = origin + Vector2.up * (i * .17f) + direction * (.14f + progress * (.31f - .08f * Mathf.Abs(i)));
+            PatternEffects.Streak(tip - direction * .29f, tip, .06f, glint, 2);
+        }
+    }
+
+    private void DrawDiveWindup(Vector2 direction, float charge)
+    {
+        Vector2 center = visual.bounds.center;
+        Vector2 across = Vector2.Perpendicular(direction);
+        float phase = Mathf.Repeat(timer * 4f, 1f);
+        Color wind = Boss2EffectLines.Alpha(Boss2EffectLines.Wind, .30f + charge * .55f);
+        for (int i = -1; i <= 1; i++)
+        {
+            Vector2 tip = center + direction * (.62f + phase * .45f) + across * (i * (.51f - .19f * phase));
+            PatternEffects.Streak(tip - direction * (.48f + charge * .47f), tip, .09f, wind, 1);
+        }
+    }
+
     private void DrawKick()
     {
         Rect hit = enhancedPattern ? phase2KickHitbox : kickHitbox;
         Vector2 center = (Vector2)transform.position + new Vector2(hit.center.x * facing, hit.center.y);
         if (CurrentStage == Stage.KickPrepare)
         {
-            if (!BossAttackRangeDebug.Visible) return;
             float readiness = Mathf.Clamp01(timer / kickPrepareTime);
+            Vector2 hip = (Vector2)transform.position + Vector2.up * hit.center.y;
+            for (int i = 0; i < 2; i++)
+            {
+                float angle = i * Mathf.PI + readiness * 1.8f;
+                Vector2 curl = new Vector2(hit.width * (.16f + .23f * readiness), .24f + .19f * readiness);
+                PatternEffects.Arc(Vector2.Lerp(hip, center, readiness), curl, angle, 1.28f, .085f,
+                    Boss2EffectLines.Alpha(Boss2EffectLines.Wind, .22f + .64f * readiness), 1);
+            }
+            if (!BossAttackRangeDebug.Visible) return;
             Vector2 half = hit.size * .5f;
             PatternEffects.Outline(center - half, center + half, .055f,
                 Boss2EffectLines.Alpha(Boss2EffectLines.Danger, .25f + .45f * readiness), -2);
@@ -222,6 +268,15 @@ public partial class Boss2Combat
         if (!spinning)
         {
             float opening = Mathf.Clamp01(timer / HurricaneOpenDuration);
+            Quaternion plane = HurricaneWindPlane;
+            for (int i = 0; i < 3; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 3f + opening * 2.2f;
+                float radius = hurricaneRadius * Mathf.Lerp(.30f, .95f, opening);
+                PatternEffects.Arc(center, Vector2.one * radius, angle - 1.4f, 1.4f, .105f,
+                    Boss2EffectLines.Alpha(Boss2EffectLines.Wind, .35f + .49f * opening), i == 1 ? 2 : -1,
+                    plane: plane);
+            }
             if (BossAttackRangeDebug.Visible)
             {
                 PatternEffects.Ring(center, Vector2.one * hurricaneRadius, .045f,
@@ -249,7 +304,8 @@ public partial class Boss2Combat
         }
 
         // 회전 중에는 축 표시를 몸체 뒤에 그려 흉갑이 보이게 한다.
-        PatternEffects.Ring(center, new Vector2(.21f, .21f), .055f, Boss2EffectLines.Spark, spinning ? -1 : 2);
+        if (BossAttackRangeDebug.Visible)
+            PatternEffects.Ring(center, new Vector2(.21f, .21f), .055f, Boss2EffectLines.Spark, spinning ? -1 : 2);
     }
 
     private void DrawWhirlwind()

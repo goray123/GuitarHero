@@ -8,6 +8,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -51,6 +53,12 @@ public static class Boss2EncounterValidation
         int previousClear = PlayerPrefs.GetInt(clearKey, -1);
         int previousStars = PlayerPrefs.GetInt(starsKey, -1);
         bool success = false;
+        var inputSettings = InputSystem.settings;
+        var priorInputBehavior = inputSettings.editorInputBehaviorInPlayMode;
+        var priorBackgroundBehavior = inputSettings.backgroundBehavior;
+        inputSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        inputSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
         try
         {
             PlayerPrefs.DeleteKey(clearKey);
@@ -124,7 +132,11 @@ public static class Boss2EncounterValidation
             Invoke(boss, "BeginDropSlam");
             await Until(() => boss.CurrentStage == Boss2Combat.Stage.DropSlamTrack);
             await NextFrame();
-            Check(ActiveLines(boss) >= 5, "Drop slam displays the tracked column");
+            Check(ActiveLines(boss) == 3, "Drop slam starts with downward wind and the range hidden");
+            await ToggleRanges(keyboard);
+            Check(ActiveLines(boss) >= 8, "F5 restores the drop slam column during the same attack");
+            await ToggleRanges(keyboard);
+            Check(ActiveLines(boss) == 3, "F5 hides the column again while leaving the wind visible");
             await Until(() => boss.CurrentStage == Boss2Combat.Stage.DropSlamLock);
             float lockedX = boss.transform.position.x;
             MovePlayer(playerBody, 8f);
@@ -138,7 +150,7 @@ public static class Boss2EncounterValidation
             MovePlayer(playerBody, 11f);
             await Until(() => boss.CurrentStage == Boss2Combat.Stage.HurricaneOpen);
             await NextFrame();
-            Check(ActiveLines(boss) >= 3, "Hurricane outlines its danger radius before spinning");
+            Check(ActiveLines(boss) >= 3, "Hurricane gathers wind before spinning");
             await Until(() => boss.CurrentStage == Boss2Combat.Stage.HurricaneSpin);
             var hurricaneVisual = (SpriteRenderer)Field(boss, "visual").GetValue(boss);
             Sprite openingFrame = hurricaneVisual.sprite;
@@ -146,7 +158,7 @@ public static class Boss2EncounterValidation
             Vector3 hurricaneVisualPosition = hurricaneVisual.transform.localPosition;
             Quaternion hurricaneRotation = hurricaneVisual.transform.rotation;
             await NextFrame();
-            Check(ActiveLines(boss) >= 5, "Hurricane renders its rotating wind trails");
+            Check(ActiveLines(boss) >= 4, "Hurricane renders its rotating wind trails");
             await Until(() => hurricaneVisual.sprite != openingFrame || boss.CurrentStage != Boss2Combat.Stage.HurricaneSpin);
             Check(boss.CurrentStage == Boss2Combat.Stage.HurricaneSpin &&
                 Quaternion.Angle(hurricaneRotation, Quaternion.identity) < .1f &&
@@ -162,7 +174,14 @@ public static class Boss2EncounterValidation
             Check(boss.CurrentStage == Boss2Combat.Stage.RushBrace, "Rush begins with a rail brace");
             await Until(() => boss.CurrentStage == Boss2Combat.Stage.RushAim);
             await NextFrame();
-            Check(ActiveLines(boss) >= 2, "Rush marks the locked line and landing point");
+            Transform trajectory = boss.transform.Find("Rush trajectory");
+            Check(ActiveLines(boss) >= 3 && (trajectory == null || !trajectory.GetComponent<LineRenderer>().enabled),
+                "Locked rush shows directional wind without a trajectory line");
+            await ToggleRanges(keyboard);
+            trajectory = boss.transform.Find("Rush trajectory");
+            Check(trajectory != null && trajectory.GetComponent<LineRenderer>().enabled,
+                "F5 restores the locked rush trajectory");
+            await ToggleRanges(keyboard);
             await Until(() => boss.CurrentStage == Boss2Combat.Stage.RushRebound);
             Invoke(boss, "FinishStructure");
 
@@ -278,6 +297,9 @@ public static class Boss2EncounterValidation
         }
         finally
         {
+            InputSystem.RemoveDevice(keyboard);
+            inputSettings.editorInputBehaviorInPlayMode = priorInputBehavior;
+            inputSettings.backgroundBehavior = priorBackgroundBehavior;
             RestorePref(clearKey, previousClear);
             RestorePref(starsKey, previousStars);
             PlayerPrefs.Save();
@@ -379,6 +401,14 @@ public static class Boss2EncounterValidation
         if (!condition) throw new InvalidOperationException("FAIL: " + message);
         passed++;
         File.AppendAllText(Report, "PASS: " + message + Environment.NewLine);
+    }
+
+    private static async Task ToggleRanges(Keyboard keyboard)
+    {
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F5));
+        await NextFrame();
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        await NextFrame();
     }
 
     private static async Task Until(Func<bool> check)
