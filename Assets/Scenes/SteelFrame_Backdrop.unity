@@ -2397,23 +2397,13 @@ MonoBehaviour:
   releaseSound: {fileID: 8300000, guid: 34e04664cde7468bbd1ba381af045cca, type: 3}
   landingSound: {fileID: 8300000, guid: 96364e166b814bd9bf601b5faee104c2, type: 3}
   startSound: {fileID: 8300000, guid: d94a52d7b50b4c5aa22969154d4a970c, type: 3}
-  coreExplosionFrames:
-  - {fileID: -212765803762405771, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: 2095395101665293336, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: -5914666323626635158, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: -8635266730985946962, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: 5498363166678324423, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: 5770615721149220520, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: -6598429330635118928, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: 3161454003811803092, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: 3461726321000922853, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: 1249669590789214921, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: -7061159883300251746, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: 497560801652076451, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: -222035745519106718, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: -5197271548307897853, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: -3806839202968226997, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
-  - {fileID: 1213653969873606975, guid: aa612f44bf98c6748a8d7e7d23426678, type: 3}
+  deathFrames:
+  - {fileID: -1063777143, guid: 2586f8cded7cea54bb19ef8d632a7d03, type: 3}
+  - {fileID: -1616130833, guid: 2586f8cded7cea54bb19ef8d632a7d03, type: 3}
+  - {fileID: 2011747774, guid: 2586f8cded7cea54bb19ef8d632a7d03, type: 3}
+  - {fileID: 1235679323, guid: 2586f8cded7cea54bb19ef8d632a7d03, type: 3}
+  - {fileID: 2066747327, guid: 2586f8cded7cea54bb19ef8d632a7d03, type: 3}
+  - {fileID: 1342330082, guid: 2586f8cded7cea54bb19ef8d632a7d03, type: 3}
   defeatSound: {fileID: 8300000, guid: a30d1c1134b6483195f18a6374aac4eb, type: 3}
 --- !u!114 &966479785 stripped
 MonoBehaviour:

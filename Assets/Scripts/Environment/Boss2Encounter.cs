@@ -87,7 +87,6 @@ public partial class Boss2Encounter : MonoBehaviour
             }
         }
         else if (CurrentPhase == Phase.Entrance) DrawEntrance();
-        else if (CurrentPhase == Phase.Defeat) DrawDefeat();
 
         sceneEffects.EndFrame();
     }
@@ -131,7 +130,7 @@ public partial class Boss2Encounter : MonoBehaviour
         if (CurrentPhase == Phase.Defeat)
         {
             boss.SetPresentationPosition(new Vector2(boss.transform.position.x, boss.ArenaFloor));
-            boss.PoseShutdown(1f, 1f);
+            boss.PoseDefeat(DeathFrame(DefeatFrameTimes.Length - 1));
             boss.SetEncounterVisibility(true, false);
             CurrentPhase = Phase.Cleared;
         }

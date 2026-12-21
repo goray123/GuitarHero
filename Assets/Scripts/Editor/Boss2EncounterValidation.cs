@@ -142,13 +142,21 @@ public static class Boss2EncounterValidation
                 "Lethal damage saves progress and delays the clear UI");
             await NextFrame();
             Check(Find<Boss2RebarProjectile>() == null && !boss.TryTakeDamage(1f), "Defeat removes live projectiles and rejects subsequent damage");
-            await Until(() => Time.timeScale < 1f && !player.enabled);
-            await Until(() => FindObjectsNamed<SpriteRenderer>("MONK-2Y core explosion").Any(blast => blast.sprite != null));
-            Capture(camera, "Defeat");
+            var renderer = boss.GetComponentInChildren<SpriteRenderer>();
+            var deathFrames = (Sprite[])Field(encounter, "deathFrames").GetValue(encounter);
+            Check(deathFrames.Length == 6 && deathFrames.All(frame => frame != null) && deathFrames.Distinct().Count() == 6,
+                "Defeat has six distinct sprites assigned in the arena");
+            for (int i = 0; i < deathFrames.Length; i++)
+            {
+                await Until(() => renderer.sprite == deathFrames[i]);
+                if (i == 2) Capture(camera, "Defeat");
+                if (i == deathFrames.Length - 1) Capture(camera, "DefeatSettled");
+            }
+            Check(Time.timeScale < 1f && !player.enabled, "The defeat sheet plays while controls are suspended");
             await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Cleared);
-            Check(Find<BossClearMenu>() != null && Time.timeScale == 0f &&
+            Check(Find<BossClearMenu>() != null && Time.timeScale == 0f && renderer.sprite == deathFrames.Last() &&
                 Mathf.Abs(boss.transform.position.y) < .1f && Mathf.Approximately(camera.orthographicSize, originalSize),
-                "Airborne defeat lands and restores framing before the clear screen pauses");
+                "Airborne defeat lands and holds the final sprite as the clear screen pauses");
             Check(BossProgress.GetStars(Arena) == BossStars.All, "Fast clear with at most three hits and no jump earns three stars");
 
             Find<BossClearMenu>().Retry();

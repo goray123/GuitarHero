@@ -117,7 +117,6 @@ public partial class Boss2Combat : Damageable
 
     internal float ArenaFloor => groundY;
     internal Vector2 ArenaEdges => new Vector2(leftEdge, rightEdge);
-    internal SpriteRenderer Art => visual;
     internal float EntranceRailHeight => railHeights.Length > 0 ? Mathf.Max(railHeights) : groundY + 8.5f;
 
     internal Vector2 PoseOnEntranceRail(Vector2 landing, float playerX)
@@ -151,15 +150,10 @@ public partial class Boss2Combat : Damageable
         Pose(idle);
     }
 
-    internal void PoseShutdown(float collapse, float fall)
+    internal void PoseDefeat(Sprite sprite)
     {
         RestorePose();
-        Pose(fall < .75f ? jump : leapReady);
-        Vector3 scale = visual.transform.localScale;
-        visual.transform.localScale = new Vector3(scale.x * (1f + .1f * collapse), scale.y * (1f - .6f * collapse), scale.z);
-        visual.transform.localRotation = Quaternion.Euler(0f, 0f, facing * (16f * fall + 24f * collapse));
-        visual.transform.localPosition = Vector3.up * (.31f * collapse);
-        visual.color = Color.Lerp(Color.white, new Color(.29f, .31f, .36f), collapse);
+        Pose(sprite ?? idle);
     }
 
     internal Boss2EffectLines CreateEffects(Transform parent) => new Boss2EffectLines(parent, visual, rebarMaterial);
