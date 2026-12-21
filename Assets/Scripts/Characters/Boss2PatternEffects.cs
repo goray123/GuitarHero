@@ -25,6 +25,17 @@ public partial class Boss2Combat
     {
         if (visual == null || CurrentStage == Stage.PlayerDefeated) return;
 
+        bool showRange = BossAttackRangeDebug.Visible;
+        bool aimingRush = CurrentStage == Stage.RushPrepare || CurrentStage == Stage.RushAim;
+        if (showRange && aimingRush) ShowRushLine();
+        else HideRushLine();
+
+        if (showRange && attackBox != null && attackBox.enabled)
+        {
+            Bounds bounds = attackBox.bounds;
+            PatternEffects.Outline(bounds.min, bounds.max, .055f, Boss2EffectLines.Danger, 4);
+        }
+
         float charge = CurrentStage == Stage.RushPrepare ? timer / Mathf.Max(.01f, trackingDuration) * .65f :
             CurrentStage == Stage.RushAim ? Mathf.Lerp(.65f, 1f, timer / Mathf.Max(.01f, lockDuration)) : 0f;
         SetRushCharge(charge);
@@ -56,6 +67,7 @@ public partial class Boss2Combat
                 break;
             case Stage.RushPrepare:
             case Stage.RushAim:
+                if (!showRange) break;
                 Color floorWarning = Boss2EffectLines.Alpha(Boss2EffectLines.Danger,
                     CurrentStage == Stage.RushAim ? .92f : .42f);
                 PatternEffects.Ring(diveTarget + Vector2.up * .08f, new Vector2(1f, .22f), .075f, floorWarning, -1);
@@ -74,7 +86,7 @@ public partial class Boss2Combat
                 break;
             case Stage.DropSlamTrack:
             case Stage.DropSlamLock:
-                DrawDropSlamGuide();
+                if (showRange) DrawDropSlamGuide();
                 break;
             case Stage.DropSlamFall:
                 PatternEffects.Streak(rb.position + Vector2.up * 2.2f, rb.position,
@@ -94,6 +106,7 @@ public partial class Boss2Combat
         Vector2 center = (Vector2)transform.position + new Vector2(hit.center.x * facing, hit.center.y);
         if (CurrentStage == Stage.KickPrepare)
         {
+            if (!BossAttackRangeDebug.Visible) return;
             float readiness = Mathf.Clamp01(timer / kickPrepareTime);
             Vector2 half = hit.size * .5f;
             PatternEffects.Outline(center - half, center + half, .055f,
@@ -209,10 +222,13 @@ public partial class Boss2Combat
         if (!spinning)
         {
             float opening = Mathf.Clamp01(timer / HurricaneOpenDuration);
-            PatternEffects.Ring(center, Vector2.one * hurricaneRadius, .045f,
-                Boss2EffectLines.Alpha(Boss2EffectLines.Danger, Mathf.Lerp(.42f, .85f, opening)), -2);
-            PatternEffects.Arc(center, Vector2.one * hurricaneRadius, -Mathf.PI / 2, opening * Mathf.PI * 2,
-                .085f, Boss2EffectLines.Danger, -1, false);
+            if (BossAttackRangeDebug.Visible)
+            {
+                PatternEffects.Ring(center, Vector2.one * hurricaneRadius, .045f,
+                    Boss2EffectLines.Alpha(Boss2EffectLines.Danger, Mathf.Lerp(.42f, .85f, opening)), -2);
+                PatternEffects.Arc(center, Vector2.one * hurricaneRadius, -Mathf.PI / 2, opening * Mathf.PI * 2,
+                    .085f, Boss2EffectLines.Danger, -1, false);
+            }
         }
         else
         {
@@ -227,8 +243,9 @@ public partial class Boss2Combat
                     Boss2EffectLines.Alpha(Boss2EffectLines.Wind, i % 2 == 0 ? .85f : .52f), i < 2 ? 2 : -1,
                     plane: plane);
             }
-            PatternEffects.Ring(center, Vector2.one * hurricaneRadius, .045f,
-                Boss2EffectLines.Alpha(Boss2EffectLines.Danger, .5f), -2);
+            if (BossAttackRangeDebug.Visible)
+                PatternEffects.Ring(center, Vector2.one * hurricaneRadius, .045f,
+                    Boss2EffectLines.Alpha(Boss2EffectLines.Danger, .5f), -2);
         }
 
         // 회전 중에는 축 표시를 몸체 뒤에 그려 흉갑이 보이게 한다.
@@ -245,7 +262,7 @@ public partial class Boss2Combat
         if (intensity <= 0f) return;
 
         Vector2 dangerCenter = new Vector2(center.x, groundY + .08f);
-        if (!recovering)
+        if (BossAttackRangeDebug.Visible && !recovering)
         {
             PatternEffects.Ring(center, Vector2.one * whirlwindRadius, .045f,
                 Boss2EffectLines.Alpha(Boss2EffectLines.Danger, intensity * .58f), -2);

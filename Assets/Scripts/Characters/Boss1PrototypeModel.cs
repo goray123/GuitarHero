@@ -166,7 +166,7 @@ public class Boss1PrototypeModel : MonoBehaviour
         Vector2 resting = new Vector2(0.85f * h, 1.55f * h);
         Vector2 fist = resting;
         Vector2 otherFist = new Vector2(-0.85f * h, 1.55f * h);
-        zoneRenderer.enabled = clock.Attack != 0;
+        zoneRenderer.enabled = BossAttackRangeDebug.Visible && clock.Attack != 0;
         if (clock.Attack != 0)
         {
             hitboxes.GetArea(clock.Attack, out var center, out var size);
@@ -204,8 +204,8 @@ public class Boss1PrototypeModel : MonoBehaviour
             booster.GetComponent<SpriteRenderer>().color = Color.cyan;
         }
         bool retreating = backstep != null && backstep.IsBusy;
-        backstepPath.gameObject.SetActive(retreating);
-        backstepEnd.gameObject.SetActive(retreating);
+        backstepPath.gameObject.SetActive(retreating && BossAttackRangeDebug.Visible);
+        backstepEnd.gameObject.SetActive(retreating && BossAttackRangeDebug.Visible);
         if (retreating)
         {
             bool moving = backstep.CurrentPhase == Boss1Backstep.Phase.Moving;
@@ -309,7 +309,7 @@ public class Boss1PrototypeModel : MonoBehaviour
 
     private void UpdateLeapMarkers()
     {
-        bool marker = leap != null && leap.MarkerVisible;
+        bool marker = BossAttackRangeDebug.Visible && leap != null && leap.MarkerVisible;
         landingMarker.gameObject.SetActive(marker);
         if (marker)
         {

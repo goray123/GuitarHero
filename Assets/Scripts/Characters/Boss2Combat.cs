@@ -290,7 +290,6 @@ public partial class Boss2Combat : Damageable
     }
     private void OnEnable()
     {
-        if(CurrentStage==Stage.RushPrepare || CurrentStage==Stage.RushAim)ShowRushLine();
         if (health != null) health.Died += OnPlayerDied;
         if (healthHud != null) healthHud.SetActive(encounterCombat);
     }
