@@ -72,21 +72,37 @@ public static class Boss2EncounterValidation
             var health = player.GetComponent<PlayerHealth>();
             var camera = Camera.main;
             float originalSize = camera.orthographicSize;
-            Vector3 cameraHome = camera.transform.position;
+            float entranceX = (float)Field(encounter, "entranceX").GetValue(encounter);
+            var gate = GameObject.Find("Arena Left Gate").GetComponent<BoxCollider2D>();
+            var spawn = GameObject.Find("PlayerSpawn").transform;
+            float spawnX = playerBody.position.x;
+            var dummies = Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None);
             Check(encounter.CurrentPhase == Boss2Encounter.Phase.Preparation && player.enabled &&
                 !boss.GetComponentInChildren<SpriteRenderer>().enabled && !boss.TryTakeDamage(1f),
                 "Preparation hides the boss, keeps controls active, and rejects damage");
+            Check(Mathf.Approximately(spawnX, spawn.position.x) && spawnX < gate.transform.position.x &&
+                !gate.enabled && dummies.Length == 2 && dummies.All(dummy => dummy.transform.position.x < spawnX) &&
+                camera.transform.position.x < 0f,
+                "Players spawn on the left with two practice dummies, an open gate, and a camera that frames the warmup");
+            await Until(() => player.IsOnGround);
+            Check(dummies.All(dummy => dummy.TryTakeDamage(1f) && dummy.CurrentHealth < dummy.MaxHealth),
+                "The extended floor supports the player and the warmup dummies accept hits");
+            Capture(camera, "Warmup");
             Check(!BossProgress.IsCleared(Arena), "Entering the arena does not save a clear");
-            MovePlayer(playerBody, -1f);
+            MovePlayer(playerBody, entranceX - .3f);
+            await NextFrame();
+            Check(encounter.CurrentPhase == Boss2Encounter.Phase.Preparation && !gate.enabled,
+                "Approaching the entrance marker keeps the warmup open");
+            MovePlayer(playerBody, entranceX + .5f);
             await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Entrance && camera.orthographicSize < originalSize);
-            Check(!player.enabled && !boss.TryTakeDamage(1f) && !boss.GetComponent<BoxCollider2D>().enabled,
-                "Entrance frames the boss and suspends control and collision");
+            Check(gate.enabled && !player.enabled && !boss.TryTakeDamage(1f) && !boss.GetComponent<BoxCollider2D>().enabled,
+                "Entering from the left closes the gate and frames the boss while control and boss collision are suspended");
             await Until(() => FindObjectsNamed<Text>("Boss title").Any(label => label.color.a > .9f));
             Capture(camera, "Entrance");
             await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Combat);
             Check(player.enabled && Mathf.Approximately(camera.orthographicSize, originalSize) &&
-                Vector3.Distance(camera.transform.position, cameraHome) < .25f && boss.GetComponent<BoxCollider2D>().enabled,
-                "Combat restores controls, camera, and hurtbox");
+                Mathf.Abs(camera.transform.position.x) < .25f && boss.GetComponent<BoxCollider2D>().enabled,
+                "Combat restores controls and the arena-wide camera and enables the boss hurtbox");
 
             MovePlayer(playerBody, -11f);
             Invoke(boss, "BeginDropSlam");
@@ -203,9 +219,11 @@ public static class Boss2EncounterValidation
             player = Find<PlayerMovement>();
             boss = Find<Boss2Combat>();
             Check(encounter.CurrentPhase == Boss2Encounter.Phase.Preparation && Time.timeScale == 1f &&
-                player.enabled && Mathf.Approximately(boss.CurrentHealth, boss.MaxHealth),
-                "Retry resets controls, health, time scale, and preparation");
-            MovePlayer(player.GetComponent<Rigidbody2D>(), -1f);
+                player.enabled && Mathf.Approximately(player.transform.position.x, spawnX) &&
+                !GameObject.Find("Arena Left Gate").GetComponent<BoxCollider2D>().enabled &&
+                Mathf.Approximately(boss.CurrentHealth, boss.MaxHealth),
+                "Retry resets controls, health, and time scale at the left spawn with the gate open");
+            MovePlayer(player.GetComponent<Rigidbody2D>(), entranceX + .5f);
             await Until(() => encounter.CurrentPhase == Boss2Encounter.Phase.Combat);
             CheckBodyContact(boss, player);
             player.GetComponent<PlayerHealth>().ResetHealth();

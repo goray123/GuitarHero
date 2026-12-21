@@ -13,6 +13,7 @@ public partial class Boss2Encounter : MonoBehaviour
     [SerializeField] private PlayerMovement player;
     [SerializeField] private Boss2Combat boss;
     [SerializeField] private Camera view;
+    [SerializeField] private BoxCollider2D arenaGate, warmupBoundary;
     [SerializeField, Tooltip("이 X 좌표를 지나면 보스전이 시작됩니다.")] private float entranceX = -1.5f;
 
     private Canvas overlay;
@@ -20,6 +21,8 @@ public partial class Boss2Encounter : MonoBehaviour
     private PlayerRhythmGauge rhythm;
     private Boss2EffectLines sceneEffects;
     private Vector2 landingPosition;
+    private Vector3 combatCameraPosition;
+    private float warmupCameraVelocity;
 
     private void Start()
     {
@@ -31,6 +34,10 @@ public partial class Boss2Encounter : MonoBehaviour
         }
 
         landingPosition = new Vector2(boss.transform.position.x, boss.ArenaFloor);
+        combatCameraPosition = view.transform.position;
+        if (arenaGate != null) arenaGate.enabled = false;
+        if (warmupBoundary != null)
+            view.transform.position = WarmupCameraPosition();
         playerHealth.Damaged += OnPlayerDamaged;
         playerHealth.Died += OnPlayerDied;
         player.Jumped += OnJumped;
@@ -77,6 +84,13 @@ public partial class Boss2Encounter : MonoBehaviour
 
         if (CurrentPhase == Phase.Preparation)
         {
+            if (warmupBoundary != null && Time.timeScale > 0f)
+            {
+                Vector3 target = WarmupCameraPosition();
+                target.x = Mathf.SmoothDamp(view.transform.position.x, target.x, ref warmupCameraVelocity, .16f);
+                view.transform.position = target;
+            }
+
             float floor = boss.ArenaFloor + .06f;
             Color marker = Boss2EffectLines.Alpha(Boss2EffectLines.Spark, .78f);
             for (int i = 0; i < 4; i++)
@@ -89,6 +103,14 @@ public partial class Boss2Encounter : MonoBehaviour
         else if (CurrentPhase == Phase.Entrance) DrawEntrance();
 
         sceneEffects.EndFrame();
+    }
+
+    private Vector3 WarmupCameraPosition()
+    {
+        float halfWidth = view.orthographicSize * view.aspect;
+        float left = Mathf.Min(warmupBoundary.bounds.max.x + halfWidth, combatCameraPosition.x);
+        return new Vector3(Mathf.Clamp(player.transform.position.x + 4f, left, combatCameraPosition.x),
+            combatCameraPosition.y, combatCameraPosition.z);
     }
 
     private Text MakeLabel(string objectName, string content, int size, Vector2 min, Vector2 max)

@@ -31,6 +31,7 @@ public partial class Boss2Encounter
     {
         CurrentPhase = Phase.Entrance;
         preparationLabel.gameObject.SetActive(false);
+        if (arenaGate != null) arenaGate.enabled = true;
         rhythm.ResetGauge();
         SuspendControls();
         BuildCinematicHud();
@@ -67,6 +68,7 @@ public partial class Boss2Encounter
             boss.PoseEntranceLand(1f - Ease(t * hold / .24f));
         });
 
+        cameraHome = combatCameraPosition;
         yield return Animate(.44f, t =>
         {
             title.color = Boss2EffectLines.Alpha(title.color, 1f - Ease(t * 1.8f));
@@ -161,7 +163,6 @@ public partial class Boss2Encounter
     {
         if (!cameraActive) return;
         Vector3 target = new Vector3(cameraAim.x, cameraAim.y, cameraHome.z);
-        Vector3 position = Vector3.Lerp(cameraHome, target, framing);
         float size = cameraSize * (1f - cameraZoom * framing);
         float halfWidth = size * view.aspect;
         Vector2 edges = boss.ArenaEdges;
@@ -169,9 +170,9 @@ public partial class Boss2Encounter
         {
             float left = edges.x + halfWidth;
             float right = edges.y - halfWidth;
-            position.x = left <= right ? Mathf.Clamp(position.x, left, right) : cameraHome.x;
+            target.x = left <= right ? Mathf.Clamp(target.x, left, right) : cameraHome.x;
         }
-        view.transform.position = position;
+        view.transform.position = Vector3.Lerp(cameraHome, target, framing);
         view.orthographicSize = size;
     }
 
