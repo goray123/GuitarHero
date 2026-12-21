@@ -32,7 +32,8 @@ public class BossClearMenu : MonoBehaviour
         menu.timeLabel.text = FormatTime(seconds);
         menu.Open(FindFirstObjectByType<PlayerMovement>());
         EventSystem.current.SetSelectedGameObject(null);
-        menu.GetComponent<BossClearPresentation>().Play(bossName, stars);
+        var objectives = EffectorMenu.GetBossObjectives(SceneManager.GetActiveScene().name);
+        menu.GetComponent<BossClearPresentation>().Play(bossName, stars, objectives);
     }
 
     public static void ShowDefeat(PlayerHealth player, int? bossHealthPercent)

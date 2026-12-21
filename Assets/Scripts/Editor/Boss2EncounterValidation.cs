@@ -193,19 +193,34 @@ public static class Boss2EncounterValidation
             var heading = result.transform.Find("Clear Heading").GetComponent<CanvasGroup>();
             var record = result.transform.Find("Run Record").GetComponent<CanvasGroup>();
             var actions = result.transform.Find("Result Actions").GetComponent<CanvasGroup>();
+            var starRow = (RectTransform)record.transform.Find("Run Stars");
+            var objectiveRows = record.transform.Find("Run Objectives").GetComponentsInChildren<CanvasGroup>();
+            float initialStarY = starRow.anchoredPosition.y;
             Check(heading.alpha < 1f && record.alpha == 0f && actions.alpha == 0f &&
+                objectiveRows.Length == BossProgress.StarCount && objectiveRows.All(row => row.alpha == 0f) &&
                 !actions.interactable && !actions.blocksRaycasts && EventSystem.current.currentSelectedGameObject == null,
                 "Clear UI begins hidden and ignores menu input");
             await Until(() => heading.alpha == 1f);
             Check(record.alpha < 1f && actions.alpha == 0f && !actions.interactable &&
                 heading.transform.Find("Defeated Boss Name").GetComponent<TMP_Text>().text == "MONK-2Y",
                 "The title identifies the boss before the record and actions finish revealing");
+            await Until(() => objectiveRows[0].alpha > 0f);
+            Check(starRow.anchoredPosition.y > initialStarY + 40f && objectiveRows[1].alpha == 0f &&
+                objectiveRows[2].alpha == 0f && !actions.interactable,
+                "The stars rise as a group before the first objective appears");
+            await Until(() => objectiveRows[1].alpha > 0f);
+            Check(objectiveRows[0].alpha == 1f && objectiveRows[2].alpha == 0f,
+                "The second objective follows the first while the third stays hidden");
             await Until(() => actions.interactable);
             var lobby = actions.transform.Find("Return to Lobby").gameObject;
             Check(Time.timeScale == 0f && actions.alpha == 1f && actions.blocksRaycasts &&
                 EventSystem.current.currentSelectedGameObject == lobby &&
                 record.GetComponentsInChildren<BossStarIcon>().Count(star => star.Earned) == BossProgress.StarCount,
                 "The unscaled reveal presents earned stars and focuses the lobby button while paused");
+            Check(objectiveRows.All(row => row.alpha == 1f && row.transform.Find("Status").GetComponent<TMP_Text>().text == "달성") &&
+                objectiveRows[2].transform.Find("Condition").GetComponent<TMP_Text>().text ==
+                "점프를 하지 않고 처치 (스킬로 공중에 뜨는 것은 가능)",
+                "All three earned objectives display their status and the clear screen uses the boss selection criteria");
             if (CaptureFrames)
             {
                 double captureAt = Time.unscaledTimeAsDouble + .08;

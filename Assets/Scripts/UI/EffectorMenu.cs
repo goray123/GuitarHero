@@ -12,6 +12,8 @@ using UIImage = UnityEngine.UI.Image;
 
 public class EffectorMenu : MonoBehaviour
 {
+    private const string BossMenuResource = "UI/BossSelectionMenu";
+
     [System.Serializable]
     public class BossEntry
     {
@@ -80,12 +82,18 @@ public class EffectorMenu : MonoBehaviour
     public static void ShowSkills() => ShowMenu(true);
     public static void ShowBosses() => ShowMenu(false, true);
 
+    internal static string[] GetBossObjectives(string sceneName)
+    {
+        var catalog = Resources.Load<EffectorMenu>(BossMenuResource);
+        return catalog == null ? null : System.Array.Find(catalog.bosses, boss => boss.sceneName == sceneName)?.objectives;
+    }
+
     private static void ShowMenu(bool skills, bool bossSelection = false)
     {
         if (BlocksWorldInput) return;
         foreach (var menu in FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (menu.isSkillMenu == skills && menu.isBossMenu == bossSelection) { menu.gameObject.SetActive(true); return; }
-        var prefab = Resources.Load<EffectorMenu>(bossSelection ? "UI/BossSelectionMenu" : skills ? "Skills/SkillMenu" : "Effector/EffectorMenu");
+        var prefab = Resources.Load<EffectorMenu>(bossSelection ? BossMenuResource : skills ? "Skills/SkillMenu" : "Effector/EffectorMenu");
         if (prefab != null) Instantiate(prefab);
     }
 
