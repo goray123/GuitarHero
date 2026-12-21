@@ -208,7 +208,7 @@ public partial class Boss2Combat
         bool spinning = CurrentStage == Stage.HurricaneSpin;
         if (!spinning)
         {
-            float opening = Mathf.Clamp01(timer / (enhancedPattern ? phase2HurricaneOpenTime : hurricaneOpenTime));
+            float opening = Mathf.Clamp01(timer / HurricaneOpenDuration);
             PatternEffects.Ring(center, Vector2.one * hurricaneRadius, .045f,
                 Boss2EffectLines.Alpha(Boss2EffectLines.Danger, Mathf.Lerp(.42f, .85f, opening)), -2);
             PatternEffects.Arc(center, Vector2.one * hurricaneRadius, -Mathf.PI / 2, opening * Mathf.PI * 2,
@@ -217,20 +217,22 @@ public partial class Boss2Combat
         else
         {
             float angle = timer * hurricaneRotationSpeed * Mathf.Deg2Rad;
+            Quaternion plane = HurricaneWindPlane;
             for (int i = 0; i < 4; i++)
             {
                 float radius = hurricaneRadius * (i % 2 == 0 ? .98f : .72f);
                 float sweep = i % 2 == 0 ? 1.55f : .95f;
                 PatternEffects.Arc(center, Vector2.one * radius, angle + i * Mathf.PI / 2 - sweep, sweep,
                     i % 2 == 0 ? .12f : .065f,
-                    Boss2EffectLines.Alpha(Boss2EffectLines.Wind, i % 2 == 0 ? .85f : .52f), i < 2 ? 2 : -1);
+                    Boss2EffectLines.Alpha(Boss2EffectLines.Wind, i % 2 == 0 ? .85f : .52f), i < 2 ? 2 : -1,
+                    plane: plane);
             }
             PatternEffects.Ring(center, Vector2.one * hurricaneRadius, .045f,
                 Boss2EffectLines.Alpha(Boss2EffectLines.Danger, .5f), -2);
         }
 
-        // 철근에 고정된 회전축을 바람 궤적과 구분한다.
-        PatternEffects.Ring(center, new Vector2(.21f, .21f), .055f, Boss2EffectLines.Spark, 2);
+        // 회전 중에는 축 표시를 몸체 뒤에 그려 흉갑이 보이게 한다.
+        PatternEffects.Ring(center, new Vector2(.21f, .21f), .055f, Boss2EffectLines.Spark, spinning ? -1 : 2);
     }
 
     private void DrawWhirlwind()

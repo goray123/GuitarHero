@@ -502,6 +502,15 @@ MonoBehaviour:
     y: 0
     width: 8
     height: 2
+  hurricaneSpinFrames:
+  - {fileID: 80575982637405338, guid: 959d6d8f1c7f64f419bcb2eb051a22ca, type: 3}
+  - {fileID: 8806105515206923202, guid: 959d6d8f1c7f64f419bcb2eb051a22ca, type: 3}
+  - {fileID: -1707310730976470916, guid: 959d6d8f1c7f64f419bcb2eb051a22ca, type: 3}
+  - {fileID: -4517471870319419450, guid: 959d6d8f1c7f64f419bcb2eb051a22ca, type: 3}
+  - {fileID: -1066665871285538628, guid: 959d6d8f1c7f64f419bcb2eb051a22ca, type: 3}
+  - {fileID: 5775832770957489388, guid: 959d6d8f1c7f64f419bcb2eb051a22ca, type: 3}
+  - {fileID: 2149144094390890728, guid: 959d6d8f1c7f64f419bcb2eb051a22ca, type: 3}
+  - {fileID: -8625916614553345197, guid: 959d6d8f1c7f64f419bcb2eb051a22ca, type: 3}
   hurricanePrepareTime: 0.8
   phase2HurricanePrepareTime: 0.7
   hurricaneTravelTime: 0.5

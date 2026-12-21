@@ -106,8 +106,20 @@ public static class Boss2EncounterValidation
             await NextFrame();
             Check(ActiveLines(boss) >= 3, "Hurricane outlines its danger radius before spinning");
             await Until(() => boss.CurrentStage == Boss2Combat.Stage.HurricaneSpin);
+            var hurricaneVisual = (SpriteRenderer)Field(boss, "visual").GetValue(boss);
+            Sprite openingFrame = hurricaneVisual.sprite;
+            Vector2 hurricanePosition = boss.GetComponent<Rigidbody2D>().position;
+            Vector3 hurricaneVisualPosition = hurricaneVisual.transform.localPosition;
+            Quaternion hurricaneRotation = hurricaneVisual.transform.rotation;
             await NextFrame();
             Check(ActiveLines(boss) >= 5, "Hurricane renders its rotating wind trails");
+            await Until(() => hurricaneVisual.sprite != openingFrame || boss.CurrentStage != Boss2Combat.Stage.HurricaneSpin);
+            Check(boss.CurrentStage == Boss2Combat.Stage.HurricaneSpin &&
+                Quaternion.Angle(hurricaneRotation, Quaternion.identity) < .1f &&
+                Quaternion.Angle(hurricaneRotation, hurricaneVisual.transform.rotation) < .1f &&
+                Vector2.Distance(hurricanePosition, boss.GetComponent<Rigidbody2D>().position) < .01f &&
+                Vector3.Distance(hurricaneVisualPosition, hurricaneVisual.transform.localPosition) < .01f,
+                "Hurricane changes the drawn angle while the boss and sprite transform stay fixed");
             Capture(camera, "Hurricane");
             Invoke(boss, "FinishStructure");
 

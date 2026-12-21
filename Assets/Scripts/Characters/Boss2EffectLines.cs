@@ -28,14 +28,16 @@ internal sealed class Boss2EffectLines
     internal static Color Spark => new Color(1f, .76f, .34f);
 
     internal void Arc(Vector2 center, Vector2 radii, float angle, float sweep, float width,
-        Color color, int order, bool taper = true)
+        Color color, int order, bool taper = true, Quaternion? plane = null)
     {
         int points = Mathf.Max(3, Mathf.CeilToInt(Mathf.Abs(sweep) * 8f) + 1);
         LineRenderer line = Line(points, width, color, order, taper);
+        Quaternion rotation = plane ?? Quaternion.identity;
         for (int i = 0; i < points; i++)
         {
             float a = angle + sweep * i / (points - 1);
-            line.SetPosition(i, center + new Vector2(Mathf.Cos(a) * radii.x, Mathf.Sin(a) * radii.y));
+            Vector3 point = new Vector3(Mathf.Cos(a) * radii.x, Mathf.Sin(a) * radii.y, 0f);
+            line.SetPosition(i, center + (Vector2)(rotation * point));
         }
     }
 

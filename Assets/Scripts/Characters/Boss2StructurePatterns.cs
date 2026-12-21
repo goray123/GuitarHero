@@ -12,12 +12,15 @@ public partial class Boss2Combat
     [SerializeField] private Rect kickHitbox=new Rect(.5f,0,3.5f,2);
     [SerializeField] private Rect phase2KickHitbox=new Rect(-4,0,8,2);
     [Header("Hurricane")]
+    [SerializeField] private Sprite[] hurricaneSpinFrames;
     [SerializeField, Min(.01f)] private float hurricanePrepareTime=.8f, phase2HurricanePrepareTime=.7f;
     [SerializeField, Min(.01f)] private float hurricaneTravelTime=.5f, hurricaneDownTravelTime=.2f;
     [SerializeField, Range(.05f,1)] private float phase2HurricaneTravelMultiplier=.2f;
     [SerializeField, Min(.01f)] private float hurricaneOpenTime=.7f, phase2HurricaneOpenTime=.6f;
     [SerializeField, Min(.01f)] private float hurricaneSpinTime=.7f, hurricaneGrabTime=1;
     [SerializeField, Min(0), Tooltip("회전 속도 (도/초)")] private float hurricaneRotationSpeed=720;
+    [SerializeField, Range(0f, 75f), Tooltip("허리케인 바람 궤적의 대각선 기울기 (도)")]
+    private float hurricaneWindTilt = 45f;
     [SerializeField] private Vector2 hurricaneCenter=Vector2.zero;
     [SerializeField, Min(.01f)] private float hurricaneRadius=3;
     [SerializeField, Min(0)] private float hurricaneDamage=15, hurricaneLandingJump=1.5f;
@@ -29,6 +32,10 @@ public partial class Boss2Combat
     private bool enhancedPattern;
     private Vector2 structureTarget, throwStart, throwTarget;
     private float travelDuration;
+    private float HurricaneOpenDuration => enhancedPattern ? phase2HurricaneOpenTime : hurricaneOpenTime;
+    private Quaternion HurricaneWindPlane =>
+        Quaternion.AngleAxis(hurricaneWindTilt, Vector3.forward) *
+        Quaternion.AngleAxis(hurricaneWindTilt, Vector3.right);
 
     private Rigidbody2D capturedBody;
     private RigidbodyType2D capturedBodyType;
@@ -119,14 +126,13 @@ public partial class Boss2Combat
             Vector2 p=Vector2.Lerp(moveStart,structureTarget,t);
             if(moveStart.y<structureTarget.y)p.y=Mathf.Lerp(moveStart.y,structureTarget.y,1-(1-t)*(1-t));
             Move(p);
-            if(t>=1){SteelContact(structureTarget);timer=0;CurrentStage=Stage.HurricaneOpen;SetHurricanePose(0);}
+            if(t>=1){SteelContact(structureTarget);timer=0;CurrentStage=Stage.HurricaneOpen;ShowHurricaneOpeningPose();}
             break;
         case Stage.HurricaneOpen:
-            SetHurricanePose(0);
-            if(timer>=(enhancedPattern?phase2HurricaneOpenTime:hurricaneOpenTime)){timer=0;CurrentStage=Stage.HurricaneSpin;hitThisStrike=false;}
+            if(timer>=HurricaneOpenDuration){timer=0;CurrentStage=Stage.HurricaneSpin;hitThisStrike=false;}
             break;
         case Stage.HurricaneSpin:
-            SetHurricanePose(timer*hurricaneRotationSpeed);
+            SampleHurricaneSpin(timer * hurricaneRotationSpeed / 360f);
             if(!hitThisStrike && CircleTouchesPlayer()){
                 if(enhancedPattern){if(!health.IsInvulnerable)GrabAndThrow();}
                 else{hitThisStrike=true;health.TryTakeDamage(new AttackHit(hurricaneDamage,playerBody.bounds.center,Vector2.right*facing,0,AttackHitSource.Boss));}
@@ -167,15 +173,24 @@ public partial class Boss2Combat
         visual.flipX=(facing>0) ^ (rotation<0);
     }
     private bool CircleTouchesPlayer(){Vector2 center=(Vector2)transform.position+hurricaneCenter;return ((Vector2)playerBody.ClosestPoint(center)-center).sqrMagnitude<=hurricaneRadius*hurricaneRadius;}
-    private void SetHurricanePose(float angle)
+    private void ShowHurricaneOpeningPose()
     {
-        if(originalVisualScale==Vector3.zero)originalVisualScale=referenceVisualScale;
         Pose(hurricaneSprite);
-        visual.transform.localRotation=Quaternion.Euler(0,0,angle);
-        Vector3 center=Vector3.Scale(visual.sprite.bounds.center,visual.transform.localScale);if(visual.flipX)center.x=-center.x;
-        visual.transform.localPosition=(Vector3)hurricaneCenter-visual.transform.localRotation*center;
+        visual.flipX = false;
+        SampleHurricaneSpin(0f);
+        Vector3 center = Vector3.Scale(visual.sprite.bounds.center, visual.transform.localScale);
+        visual.transform.localPosition = (Vector3)hurricaneCenter - center;
     }
 
+    private void SampleHurricaneSpin(float turns)
+    {
+        if (hurricaneSpinFrames == null || hurricaneSpinFrames.Length == 0) return;
+
+        // 콜라이더와 스프라이트 위치는 고정하고 그려진 각도만 교체한다.
+        int frameCount = hurricaneSpinFrames.Length;
+        int frame = Mathf.Min(Mathf.FloorToInt(Mathf.Repeat(turns, 1f) * frameCount), frameCount - 1);
+        visual.sprite = hurricaneSpinFrames[frame];
+    }
 
     private void GrabAndThrow()
     {
