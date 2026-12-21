@@ -5,6 +5,7 @@ Shader "GuitarHero/Rhythm Electricity"
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         [HideInInspector] _Frame ("Sprite UV Rect", Vector) = (0,0,1,1)
         [HideInInspector] _Effect ("Effect Parameters", Vector) = (1,0.04,1,1)
+        [HideInInspector] _EdgeTint ("Equipped Pedal Color", Color) = (0,0,0,0)
         [HideInInspector] _FlowTime ("Flow Time", Float) = 0
         [HideInInspector] _DepthTest ("Depth Test", Float) = 4
     }
@@ -32,6 +33,7 @@ Shader "GuitarHero/Rhythm Electricity"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Frame;
                 float4 _Effect;
+                float4 _EdgeTint;
                 float _FlowTime;
             CBUFFER_END
 
@@ -78,11 +80,17 @@ Shader "GuitarHero/Rhythm Electricity"
                 return 1.0 - smoothstep(width, width + max(0.003, pixel), abs(distanceToLine));
             }
 
-            half4 Light(half3 red, float glow, float core, float opacity)
+            static const float3 WarmCore = float3(1.0, 0.80, 0.76);
+
+            half4 Light(half3 tint, float glow, float core, float opacity, half3 coreTint)
             {
-                half3 warm = half3(1.0, 0.80, 0.76);
-                half3 light = red * glow + lerp(red, warm, 0.85) * core;
+                half3 light = tint * glow + lerp(tint, coreTint, 0.85) * core;
                 return half4(light * opacity, saturate((glow * 0.42 + core * 0.66) * opacity));
+            }
+
+            half4 Light(half3 tint, float glow, float core, float opacity)
+            {
+                return Light(tint, glow, core, opacity, WarmCore);
             }
 
             #if defined(RHYTHM_EDGE)
@@ -133,7 +141,9 @@ Shader "GuitarHero/Rhythm Electricity"
                 core += Filament(offset, 0.009) * bolt * burst;
                 glow = (glow + flash * 0.30) * fade;
                 glow += Filament(offset, 0.047) * bolt * burst * 0.44;
-                return Light(half3(0.92, 0.035, 0.055), glow, core, _Effect.z);
+                half3 tint = lerp(half3(0.92, 0.035, 0.055), _EdgeTint.rgb, _EdgeTint.a);
+                half3 coreTint = lerp(WarmCore, lerp(tint, half3(1.0, 1.0, 1.0), 0.65), _EdgeTint.a);
+                return Light(tint, glow, core, _Effect.z, coreTint);
             }
             #elif defined(RHYTHM_AURA)
             float BodyAlpha(float2 uv)

@@ -39,6 +39,7 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
     private static readonly int FrameId = Shader.PropertyToID("_Frame");
     private static readonly int EffectId = Shader.PropertyToID("_Effect");
     private static readonly int FlowTimeId = Shader.PropertyToID("_FlowTime");
+    private static readonly int EdgeTintId = Shader.PropertyToID("_EdgeTint");
 
     private GameObject hudRoot;
     private PlayerRhythmGauge rhythm;
@@ -379,6 +380,9 @@ public class PlayerRhythmGaugeUI : MonoBehaviour
 
     private void RefreshEquipment()
     {
+        if (edgeMaterial != null)
+            edgeMaterial.SetColor(EdgeTintId, EffectorEquipment.EquippedPedalColor ?? Color.clear);
+
         if (equippedPick != null)
         {
             equippedPick.enabled = EffectorEquipment.HasEffector;

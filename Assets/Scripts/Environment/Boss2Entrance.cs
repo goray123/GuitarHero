@@ -30,7 +30,6 @@ public partial class Boss2Encounter
     private IEnumerator Enter()
     {
         CurrentPhase = Phase.Entrance;
-        preparationLabel.gameObject.SetActive(false);
         if (arenaGate != null) arenaGate.enabled = true;
         rhythm.ResetGauge();
         SuspendControls();

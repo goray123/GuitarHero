@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -17,7 +16,6 @@ public partial class Boss2Encounter : MonoBehaviour
     [SerializeField, Tooltip("이 X 좌표를 지나면 보스전이 시작됩니다.")] private float entranceX = -1.5f;
 
     private Canvas overlay;
-    private Text preparationLabel;
     private PlayerRhythmGauge rhythm;
     private Vector2 landingPosition;
     private Vector3 combatCameraPosition;
@@ -52,11 +50,6 @@ public partial class Boss2Encounter : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = .5f;
-        preparationLabel = MakeLabel("Preparation instructions", "Q  이펙터     W  연주 스킬     →  전투 구역",
-            27, new Vector2(.06f, .84f), new Vector2(.94f, .91f));
-        var shadow = preparationLabel.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = Color.black;
-        shadow.effectDistance = new Vector2(2f, -3f);
     }
 
     private void Update()
@@ -64,15 +57,7 @@ public partial class Boss2Encounter : MonoBehaviour
         if (CurrentPhase != Phase.Preparation || EffectorMenu.BlocksWorldInput || Time.timeScale <= 0f) return;
 
         if (player.transform.position.x >= entranceX && player.IsOnGround)
-        {
             StartCoroutine(Enter());
-            return;
-        }
-
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard == null) return;
-        if (keyboard.qKey.wasPressedThisFrame) EffectorMenu.Show();
-        else if (keyboard.wKey.wasPressedThisFrame) EffectorMenu.ShowSkills();
     }
 
     private void LateUpdate()
@@ -126,7 +111,7 @@ public partial class Boss2Encounter : MonoBehaviour
         FinishCinematic();
         RestoreControls();
         if (overlay != null) overlay.gameObject.SetActive(false);
-        if (boss == null || preparationLabel == null) return;
+        if (boss == null || overlay == null) return;
         boss.SetHealthReveal(1f);
         if (CurrentPhase == Phase.Defeat)
         {
@@ -139,7 +124,6 @@ public partial class Boss2Encounter : MonoBehaviour
         boss.SetPresentationPosition(landingPosition);
         boss.PoseEntranceIdle();
         boss.SetEncounterVisibility(false, false);
-        preparationLabel.gameObject.SetActive(true);
         CurrentPhase = Phase.Preparation;
     }
 

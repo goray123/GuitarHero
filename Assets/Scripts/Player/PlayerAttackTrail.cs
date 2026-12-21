@@ -33,6 +33,7 @@ public sealed class PlayerAttackTrail : MonoBehaviour
     private MeshRenderer trailRenderer;
     private BoxCollider2D hitbox;
     private Color swingColor;
+    private Color impactColor;
     private float fadeStartedAt;
     private float fadeTime;
     private float pulseTime;
@@ -119,7 +120,12 @@ public sealed class PlayerAttackTrail : MonoBehaviour
 
         mesh.vertices = vertices;
         mesh.RecalculateBounds();
-        swingColor = comboStep == 3 ? thirdColor : basicColor;
+        Color baseColor = comboStep == 3 ? thirdColor : basicColor;
+        Color? pedalColor = EffectorEquipment.EquippedPedalColor;
+        swingColor = pedalColor ?? baseColor;
+        swingColor.a = baseColor.a;
+        impactColor = pedalColor.HasValue ? Color.Lerp(pedalColor.Value, Color.white, 0.45f) :
+            new Color(1f, 0.43f, 0.37f, 1f);
         fadeStartedAt = float.PositiveInfinity;
         fadeTime = (directionalSwing ? fadeDuration : comboFadeDuration) / attack.CurrentAttackSpeedMultiplier;
         fadeStartProgress = comboStep == 1 || comboStep == 2 ? 0.9f : 1f;
@@ -193,7 +199,6 @@ public sealed class PlayerAttackTrail : MonoBehaviour
         // The sweep freezes with the pose; its brief impact pulse finishes in real time.
         float pulse = 1f - Mathf.Clamp01((float)(Time.unscaledTimeAsDouble - pulseStartedAt) / Mathf.Max(0.01f, pulseTime));
         float head = directionalSwing ? progress : Mathf.Lerp(0.06f, 1.03f, progress);
-        Color impactColor = new Color(1f, 0.43f, 0.37f, 1f);
         for (int ring = 0; ring < Radii.Length; ring++)
         for (int segment = 0; segment <= Segments; segment++)
         {
