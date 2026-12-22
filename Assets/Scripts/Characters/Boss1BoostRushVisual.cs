@@ -42,7 +42,7 @@ public class Boss1BoostRushVisual : MonoBehaviour
         bool visible = rush.BlocksActions && rush.Stage != Boss1BoostRush.RushStage.Interval;
         if (boosterFlame == null) boosterFlame = GetComponent<Boss1BoosterFlameVisual>();
         flame.enabled = visible && (boosterFlame == null || !boosterFlame.ReplacesRushFlame);
-        area.enabled = rush.HitboxActive;
+        area.enabled = BossAttackRangeDebug.Visible && rush.HitboxActive;
         if (model == null) model = transform.Find("Prototype Shapes");
         if (model != null)
         {

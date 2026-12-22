@@ -17,11 +17,14 @@ public class LobbyInteraction : MonoBehaviour
     [Tooltip("상호작용 구역 바깥에서도 E키를 사용할 수 있는 거리")]
     [SerializeField, Min(0f)] private float interactionPadding = 0.35f;
     [SerializeField] private Vector2 keyPromptOffset = new Vector2(-1.03f, 0.9f);
+    [SerializeField] private GameObject stationSign;
+    [SerializeField] private TextAsset dialogue;
 
     private BoxCollider2D clickArea;
     private PlayerMovement player;
     private bool transitioning;
     private GameObject keyPrompt;
+    private bool HasKeyboardInteraction => opensEffectorMenu || opensSkillMenu || opensBossMenu || allowEKey || dialogue != null;
     public bool IsPlayerNearby => player != null && clickArea != null &&
         clickArea.bounds.SqrDistance(player.transform.position) <= interactionPadding * interactionPadding;
 
@@ -29,17 +32,20 @@ public class LobbyInteraction : MonoBehaviour
     {
         clickArea = GetComponent<BoxCollider2D>();
         player = FindFirstObjectByType<PlayerMovement>();
-        if (opensEffectorMenu || opensSkillMenu || opensBossMenu || allowEKey)
+        if (HasKeyboardInteraction)
             keyPrompt = LobbyKeyPrompt.Create(transform, keyPromptOffset);
     }
 
     private void Update()
     {
         bool blocked = EffectorMenu.BlocksWorldInput;
-        bool nearby = (opensEffectorMenu || opensSkillMenu || opensBossMenu || allowEKey) && IsPlayerNearby && !blocked && IsNearestInteraction();
+        bool inRange = IsPlayerNearby;
+        if (stationSign != null) stationSign.SetActive(inRange);
+        bool nearby = HasKeyboardInteraction && inRange && !blocked && IsNearestInteraction();
         if (keyPrompt != null) keyPrompt.SetActive(nearby);
         if (blocked) return;
-        if (nearby && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        var keyboard = Keyboard.current;
+        if (nearby && keyboard != null && keyboard.eKey.wasPressedThisFrame)
         {
             Interact();
             if (keyPrompt != null) keyPrompt.SetActive(false);
@@ -62,6 +68,7 @@ public class LobbyInteraction : MonoBehaviour
 
     private void OnDisable()
     {
+        if (stationSign != null) stationSign.SetActive(false);
         if (keyPrompt != null) keyPrompt.SetActive(false);
     }
 
@@ -70,7 +77,7 @@ public class LobbyInteraction : MonoBehaviour
         float distance = Mathf.Abs(player.transform.position.x - transform.position.x);
         foreach (var other in FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.InstanceID))
         {
-            if (other == this || !other.isActiveAndEnabled || !(other.opensEffectorMenu || other.opensSkillMenu || other.opensBossMenu || other.allowEKey) || !other.IsPlayerNearby) continue;
+            if (other == this || !other.isActiveAndEnabled || !other.HasKeyboardInteraction || !other.IsPlayerNearby) continue;
             float otherDistance = Mathf.Abs(player.transform.position.x - other.transform.position.x);
             if (otherDistance < distance || (Mathf.Approximately(otherDistance, distance) && other.GetInstanceID() < GetInstanceID())) return false;
         }
@@ -80,6 +87,12 @@ public class LobbyInteraction : MonoBehaviour
     public void Interact()
     {
         if (transitioning || EffectorMenu.BlocksWorldInput) return;
+        if (dialogue != null)
+        {
+            if (NpcDialogue.TryOpen(dialogue, player, interactionName, opensSkillMenu) && keyPrompt != null)
+                keyPrompt.SetActive(false);
+            return;
+        }
         if (opensBossMenu) { EffectorMenu.ShowBosses(); return; }
         if (opensSkillMenu) { EffectorMenu.ShowSkills(); return; }
         if (opensEffectorMenu) { EffectorMenu.Show(); return; }

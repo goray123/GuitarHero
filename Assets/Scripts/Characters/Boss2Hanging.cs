@@ -126,7 +126,6 @@ public partial class Boss2Combat
             if(timer>=trackingDuration){
                 timer-=trackingDuration;
                 CurrentStage=Stage.RushAim;
-                ShowRushLine();
             }break;
         case Stage.RushAim:
             if(timer>=lockDuration){
@@ -232,7 +231,6 @@ public partial class Boss2Combat
         Transform art=visual.transform;
         art.localRotation=Quaternion.Euler(0,0,-facing*rushAngle);
         art.localPosition=(Vector3)body.offset-art.localRotation*Vector3.Scale(knee,art.localScale);
-        if (CurrentStage == Stage.RushPrepare) ShowRushLine();
     }
 
     private void ShowRushLine()

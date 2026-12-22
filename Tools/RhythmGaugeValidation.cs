@@ -46,7 +46,7 @@ public static class RhythmGaugeValidation
         }
         EditorSceneManager.CloseScene(arena, true);
         SessionState.SetBool(Pending, true);
-        EditorApplication.EnterPlaymode();
+        OpeningPlayMode.EnterCurrentSceneForValidation();
     }
 
     private static void Check(bool condition, string message)
@@ -945,14 +945,12 @@ public static class RhythmGaugeValidation
     private static async void CheckInPlayMode()
     {
         int exitCode = 0;
-        bool hadSkills = PlayerPrefs.HasKey(SkillEquipment.SaveKey);
-        int savedSkills = PlayerPrefs.GetInt(SkillEquipment.SaveKey);
-        bool hadEffector = PlayerPrefs.HasKey("Equipment.Effector");
+        var previousSkills = SessionValidation.GetSkills();
         string savedEffector = EffectorEquipment.EquippedId;
         try
         {
             EffectorEquipment.Unequip();
-            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 3);
+            SessionValidation.SetSkills(SkillEquipment.ChordStrike, SkillEquipment.AirShot);
             await NextFrame();
             await NextFrame();
             var camera = new GameObject("Validation Camera", typeof(Camera), typeof(AudioListener));
@@ -996,11 +994,8 @@ public static class RhythmGaugeValidation
         }
         finally
         {
-            if (hadSkills) PlayerPrefs.SetInt(SkillEquipment.SaveKey, savedSkills);
-            else PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
-            if (hadEffector) PlayerPrefs.SetString("Equipment.Effector", savedEffector);
-            else PlayerPrefs.DeleteKey("Equipment.Effector");
-            PlayerPrefs.Save();
+            SessionValidation.SetSkills(previousSkills);
+            SessionValidation.SetEffector(savedEffector);
             if (Results.Exists(result => result.StartsWith("FAIL:"))) exitCode = 1;
             Time.timeScale = 1f;
             string report = string.Join("\n", Results);

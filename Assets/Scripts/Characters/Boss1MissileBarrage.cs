@@ -41,6 +41,8 @@ public class Boss1MissileBarrage : MonoBehaviour
     private sealed class Rocket {
         public SpriteRenderer visual;
         public LineRenderer warning;
+        public LineRenderer path;
+        public SpriteRenderer reticle;
         public Vector2 position, target, direction;
         public float age;
         public bool exploding;
@@ -90,7 +92,10 @@ public class Boss1MissileBarrage : MonoBehaviour
         rocket.direction = (rocket.target - rocket.position).normalized;
         rocket.visual = new GameObject("Barrage Missile").AddComponent<SpriteRenderer>();
         rocket.visual.sortingOrder = 24;
+        rocket.path = art?.CreateFlightPath();
+        art?.PoseFlightPath(rocket.path, rocket.position, rocket.target, true);
         rocket.warning = CreateWarning(rocket.target, explosionRadiusH * H);
+        rocket.reticle = art?.CreateImpactReticle(transform);
         rockets.Add(rocket);
     }
 
@@ -113,6 +118,8 @@ public class Boss1MissileBarrage : MonoBehaviour
                 rocket.visual.enabled = false;
                 Destroy(rocket.warning.gameObject);
                 rocket.warning = null;
+                if (rocket.path != null) rocket.path.enabled = false;
+                if (rocket.reticle != null) rocket.reticle.enabled = false;
                 art?.PlayExplosion(next, explosionRadiusH * H);
             }
             else
@@ -141,9 +148,19 @@ public class Boss1MissileBarrage : MonoBehaviour
         line.sharedMaterial=lineMaterial; line.useWorldSpace=true; line.loop=true; line.positionCount=48;
         line.startWidth=line.endWidth=.035f*H; line.startColor=line.endColor=new Color(1f,.15f,.05f,.8f); line.sortingOrder=23;
         for(int i=0;i<48;i++){float a=i*Mathf.PI*2f/48f;line.SetPosition(i,point+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*radius);}
+        line.enabled = BossAttackRangeDebug.Visible;
         return line;
     }
     private void LateUpdate() {
+        foreach (var rocket in rockets)
+        {
+            if (rocket.exploding) continue;
+            if (rocket.warning != null) rocket.warning.enabled = BossAttackRangeDebug.Visible;
+            if (rocket.reticle == null) continue;
+            if (BossAttackRangeDebug.Visible) rocket.reticle.enabled = false;
+            else art.PoseImpactReticle(rocket.reticle, rocket.target, explosionRadiusH * H,
+                Vector2.Distance(rocket.position, rocket.target) < 2f * H);
+        }
         if(!IsActive || preparationSprite==null) { if(pose!=null) pose.enabled=false; return; }
         if(pose==null) { var child=new GameObject("Barrage Preparation Pose"); child.transform.SetParent(transform,false); pose=child.AddComponent<SpriteRenderer>(); pose.sortingOrder=5; }
         pose.sprite=preparationSprite; pose.enabled=true;
@@ -153,7 +170,13 @@ public class Boss1MissileBarrage : MonoBehaviour
         if(bodyVisual!=null && bodyVisual.BodyRenderer!=null) bodyVisual.BodyRenderer.enabled=false;
         GetComponent<Boss1PrototypeModel>()?.SetBodyVisible(false);
     }
-    private void Release(Rocket r) { if(r.visual!=null) Destroy(r.visual.gameObject); if(r.warning!=null) Destroy(r.warning.gameObject); }
+    private void Release(Rocket rocket)
+    {
+        if (rocket.visual != null) Destroy(rocket.visual.gameObject);
+        if (rocket.warning != null) Destroy(rocket.warning.gameObject);
+        if (rocket.path != null) Destroy(rocket.path.gameObject);
+        if (rocket.reticle != null) Destroy(rocket.reticle.gameObject);
+    }
     public void Cancel() {
         foreach(var r in rockets) Release(r); rockets.Clear();
         if(owner!=null) { owner.BarrageActive=false; owner.BarragePending=false; }

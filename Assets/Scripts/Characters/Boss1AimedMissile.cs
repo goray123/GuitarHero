@@ -30,7 +30,9 @@ public class Boss1AimedMissile : MonoBehaviour
     public bool HasVolley => CurrentPhase != Phase.Idle;
     public bool AimVisible => CurrentPhase == Phase.Tracking || CurrentPhase == Phase.Locked;
     public Vector2 AimOrigin { get; private set; }
+    public bool HasPredictedImpact { get; private set; }
     public Vector2 AimEnd { get; private set; }
+    public Vector2 FlightPathEnd { get; private set; }
     public Vector2 Direction { get; private set; } = Vector2.right;
     public Vector2 ProjectilePosition { get; private set; }
     public Vector2 ExplosionPoint { get; private set; }
@@ -111,6 +113,7 @@ public class Boss1AimedMissile : MonoBehaviour
             {
                 ProjectilePosition += Direction * distance;
                 if (stageTime >= maxFlightTime) CurrentPhase = Phase.Idle;
+                else PredictImpact(ProjectilePosition, maxFlightTime - stageTime);
             }
             return;
         }
@@ -129,8 +132,15 @@ public class Boss1AimedMissile : MonoBehaviour
             Vector2 offset = owner.MissileTargetPoint - AimOrigin;
             if (offset.sqrMagnitude > 0.0001f) Direction = offset.normalized;
         }
-        float distance = speedHPerSecond * WorldHeight * maxFlightTime;
-        AimEnd = Cast(AimOrigin, Direction, distance, out var hit) ? hit.point : AimOrigin + Direction * distance;
+        PredictImpact(AimOrigin, maxFlightTime);
+    }
+
+    private void PredictImpact(Vector2 origin, float remainingFlight)
+    {
+        float distance = speedHPerSecond * WorldHeight * remainingFlight;
+        HasPredictedImpact = Cast(origin, Direction, distance, out var hit);
+        FlightPathEnd = HasPredictedImpact ? hit.centroid : origin + Direction * distance;
+        AimEnd = HasPredictedImpact ? hit.point : FlightPathEnd;
     }
 
     private bool Cast(Vector2 origin, Vector2 direction, float distance, out RaycastHit2D nearest)

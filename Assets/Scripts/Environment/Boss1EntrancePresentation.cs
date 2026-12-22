@@ -86,6 +86,7 @@ public class Boss1EntrancePresentation : MonoBehaviour
         falling = true;
         slowMotionStarted = false;
         dropY = boss.transform.position.y;
+        if (art != null) art.PoseEntranceFall(0f);
         if (fallClip != null)
         {
             audioSource.clip = fallClip;
@@ -104,6 +105,7 @@ public class Boss1EntrancePresentation : MonoBehaviour
     {
         if (!falling || boss == null || shadow == null) return;
         float t = Mathf.InverseLerp(dropY, landingPoint.position.y, boss.transform.position.y);
+        if (art != null) art.PoseEntranceFall(t);
         shadow.transform.localScale = new Vector3(Mathf.Lerp(2.5f, 5f, t), Mathf.Lerp(0.15f, 0.35f, t), 1f);
         shadow.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.35f, 0.75f, t));
         if (!replay && !slowMotionStarted && hitStop != null && slowMotionDuration > 0f && slowMotionScale < 1f)
@@ -148,10 +150,10 @@ public class Boss1EntrancePresentation : MonoBehaviour
             titleGroup.alpha = pop;
             titleRect.localScale = Vector3.one * Mathf.Lerp(1.08f, 1f, pop);
             titleRect.anchoredPosition = new Vector2(0f, Mathf.Lerp(-18f, 0f, pop));
-            if (art != null) art.EntranceCompression = 1f - Ease(elapsed / 0.4f);
+            if (art != null) art.PoseEntranceLanding(elapsed / Mathf.Min(duration, 0.42f));
             yield return null;
         }
-        if (art != null) art.EntranceCompression = 0f;
+        if (art != null) art.ClearEntrancePose();
     }
 
     public IEnumerator Release(float duration)
@@ -200,7 +202,7 @@ public class Boss1EntrancePresentation : MonoBehaviour
         falling = false;
         SetFraming(0f);
         cameraFollow.ClearCinematicFocus();
-        if (art != null) art.EntranceCompression = 0f;
+        if (art != null) art.ClearEntrancePose();
         if (audioSource != null) audioSource.Stop();
         hud.SetActive(false);
         shadow.gameObject.SetActive(false);

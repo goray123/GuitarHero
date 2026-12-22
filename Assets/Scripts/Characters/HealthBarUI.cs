@@ -5,6 +5,9 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public class HealthBarUI : MonoBehaviour
 {
+    private const float DamagePopupImpactScale = 1.4f;
+    private static Font damagePopupFont;
+
     [Tooltip("앞쪽 초록색 바. 실제 체력을 즉시 표시")]
     [SerializeField] private Image currentFill;
     [Tooltip("뒤쪽 주황색 바. 피해 구간을 남겼다가 따라 감소")]
@@ -14,7 +17,7 @@ public class HealthBarUI : MonoBehaviour
     [SerializeField, Min(0f)] private float damageDelay = 0.25f;
     [SerializeField, Min(0.01f)] private float damageDuration = 0.4f;
     [SerializeField, Min(0.01f)] private float damagePopupDuration = 0.65f;
-    [SerializeField, Min(0f)] private float damagePopupRise = 28f;
+    [SerializeField, Min(0f)] private float damagePopupRise = 52f;
 
     private readonly List<DamagePopup> damagePopups = new List<DamagePopup>();
 
@@ -32,7 +35,8 @@ public class HealthBarUI : MonoBehaviour
     {
         public Text Text;
         public Vector3 StartPosition;
-        public Vector3 RiseVector;
+        public Vector3 Travel;
+        public Vector3 RestScale;
         public float Elapsed;
     }
 
@@ -114,20 +118,40 @@ public class HealthBarUI : MonoBehaviour
         Text popupText = damagePopupTemplate != null
             ? Instantiate(damagePopupTemplate, transform, false)
             : CreateDamagePopup();
-        popupText.text = $"-{amount:0.##}";
-        Color color = popupText.color;
+        if (damagePopupFont == null)
+            damagePopupFont = Resources.Load<Font>("Effector/NeoDunggeunmo");
+        if (damagePopupFont != null)
+        {
+            popupText.font = damagePopupFont;
+            popupText.fontStyle = FontStyle.Normal;
+        }
+
+        if (!popupText.TryGetComponent(out Outline outline))
+            outline = popupText.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.06f, 0.04f, 0.09f, 0.9f);
+        outline.effectDistance = new Vector2(1.5f, -1.5f);
+        outline.useGraphicAlpha = true;
+
+        popupText.text = $"-{Mathf.Max(1f, amount):0}";
+        popupText.fontSize = Mathf.RoundToInt(popupText.fontSize * 2.15f);
+        Color color = EffectorEquipment.EquippedPedalColor ?? popupText.color;
         color.a = 1f;
         popupText.color = color;
 
-        Vector3 riseVector = Vector3.up * damagePopupRise;
-        popupText.rectTransform.localPosition = startPosition;
+        Vector2 spread = Random.insideUnitCircle;
+        startPosition += new Vector3(spread.x * 14f, spread.y * 8f, 0f);
+        RectTransform popupRect = popupText.rectTransform;
+        Vector3 restScale = popupRect.localScale;
+        popupRect.localPosition = startPosition;
+        popupRect.localScale = restScale * DamagePopupImpactScale;
         popupText.gameObject.SetActive(true);
         popupText.transform.SetAsLastSibling();
         damagePopups.Add(new DamagePopup
         {
             Text = popupText,
             StartPosition = startPosition,
-            RiseVector = riseVector
+            Travel = new Vector3(spread.x * 24f, damagePopupRise, 0f),
+            RestScale = restScale
         });
     }
 
@@ -153,15 +177,20 @@ public class HealthBarUI : MonoBehaviour
 
     private void AdvanceDamagePopups(float deltaTime)
     {
-        float duration = Mathf.Max(1f, damagePopupDuration);
+        float duration = Mathf.Max(0.01f, damagePopupDuration);
         for (int i = damagePopups.Count - 1; i >= 0; i--)
         {
             DamagePopup popup = damagePopups[i];
             popup.Elapsed += deltaTime;
             float t = Mathf.Clamp01(popup.Elapsed / duration);
-            popup.Text.rectTransform.localPosition = popup.StartPosition + popup.RiseVector * t;
+            // 전체 시간의 45%에서 정점에 도달하고, 이후 타격 지점 아래까지 내려온다.
+            float timeToPeak = t / 0.45f;
+            float rise = timeToPeak * (2f - timeToPeak);
+            RectTransform popupRect = popup.Text.rectTransform;
+            popupRect.localPosition = popup.StartPosition + new Vector3(popup.Travel.x * t, popup.Travel.y * rise, 0f);
+            popupRect.localScale = popup.RestScale * Mathf.SmoothStep(DamagePopupImpactScale, 1f, t / 0.28f);
             Color color = popup.Text.color;
-            color.a = 1f - t;
+            color.a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.65f, 1f, t));
             popup.Text.color = color;
             if (t < 1f) continue;
 

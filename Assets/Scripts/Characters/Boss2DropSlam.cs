@@ -59,6 +59,7 @@ public partial class Boss2Combat
                     timer = 0f;
                     hitThisStrike = false;
                     hanging = false;
+                    Pose(leapAttack);
                     CurrentStage = Stage.DropSlamFall;
                 }
                 break;

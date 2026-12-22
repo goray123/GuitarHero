@@ -503,7 +503,7 @@ MonoBehaviour:
   damageDelay: 0.25
   damageDuration: 0.4
   damagePopupDuration: 0.65
-  damagePopupRise: 0.28
+  damagePopupRise: 52
 --- !u!1 &4425612027748095370
 GameObject:
   m_ObjectHideFlags: 0

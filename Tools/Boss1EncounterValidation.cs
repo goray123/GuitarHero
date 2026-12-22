@@ -57,9 +57,7 @@ public static class Boss1EncounterValidation
         inputSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         inputSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard = InputSystem.AddDevice<Keyboard>();
-        string clearKey = BossProgress.SaveKey("Boss01_Arena");
-        bool hadClear = PlayerPrefs.HasKey(clearKey);
-        int savedClear = PlayerPrefs.GetInt(clearKey);
+        var restoreProgress = SessionValidation.IsolateBossProgress("Boss01_Arena");
         try
         {
             await Hold(keyboard, 0.1f, Key.UpArrow);
@@ -308,8 +306,7 @@ public static class Boss1EncounterValidation
         }
         finally
         {
-            if (hadClear) PlayerPrefs.SetInt(clearKey, savedClear); else PlayerPrefs.DeleteKey(clearKey);
-            PlayerPrefs.Save();
+            restoreProgress();
             InputSystem.RemoveDevice(keyboard);
             inputSettings.editorInputBehaviorInPlayMode = editorInput;
             inputSettings.backgroundBehavior = backgroundInput;

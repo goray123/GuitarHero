@@ -38,7 +38,7 @@ public static class LobbyValidation
             var settings = new SerializedObject(zones[i]);
             var area = zones[i].GetComponent<BoxCollider2D>();
             var art = zones[i].GetComponentInChildren<SpriteRenderer>();
-            var sign = zones[i].GetComponentInChildren<TMP_Text>();
+            var sign = zones[i].GetComponentInChildren<TMP_Text>(true);
             string name = settings.FindProperty("interactionName").stringValue;
             Check(area.isTrigger && sign != null && sign.text == name, "Each clickable station has a matching label and does not block movement");
             Check(art != null && art.sprite != null && AssetDatabase.GetAssetPath(art.sprite) == "Assets/Environment/Lobby/WorkshopStations.png" &&
@@ -52,9 +52,11 @@ public static class LobbyValidation
                 (settings.FindProperty("allowEKey").boolValue || settings.FindProperty("opensSkillMenu").boolValue || settings.FindProperty("opensEffectorMenu").boolValue),
                 "Lobby interactions use nearby E and pointer input");
         }
-        Check(EditorBuildSettings.scenes[0].path == "Assets/Scenes/Lobby.unity" &&
-            EditorBuildSettings.scenes.Any(x => x.enabled && x.path == "Assets/Scenes/Boss01_Arena.unity"),
-            "Build starts in lobby and includes boss arena");
+        var enabledScenes = EditorBuildSettings.scenes.Where(x => x.enabled).ToArray();
+        Check(enabledScenes.Length >= 2 && enabledScenes[0].path == "Assets/Scenes/Opening.unity" &&
+            enabledScenes[1].path == "Assets/Scenes/Lobby.unity" &&
+            enabledScenes.Any(x => x.path == "Assets/Scenes/Boss01_Arena.unity"),
+            "Build starts at the opening and includes the lobby and boss arena");
         var follow = Object.FindFirstObjectByType<CityCameraFollow>();
         var cameraSettings = new SerializedObject(follow);
         Check(cameraSettings.FindProperty("target").objectReferenceValue == player.transform &&
@@ -65,12 +67,15 @@ public static class LobbyValidation
         var framing = follow.HorizontalBounds;
         float verticalHalfSize = Camera.main.orthographicSize;
         float widestHalfSize = verticalHalfSize * 2560f / 1080f;
-        Check(AssetDatabase.GetAssetPath(backdrop.sprite) == "Assets/Environment/Lobby/WorkshopBackdrop.png" &&
+        Check(AssetDatabase.GetAssetPath(backdrop.sprite) == "Assets/Environment/Lobby/DistortionHideoutBackdrop.png" &&
             backdrop.bounds.min.x <= framing.x + .01f && backdrop.bounds.max.x >= framing.y - .01f &&
             backdrop.bounds.size.x >= widestHalfSize * 2f &&
             backdrop.bounds.min.y < follow.transform.position.y - verticalHalfSize &&
             backdrop.bounds.max.y > follow.transform.position.y + verticalHalfSize,
-            "Workshop art covers all camera positions through 2560x1080");
+            "Hideout art covers all camera positions through 2560x1080");
+        // 그림의 노란 보행선은 상단에서 573픽셀 아래에 있다.
+        float backdropFloorY = backdrop.bounds.max.y - backdrop.bounds.size.y * (573f / 819f);
+        Check(Mathf.Abs(backdropFloorY - floorY) < 0.02f, "Hideout art aligns with the existing walkable floor");
         Check(Mathf.Abs(player.GetComponent<BoxCollider2D>().bounds.min.y - floorY) < 0.03f &&
             Mathf.Abs(dummy.GetComponent<BoxCollider2D>().bounds.min.y - floorY) < 0.03f,
             "Player and dummy stand at floor height");

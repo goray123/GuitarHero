@@ -76,7 +76,7 @@ public class EffectorMenu : MonoBehaviour
     public static bool IsOpen => instance != null;
     public bool IsSkillMenu => isSkillMenu;
     public bool IsBossMenu => isBossMenu;
-    public static bool BlocksWorldInput => IsOpen || closedFrame == Time.frameCount;
+    public static bool BlocksWorldInput => IsOpen || closedFrame == Time.frameCount || NpcDialogue.BlocksWorldInput;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { instance = null; closedFrame = -1; }
@@ -580,8 +580,10 @@ public class EffectorMenu : MonoBehaviour
             label.fontSizeMin = 26;
             label.enableAutoSizing = true;
             bossButtons[i] = button;
-            bossStates[i] = i == 0 ? Label("State", button.transform, new Rect(8, 345, 344, 34), "도전 가능", 26)
+            var stateBounds = new Rect(8, 345, 344, 34);
+            bossStates[i] = i == 0 ? Label("State", button.transform, stateBounds, "도전 가능", 26)
                 : button.transform.Find("State").GetComponent<TMP_Text>();
+            Place(bossStates[i].rectTransform, stateBounds);
             for (int j = 0; j < BossProgress.StarCount; j++)
                 bossCardStars[i * BossProgress.StarCount + j] = i == 0
                     ? BossStarIcon.Create("Star" + j, button.transform, Vector2.up, new Vector2(180 + (j - 1) * 34, -399), 24)

@@ -123,7 +123,7 @@ public static class SkillMenuValidation
     {
         EditorSceneManager.OpenScene("Assets/Scenes/Lobby.unity");
         SessionState.SetBool(Pending, true);
-        EditorApplication.EnterPlaymode();
+        OpeningPlayMode.EnterCurrentSceneForValidation();
     }
 
     private static Task NextFrame()
@@ -149,27 +149,76 @@ public static class SkillMenuValidation
     private static void Submit() => ExecuteEvents.Execute(EventSystem.current.currentSelectedGameObject,
         new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
 
+    private static async Task ChooseLeaderOption(LobbyInteraction leader, string option)
+    {
+        leader.Interact();
+        var dialogue = Object.FindFirstObjectByType<NpcDialogue>();
+        Check(dialogue != null && EffectorMenu.BlocksWorldInput && !EffectorMenu.IsOpen,
+            "Leader opens dialogue choices and pauses world input");
+        var box = dialogue.transform.Find("Dialogue Box");
+        var left = box.Find("로봇들에 대해 듣기");
+        var right = box.Find("연주스킬교체");
+        var greeting = box.GetComponentsInChildren<TMP_Text>().Single(x => x.text == "무슨 일이야? 필요한 게 있으면 말해.");
+        Canvas.ForceUpdateCanvases();
+        var leftBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(box, left);
+        var rightBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(box, right);
+        var greetingBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(box, greeting.rectTransform);
+        Check(leftBounds.max.x < rightBounds.min.x && Mathf.Approximately(leftBounds.center.y, rightBounds.center.y) &&
+            greetingBounds.min.y > leftBounds.max.y, "Leader greeting appears above two side-by-side choices");
+        Check(box.GetComponent<Image>().color.a is > 0f and < 1f, "Dialogue panel is translucent");
+        await NextFrame();
+        box.Find(option).GetComponent<Button>().onClick.Invoke();
+        await NextFrame();
+    }
+
+    private static void StationSigns(PlayerMovement player)
+    {
+        var start = player.transform.position;
+        try
+        {
+            foreach (var station in Object.FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.None))
+            {
+                var sign = station.transform.Find("Station Sign");
+                Check(sign.GetComponentInChildren<TMP_Text>(true).color == Color.white &&
+                    sign.GetComponentsInChildren<Image>(true).Length == 0, "Station name is white text with no background");
+                player.transform.position = station.GetComponent<BoxCollider2D>().bounds.center;
+                Call(station, "Update");
+                Check(sign.gameObject.activeInHierarchy, "Station sign appears in interaction range");
+                player.transform.position = start + Vector3.up * 100f;
+                Call(station, "Update");
+                Check(!sign.gameObject.activeInHierarchy, "Station sign disappears outside interaction range");
+            }
+        }
+        finally { player.transform.position = start; }
+    }
+
     private static async void RunChecks()
     {
-        bool hadSave = PlayerPrefs.HasKey(SkillEquipment.SaveKey);
-        int saved = PlayerPrefs.GetInt(SkillEquipment.SaveKey);
+        var previousSkills = SessionValidation.GetSkills();
         EffectorMenu menu = null;
         int exit = 0;
         passed = 0;
         try
         {
             await NextFrame();
-            PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
-            Check(SkillEquipment.IsEquipped(0) && SkillEquipment.IsEquipped(1) && !SkillEquipment.IsEquipped(2), "New saves default to A and S");
-            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
+            Check(SkillEquipment.IsEquipped(0) && SkillEquipment.IsEquipped(1) && !SkillEquipment.IsEquipped(2), "New sessions default to A and S");
+            SessionValidation.SetSkills();
             Check(!SkillEquipment.TryEquip(-1) && !SkillEquipment.TryEquip(SkillEquipment.SkillCount), "Invalid skill IDs are rejected");
             float scale = Time.timeScale;
             var player = Object.FindFirstObjectByType<PlayerMovement>();
+            StationSigns(player);
             bool enabled = player.enabled;
             var menus = Object.FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             var sceneMenu = menus.First(x => x.IsSkillMenu);
             var zone = Object.FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.None).First(x => x.name == "연주 스킬 교체 구역");
-            zone.Interact();
+            await ChooseLeaderOption(zone, "로봇들에 대해 듣기");
+            var briefing = Object.FindFirstObjectByType<NpcDialogue>();
+            Check(briefing != null && !EffectorMenu.IsOpen &&
+                briefing.GetComponentsInChildren<TMP_Text>().Any(x => x.text == "다음  [E]"),
+                "First choice starts the robot briefing with E to advance");
+            Call(briefing, "Close");
+            await NextFrame();
+            await ChooseLeaderOption(zone, "연주스킬교체");
             menu = Object.FindObjectsByType<EffectorMenu>(FindObjectsSortMode.None).Single();
             Check(menu == sceneMenu && EffectorMenu.BlocksWorldInput, "NPC opens saved skill menu and blocks the world");
             Check(Time.timeScale == 0 && !player.enabled, "Menu pauses and suspends player controls");
@@ -204,13 +253,13 @@ public static class SkillMenuValidation
             Check(!SkillEquipment.IsEquipped(0) && SkillEquipment.EquippedCount == 1, "Unequip updates state and removes empty-slot focus");
             Check(EventSystem.current.currentSelectedGameObject.name == "Skill_0", "Removing focused equipped slot returns to its owned pick");
             Submit();
-            Check(SkillEquipment.AtSlot(0) == 2 && SkillEquipment.AtSlot(1) == 0 && PlayerPrefs.GetInt(SkillEquipment.SaveKey) == 13,
-                "Equipment and selection order persist for the next scene and restart");
+            Check(SkillEquipment.AtSlot(0) == 2 && SkillEquipment.AtSlot(1) == 0,
+                "Equipment keeps the current selection order");
             menu.Close();
             Check(!EffectorMenu.IsOpen && !menu.gameObject.activeSelf && Time.timeScale == scale && player.enabled == enabled,
                 "Close keeps menu in hierarchy and restores pause and controls");
             await NextFrame();
-            zone.Interact();
+            await ChooseLeaderOption(zone, "연주스킬교체");
             Check(menu.gameObject.activeSelf && menu.transform.Find("SkillCount").GetComponent<TMP_Text>().text == "장착 스킬 2 / 2",
                 "Reopening restores both equipped skills");
             menu.Close();
@@ -226,9 +275,11 @@ public static class SkillMenuValidation
             Call(spin, "RequestSpin");
             Check(!Requested(spin) && !(bool)Call(spin, "CanBegin", Time.time), "Unequipped D is rejected at request and activation");
             SkillEquipment.TryEquip(2);
-            var effector = menus.First(x => !x.IsSkillMenu);
-            EffectorMenu.Show();
-            Check(effector.gameObject.activeSelf && !menu.gameObject.activeSelf, "Existing effector entry still opens its own menu");
+            var effector = menus.Single(x => !x.IsSkillMenu && !x.IsBossMenu);
+            var technician = Object.FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.None)
+                .Single(x => x.name == "이펙터 교체 구역");
+            technician.Interact();
+            Check(effector.gameObject.activeSelf && !menu.gameObject.activeSelf, "Pedal technician opens the effector menu");
             Check(EventSystem.current.currentSelectedGameObject.name == "Delay", "Existing effector focus remains intact");
             effector.Close();
             await NextFrame();
@@ -242,9 +293,7 @@ public static class SkillMenuValidation
         finally
         {
             if (menu != null && menu.gameObject.activeSelf) menu.Close();
-            if (hadSave) PlayerPrefs.SetInt(SkillEquipment.SaveKey, saved);
-            else PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
-            PlayerPrefs.Save();
+            SessionValidation.SetSkills(previousSkills);
             if (Application.isBatchMode) EditorApplication.Exit(exit);
             else EditorApplication.isPlaying = false;
         }
@@ -276,7 +325,7 @@ public static class SkillMenuValidation
                 for (int second = 0; second < SkillEquipment.SkillCount; second++)
                 {
                     if (first == second) continue;
-                    PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
+                    SessionValidation.SetSkills();
                     SkillEquipment.TryEquip(first);
                     SkillEquipment.TryEquip(second);
                     for (int slot = 0; slot < SkillEquipment.Capacity; slot++)
@@ -461,14 +510,11 @@ public static class SkillMenuValidation
             body.linearVelocity = Vector2.zero;
             Physics2D.SyncTransforms();
             Check(player.IsOnGround, "Player is grounded for real input checks");
-            // 기존 저장값은 스킬 ID 순서로 읽습니다.
-            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 5);
-            Check(SkillEquipment.AtSlot(0) == 0 && SkillEquipment.AtSlot(1) == 2, "Existing loadouts remain compatible");
             for (int first = 0; first < SkillEquipment.SkillCount; first++)
                 for (int second = 0; second < SkillEquipment.SkillCount; second++)
                 {
                     if (first == second) continue;
-                    PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
+                    SessionValidation.SetSkills();
                     SkillEquipment.TryEquip(first);
                     SkillEquipment.TryEquip(second);
                     Check(SkillEquipment.AtSlot(0) == first && SkillEquipment.AtSlot(1) == second,

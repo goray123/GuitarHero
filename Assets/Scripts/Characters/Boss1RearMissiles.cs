@@ -59,11 +59,7 @@ public class Boss1RearMissiles : MonoBehaviour
     }
 
     public Vector2 Target(int index) => targets[index];
-    public Vector2 MissilePosition(int index)
-    {
-        float t = FlightProgress;
-        return Vector2.Lerp(LaunchPoint, targets[index], t) + Vector2.up * (4f * Radius * t * (1f - t));
-    }
+    public Vector2 MissilePosition(int index) => Vector2.Lerp(LaunchPoint, targets[index], FlightProgress);
 
     public void Observe(Transform player, float facing, float dt, bool otherPatternActive)
     {
