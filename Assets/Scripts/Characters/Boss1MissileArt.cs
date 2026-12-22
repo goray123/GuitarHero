@@ -18,7 +18,9 @@ public class Boss1MissileArt : MonoBehaviour
     private Boss1AimedMissile aimed;
     private readonly SpriteRenderer[] rockets = new SpriteRenderer[3];
     private readonly SpriteRenderer[] reticles = new SpriteRenderer[3];
+    private readonly LineRenderer[] paths = new LineRenderer[3];
     private readonly List<Burst> bursts = new List<Burst>();
+    private Material pathMaterial;
     private bool rearWasExploding, aimedWasExploding;
     public bool HasMissileArt => isActiveAndEnabled && missileSprite != null;
     public bool HasExplosionArt => isActiveAndEnabled && explosionFrames != null && explosionFrames.Length == 16;
@@ -44,7 +46,10 @@ public class Boss1MissileArt : MonoBehaviour
             rockets[i].sprite = missileSprite;
         }
         for (int i = 0; i < reticles.Length; i++)
+        {
             if (reticles[i] == null) reticles[i] = CreateImpactReticle(transform);
+            if (paths[i] == null) paths[i] = CreateFlightPath();
+        }
     }
 
     private SpriteRenderer CreateRenderer(string label, int order)
@@ -79,10 +84,18 @@ public class Boss1MissileArt : MonoBehaviour
             bool warn = !debugRanges && rear != null && rear.isActiveAndEnabled && rear.WarningVisible;
             if (warn) PoseImpactReticle(reticles[i], rear.Target(i), rear.Radius, rear.InFlight);
             else if (reticles[i] != null) reticles[i].enabled = false;
+            bool showPath = rear != null && rear.isActiveAndEnabled && rear.WarningVisible;
+            paths[i].enabled = showPath;
+            if (showPath) PoseFlightPath(paths[i], rear.LaunchPoint, rear.Target(i), rear.InFlight);
         }
-        bool aimedWarning = aimed != null && aimed.isActiveAndEnabled && aimed.HasPredictedImpact &&
-            (aimed.AimVisible || aimed.CurrentPhase == Boss1AimedMissile.Phase.Flying);
-        if (!debugRanges && aimedWarning)
+        bool aimedActive = aimed != null && aimed.isActiveAndEnabled;
+        bool aimedFlying = aimedActive && aimed.CurrentPhase == Boss1AimedMissile.Phase.Flying;
+        bool aimedWarning = aimedActive && aimed.AimVisible;
+        paths[2].enabled = aimedFlying || (aimedWarning && !debugRanges);
+        if (paths[2].enabled)
+            PoseFlightPath(paths[2], aimed.AimOrigin, aimed.FlightPathEnd,
+                aimedFlying || aimed.CurrentPhase == Boss1AimedMissile.Phase.Locked);
+        if (!debugRanges && (aimedWarning || aimedFlying) && aimed.HasPredictedImpact)
             PoseImpactReticle(reticles[2], aimed.AimEnd, aimed.ExplosionRadius, aimed.CurrentPhase != Boss1AimedMissile.Phase.Tracking);
         else if (reticles[2] != null) reticles[2].enabled = false;
 
@@ -96,11 +109,37 @@ public class Boss1MissileArt : MonoBehaviour
             bool flying = rear != null && rear.isActiveAndEnabled && rear.InFlight;
             rockets[i].enabled = flying;
             if (!flying) continue;
-            Vector2 tangent = rear.Target(i) - rear.LaunchPoint + Vector2.up * (4f * rear.Radius * (1f - 2f * rear.FlightProgress));
-            PoseRocket(rockets[i], rear.MissilePosition(i), tangent);
+            PoseRocket(rockets[i], rear.MissilePosition(i), rear.Target(i) - rear.LaunchPoint);
         }
-        rockets[2].enabled = aimed != null && aimed.isActiveAndEnabled && aimed.CurrentPhase == Boss1AimedMissile.Phase.Flying;
+        rockets[2].enabled = aimedFlying;
         if (rockets[2].enabled) PoseRocket(rockets[2], aimed.ProjectilePosition, aimed.Direction);
+    }
+
+    internal LineRenderer CreateFlightPath()
+    {
+        if (pathMaterial == null) pathMaterial = new Material(Shader.Find("Sprites/Default"));
+        var child = new GameObject("Missile Flight Path");
+        child.transform.SetParent(transform, false);
+        var line = child.AddComponent<LineRenderer>();
+        line.sharedMaterial = pathMaterial;
+        line.useWorldSpace = true;
+        line.positionCount = 2;
+        line.sortingOrder = 22;
+        line.enabled = false;
+        return line;
+    }
+
+    internal void PoseFlightPath(LineRenderer line, Vector2 start, Vector2 end, bool committed)
+    {
+        if (line == null) return;
+        float height = owner.Height * Mathf.Abs(transform.lossyScale.y);
+        line.startWidth = height * (committed ? .044f : .027f);
+        line.endWidth = height * .019f;
+        line.startColor = committed ? new Color(1f, .39f, .14f, .92f) : new Color(1f, .77f, .35f, .65f);
+        line.endColor = committed ? new Color(1f, .68f, .34f, .65f) : new Color(1f, .87f, .56f, .38f);
+        line.SetPosition(0, start);
+        line.SetPosition(1, end);
+        line.enabled = true;
     }
 
     internal SpriteRenderer CreateImpactReticle(Transform parent)
@@ -175,6 +214,7 @@ public class Boss1MissileArt : MonoBehaviour
     {
         foreach (var rocket in rockets) if (rocket != null) rocket.enabled = false;
         foreach (var marker in reticles) if (marker != null) marker.enabled = false;
+        foreach (var path in paths) if (path != null) path.enabled = false;
         foreach (var burst in bursts) if (burst.renderer != null) Release(burst.renderer.gameObject);
         bursts.Clear(); rearWasExploding = aimedWasExploding = false;
     }
@@ -184,6 +224,8 @@ public class Boss1MissileArt : MonoBehaviour
         Clear();
         foreach (var rocket in rockets) if (rocket != null) Release(rocket.gameObject);
         foreach (var marker in reticles) if (marker != null) Release(marker.gameObject);
+        foreach (var path in paths) if (path != null) Release(path.gameObject);
+        if (pathMaterial != null) Release(pathMaterial);
     }
     private static void Release(Object value) { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
 }

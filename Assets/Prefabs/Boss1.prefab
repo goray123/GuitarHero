@@ -425,6 +425,7 @@ MonoBehaviour:
   leapAnimation: {fileID: 7400000, guid: 7cff492138e238f41b08a67813b635ac, type: 2}
   backstepAnimation: {fileID: 7400000, guid: fda1b45ee6420d1448e612c401298deb, type: 2}
   defeatAnimation: {fileID: 7400000, guid: ee11eacc6b114d8bb8e293bade78b567, type: 2}
+  entranceAnimation: {fileID: 7400000, guid: ac5c9e0ea0724ddbbdf496dd17ea6ce8, type: 2}
   idleReferenceSpriteHeight: 7.85625
   contactTime: 0.82
   recoveryStartTime: 1.02

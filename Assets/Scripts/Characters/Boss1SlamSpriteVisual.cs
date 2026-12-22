@@ -13,6 +13,7 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
     [SerializeField] private AnimationClip leapAnimation;
     [SerializeField] private AnimationClip backstepAnimation;
     [SerializeField] private AnimationClip defeatAnimation;
+    [SerializeField] private AnimationClip entranceAnimation;
     [SerializeField] private float idleReferenceSpriteHeight = 7.8625f;
     [Tooltip("클립에서 양 주먹이 처음 바닥에 닿는 시간")]
     [SerializeField, Min(0f)] private float contactTime = 0.82f;
@@ -37,10 +38,32 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
 
     // Other presentation components attach to the sampled sprite, including its pivot and facing.
     public SpriteRenderer BodyRenderer => visual;
-    public float EntranceCompression { get; set; }
+    private const float EntranceContactTime = 0.6f;
+    private float entranceTime = -1f;
+    private Vector2 entranceScale = Vector2.one;
     private float defeatTime = -1f;
 
     public void SetDefeatTime(float time) => defeatTime = time;
+
+    public void PoseEntranceFall(float progress)
+    {
+        entranceTime = Mathf.Lerp(0f, EntranceContactTime - .01f, progress);
+        float stretch = Mathf.SmoothStep(0f, 1f, progress);
+        entranceScale = new Vector2(1f - .06f * stretch, 1f + .13f * stretch);
+    }
+
+    public void PoseEntranceLanding(float progress)
+    {
+        entranceTime = Mathf.Lerp(EntranceContactTime, 1f, progress);
+        float compression = 1f - Mathf.SmoothStep(0f, 1f, progress);
+        entranceScale = new Vector2(1f + .06f * compression, 1f - .14f * compression);
+    }
+
+    public void ClearEntrancePose()
+    {
+        entranceTime = -1f;
+        entranceScale = Vector2.one;
+    }
 
     private void OnEnable()
     {
@@ -92,11 +115,12 @@ public sealed class Boss1SlamSpriteVisual : MonoBehaviour
         if (owner != null && idleSprite != null && (!Application.isPlaying || !owner.isActiveAndEnabled))
         {
             CreateVisual();
-            visual.sprite = idleSprite;
+            if (Application.isPlaying && entranceTime >= 0f && entranceAnimation != null)
+                entranceAnimation.SampleAnimation(visual.gameObject, entranceTime);
+            else
+                visual.sprite = idleSprite;
             float idleScale = 3.45f * owner.Height / Mathf.Max(.01f, idleReferenceSpriteHeight);
-            float compression = Mathf.Clamp01(EntranceCompression);
-            visual.transform.localScale = new Vector3(idleScale * (1f + compression * 0.04f),
-                idleScale * (1f - compression * 0.1f), 1f);
+            visual.transform.localScale = new Vector3(idleScale * entranceScale.x, idleScale * entranceScale.y, 1f);
             var original = GetComponent<SpriteRenderer>();
             visual.flipX = Application.isPlaying ? owner.Facing < 0f : original != null && original.flipX;
             visual.enabled = true;

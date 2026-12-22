@@ -32,6 +32,7 @@ public class Boss1AimedMissile : MonoBehaviour
     public Vector2 AimOrigin { get; private set; }
     public bool HasPredictedImpact { get; private set; }
     public Vector2 AimEnd { get; private set; }
+    public Vector2 FlightPathEnd { get; private set; }
     public Vector2 Direction { get; private set; } = Vector2.right;
     public Vector2 ProjectilePosition { get; private set; }
     public Vector2 ExplosionPoint { get; private set; }
@@ -138,7 +139,8 @@ public class Boss1AimedMissile : MonoBehaviour
     {
         float distance = speedHPerSecond * WorldHeight * remainingFlight;
         HasPredictedImpact = Cast(origin, Direction, distance, out var hit);
-        AimEnd = HasPredictedImpact ? hit.point : origin + Direction * distance;
+        FlightPathEnd = HasPredictedImpact ? hit.centroid : origin + Direction * distance;
+        AimEnd = HasPredictedImpact ? hit.point : FlightPathEnd;
     }
 
     private bool Cast(Vector2 origin, Vector2 direction, float distance, out RaycastHit2D nearest)

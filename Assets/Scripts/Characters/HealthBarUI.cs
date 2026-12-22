@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class HealthBarUI : MonoBehaviour
 {
     private const float DamagePopupImpactScale = 1.4f;
+    private static Font damagePopupFont;
 
     [Tooltip("앞쪽 초록색 바. 실제 체력을 즉시 표시")]
     [SerializeField] private Image currentFill;
@@ -117,6 +118,20 @@ public class HealthBarUI : MonoBehaviour
         Text popupText = damagePopupTemplate != null
             ? Instantiate(damagePopupTemplate, transform, false)
             : CreateDamagePopup();
+        if (damagePopupFont == null)
+            damagePopupFont = Resources.Load<Font>("Effector/NeoDunggeunmo");
+        if (damagePopupFont != null)
+        {
+            popupText.font = damagePopupFont;
+            popupText.fontStyle = FontStyle.Normal;
+        }
+
+        if (!popupText.TryGetComponent(out Outline outline))
+            outline = popupText.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.06f, 0.04f, 0.09f, 0.9f);
+        outline.effectDistance = new Vector2(1.5f, -1.5f);
+        outline.useGraphicAlpha = true;
+
         popupText.text = $"-{Mathf.Max(1f, amount):0}";
         popupText.fontSize = Mathf.RoundToInt(popupText.fontSize * 2.15f);
         Color color = EffectorEquipment.EquippedPedalColor ?? popupText.color;

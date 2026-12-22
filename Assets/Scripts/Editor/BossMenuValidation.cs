@@ -86,7 +86,14 @@ public static class BossMenuValidation
                     var expected = first.anchoredPosition + new Vector2(i % 3 * 384, -(i / 3) * 448);
                     Check(Vector2.Distance(cell.anchoredPosition, expected) < .1f, "Three-column layout at " + size + ", cell " + i);
                     Check(cell.Cast<Transform>().Count(x => x.name == "State") == 1, "One status label per card");
-                    Check(cell.GetComponentsInChildren<BossStarIcon>(true).Length == BossProgress.StarCount, "Three star slots per card");
+                    var stars = cell.GetComponentsInChildren<BossStarIcon>(true);
+                    Check(stars.Length == BossProgress.StarCount, "Three star slots per card");
+                    var status = cell.Find("State").GetComponent<TMP_Text>();
+                    status.text = "클리어";
+                    var statusRect = status.rectTransform;
+                    float statusBottom = statusRect.localPosition.y + statusRect.rect.yMin;
+                    Check(stars.All(star => statusBottom > star.rectTransform.localPosition.y + star.rectTransform.rect.yMax),
+                        "Clear status stays above all stars at " + size + ", cell " + i);
                 }
                 Check(((RectTransform)grid.transform.parent).rect.width >= 1144, "Three large cards fit at " + size);
                 foreach (var label in root.GetComponentsInChildren<TMP_Text>())

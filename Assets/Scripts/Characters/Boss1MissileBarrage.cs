@@ -41,6 +41,7 @@ public class Boss1MissileBarrage : MonoBehaviour
     private sealed class Rocket {
         public SpriteRenderer visual;
         public LineRenderer warning;
+        public LineRenderer path;
         public SpriteRenderer reticle;
         public Vector2 position, target, direction;
         public float age;
@@ -91,6 +92,8 @@ public class Boss1MissileBarrage : MonoBehaviour
         rocket.direction = (rocket.target - rocket.position).normalized;
         rocket.visual = new GameObject("Barrage Missile").AddComponent<SpriteRenderer>();
         rocket.visual.sortingOrder = 24;
+        rocket.path = art?.CreateFlightPath();
+        art?.PoseFlightPath(rocket.path, rocket.position, rocket.target, true);
         rocket.warning = CreateWarning(rocket.target, explosionRadiusH * H);
         rocket.reticle = art?.CreateImpactReticle(transform);
         rockets.Add(rocket);
@@ -115,6 +118,7 @@ public class Boss1MissileBarrage : MonoBehaviour
                 rocket.visual.enabled = false;
                 Destroy(rocket.warning.gameObject);
                 rocket.warning = null;
+                if (rocket.path != null) rocket.path.enabled = false;
                 if (rocket.reticle != null) rocket.reticle.enabled = false;
                 art?.PlayExplosion(next, explosionRadiusH * H);
             }
@@ -166,7 +170,13 @@ public class Boss1MissileBarrage : MonoBehaviour
         if(bodyVisual!=null && bodyVisual.BodyRenderer!=null) bodyVisual.BodyRenderer.enabled=false;
         GetComponent<Boss1PrototypeModel>()?.SetBodyVisible(false);
     }
-    private void Release(Rocket r) { if(r.visual!=null) Destroy(r.visual.gameObject); if(r.warning!=null) Destroy(r.warning.gameObject); if(r.reticle!=null) Destroy(r.reticle.gameObject); }
+    private void Release(Rocket rocket)
+    {
+        if (rocket.visual != null) Destroy(rocket.visual.gameObject);
+        if (rocket.warning != null) Destroy(rocket.warning.gameObject);
+        if (rocket.path != null) Destroy(rocket.path.gameObject);
+        if (rocket.reticle != null) Destroy(rocket.reticle.gameObject);
+    }
     public void Cancel() {
         foreach(var r in rockets) Release(r); rockets.Clear();
         if(owner!=null) { owner.BarrageActive=false; owner.BarragePending=false; }
