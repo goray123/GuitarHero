@@ -883,7 +883,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 901300012, guid: 1cd035338f359f142b6a4fa497831bec, type: 3}
       propertyPath: damagePopupRise
-      value: 28
+      value: 52
       objectReference: {fileID: 0}
     - target: {fileID: 901300020, guid: 1cd035338f359f142b6a4fa497831bec, type: 3}
       propertyPath: m_AnchoredPosition.x
