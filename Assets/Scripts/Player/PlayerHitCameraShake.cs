@@ -80,7 +80,7 @@ public class PlayerHitCameraShake : MonoBehaviour
             perpendicular * (Mathf.Sin(t * Mathf.PI * 7f) * 0.2f)) * (amplitude * (1f - t) * (1f - t));
         appliedOffset = offset;
         cameraTransform.localPosition += appliedOffset;
-        elapsed += Time.unscaledDeltaTime;
+        if (!BossPauseMenu.IsPaused) elapsed += Time.unscaledDeltaTime;
         if (elapsed >= lifetime) amplitude = 0f;
     }
 

@@ -11,7 +11,7 @@ public class PlayerHealth : Damageable
     public override float RemainingHealth => CurrentHealth;
     public float MaxHealth => Mathf.Max(1f, maxHealth);
     public bool IsDead => CurrentHealth <= 0f;
-    public bool IsInvulnerable => Time.unscaledTimeAsDouble < invulnerableUntil;
+    public bool IsInvulnerable => BossPauseMenu.Realtime < invulnerableUntil;
 
     public event System.Action<AttackHit> Damaged;
 
@@ -57,7 +57,7 @@ public class PlayerHealth : Damageable
     public override bool TryTakeDamage(AttackHit hit)
     {
         float damage = hit.Damage;
-        if (!isActiveAndEnabled || IsDead || IsInvulnerable || (movement != null && movement.IsEnhancedSliding) ||
+        if (!isActiveAndEnabled || BossPauseMenu.IsPaused || IsDead || IsInvulnerable || (movement != null && movement.IsEnhancedSliding) ||
             damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage))
             return false;
         if (guitarSpin != null) damage *= guitarSpin.DamageTakenMultiplier;
@@ -65,7 +65,7 @@ public class PlayerHealth : Damageable
         if (remainingHealth == CurrentHealth) return false;
         CurrentHealth = remainingHealth;
         // Set protection before publishing the hit so simultaneous contacts cannot deal damage twice.
-        invulnerableUntil = Time.unscaledTimeAsDouble + Mathf.Max(0f, invulnerabilityDuration);
+        invulnerableUntil = BossPauseMenu.Realtime + Mathf.Max(0f, invulnerabilityDuration);
         HealthChanged?.Invoke();
         Damaged?.Invoke(new AttackHit(damage, hit.Point, hit.DisplayPoint, hit.Direction, hit.ComboStep, hit.Source));
         if (IsDead && movement != null && Application.isPlaying)

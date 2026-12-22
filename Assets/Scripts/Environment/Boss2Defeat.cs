@@ -22,7 +22,7 @@ public partial class Boss2Encounter
     {
         hitsTaken = 0;
         jumped = false;
-        combatStartedAt = Time.realtimeSinceStartupAsDouble;
+        combatStartedAt = BossPauseMenu.Realtime;
     }
 
     private void OnJumped()
@@ -40,7 +40,7 @@ public partial class Boss2Encounter
         if (CurrentPhase != Phase.Combat || playerHealth.IsDead) return;
 
         CurrentPhase = Phase.Defeat;
-        double clearTime = Time.realtimeSinceStartupAsDouble - combatStartedAt;
+        double clearTime = BossPauseMenu.Realtime - combatStartedAt;
         BossStars stars = BossStars.None;
         if (clearTime <= 180d) stars |= BossStars.FastClear;
         if (hitsTaken <= 3) stars |= BossStars.LowHits;

@@ -37,6 +37,7 @@ public partial class Boss2Encounter : MonoBehaviour
             view.transform.position = WarmupCameraPosition();
         playerHealth.Damaged += OnPlayerDamaged;
         playerHealth.Died += OnPlayerDied;
+        gameObject.AddComponent<BossPauseMenu>().Initialize(playerHealth, () => CurrentPhase == Phase.Combat);
         player.Jumped += OnJumped;
         boss.Defeated += OnBossDefeated;
         boss.SetEncounterVisibility(false, false);

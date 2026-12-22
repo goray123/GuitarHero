@@ -67,12 +67,15 @@ public static class LobbyValidation
         var framing = follow.HorizontalBounds;
         float verticalHalfSize = Camera.main.orthographicSize;
         float widestHalfSize = verticalHalfSize * 2560f / 1080f;
-        Check(AssetDatabase.GetAssetPath(backdrop.sprite) == "Assets/Environment/Lobby/WorkshopBackdrop.png" &&
+        Check(AssetDatabase.GetAssetPath(backdrop.sprite) == "Assets/Environment/Lobby/DistortionHideoutBackdrop.png" &&
             backdrop.bounds.min.x <= framing.x + .01f && backdrop.bounds.max.x >= framing.y - .01f &&
             backdrop.bounds.size.x >= widestHalfSize * 2f &&
             backdrop.bounds.min.y < follow.transform.position.y - verticalHalfSize &&
             backdrop.bounds.max.y > follow.transform.position.y + verticalHalfSize,
-            "Workshop art covers all camera positions through 2560x1080");
+            "Hideout art covers all camera positions through 2560x1080");
+        // 그림의 노란 보행선은 상단에서 573픽셀 아래에 있다.
+        float backdropFloorY = backdrop.bounds.max.y - backdrop.bounds.size.y * (573f / 819f);
+        Check(Mathf.Abs(backdropFloorY - floorY) < 0.02f, "Hideout art aligns with the existing walkable floor");
         Check(Mathf.Abs(player.GetComponent<BoxCollider2D>().bounds.min.y - floorY) < 0.03f &&
             Mathf.Abs(dummy.GetComponent<BoxCollider2D>().bounds.min.y - floorY) < 0.03f,
             "Player and dummy stand at floor height");
