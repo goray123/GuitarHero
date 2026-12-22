@@ -20,6 +20,7 @@ public sealed class NpcDialogue : MonoBehaviour
     [Serializable]
     private sealed class Script
     {
+        public string greeting;
         public Line[] beforeFactory;
         public Line[] afterFactory;
         public Line[] afterConstruction;
@@ -73,7 +74,7 @@ public sealed class NpcDialogue : MonoBehaviour
         if (offersSkillMenu)
         {
             dialogue.speaker.text = npcName;
-            dialogue.body.gameObject.SetActive(false);
+            dialogue.body.text = script.greeting;
             dialogue.nextLabel.transform.parent.gameObject.SetActive(false);
             dialogue.FocusChoice(0);
         }
@@ -115,8 +116,8 @@ public sealed class NpcDialogue : MonoBehaviour
             Close();
         else if (choices != null && choices[0].gameObject.activeInHierarchy)
         {
-            if (keyboard.upArrowKey.wasPressedThisFrame) FocusChoice(0);
-            if (keyboard.downArrowKey.wasPressedThisFrame) FocusChoice(1);
+            if (keyboard.leftArrowKey.wasPressedThisFrame) FocusChoice(0);
+            if (keyboard.rightArrowKey.wasPressedThisFrame) FocusChoice(1);
             if (confirm) Choose(selectedChoice);
         }
         else if (confirm)
@@ -145,7 +146,6 @@ public sealed class NpcDialogue : MonoBehaviour
 
         foreach (var choice in choices)
             choice.transform.parent.gameObject.SetActive(false);
-        body.gameObject.SetActive(true);
         nextLabel.transform.parent.gameObject.SetActive(true);
         ShowLine();
     }
@@ -212,7 +212,8 @@ public sealed class NpcDialogue : MonoBehaviour
         }
 
         AddPanel("Backdrop", transform, Vector2.zero, Vector2.one, new Color32(8, 12, 20, 103));
-        var plate = AddPanel("Dialogue Box", transform, new Vector2(0.12f, 0f), new Vector2(0.88f, 0f), PanelColor);
+        var plate = AddPanel("Dialogue Box", transform, new Vector2(0.12f, 0f), new Vector2(0.88f, 0f),
+            new Color32(19, 25, 35, 224));
         plate.rectTransform.offsetMin = new Vector2(0f, 32f);
         plate.rectTransform.offsetMax = new Vector2(0f, 239f);
         var panel = plate.rectTransform;
@@ -229,28 +230,29 @@ public sealed class NpcDialogue : MonoBehaviour
         body.fontSizeMin = 19f;
         body.fontSizeMax = 27f;
 
-        AddButton("닫기  [Esc]", panel, font, Vector2.one, new Vector2(-151f, -57f),
+        AddButton("닫기  [Esc]", panel, font, Vector2.one, Vector2.one, new Vector2(-151f, -57f),
             new Vector2(-24f, -18f), new Color32(46, 57, 73, 255), TextColor, Close);
-        nextLabel = AddButton("", panel, font, Vector2.right, new Vector2(-171f, 13f),
+        nextLabel = AddButton("", panel, font, Vector2.right, Vector2.right, new Vector2(-171f, 13f),
             new Vector2(-24f, 52f), AccentColor, PanelColor, Advance);
 
         if (offersSkillMenu)
         {
             var buttonColor = new Color32(46, 57, 73, 255);
+            var center = new Vector2(0.5f, 0f);
             choices = new[]
             {
-                AddButton("로봇들에 대해 듣기", panel, font, Vector2.zero, new Vector2(25f, 77f),
-                    new Vector2(325f, 121f), buttonColor, TextColor, () => Choose(0)),
-                AddButton("연주스킬교체", panel, font, Vector2.zero, new Vector2(25f, 25f),
-                    new Vector2(325f, 69f), buttonColor, TextColor, () => Choose(1))
+                AddButton("로봇들에 대해 듣기", panel, font, Vector2.zero, center, new Vector2(25f, 14f),
+                    new Vector2(-6f, 52f), buttonColor, TextColor, () => Choose(0)),
+                AddButton("연주스킬교체", panel, font, center, Vector2.right, new Vector2(6f, 14f),
+                    new Vector2(-25f, 52f), buttonColor, TextColor, () => Choose(1))
             };
         }
     }
 
-    private static TMP_Text AddButton(string label, Transform parent, TMP_FontAsset font, Vector2 anchor,
-        Vector2 min, Vector2 max, Color background, Color foreground, UnityEngine.Events.UnityAction clicked)
+    private static TMP_Text AddButton(string label, Transform parent, TMP_FontAsset font, Vector2 anchorMin,
+        Vector2 anchorMax, Vector2 min, Vector2 max, Color background, Color foreground, UnityEngine.Events.UnityAction clicked)
     {
-        var image = AddPanel(string.IsNullOrEmpty(label) ? "Next Button" : label, parent, anchor, anchor, background);
+        var image = AddPanel(string.IsNullOrEmpty(label) ? "Next Button" : label, parent, anchorMin, anchorMax, background);
         image.rectTransform.offsetMin = min;
         image.rectTransform.offsetMax = max;
         image.raycastTarget = true;

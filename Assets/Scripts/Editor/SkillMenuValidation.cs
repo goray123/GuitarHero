@@ -156,11 +156,40 @@ public static class SkillMenuValidation
         Check(dialogue != null && EffectorMenu.BlocksWorldInput && !EffectorMenu.IsOpen,
             "Leader opens dialogue choices and pauses world input");
         var box = dialogue.transform.Find("Dialogue Box");
-        Check(box.Find("로봇들에 대해 듣기").GetSiblingIndex() < box.Find("연주스킬교체").GetSiblingIndex(),
-            "Robot briefing is the first choice and skills is the second");
+        var left = box.Find("로봇들에 대해 듣기");
+        var right = box.Find("연주스킬교체");
+        var greeting = box.GetComponentsInChildren<TMP_Text>().Single(x => x.text == "무슨 일이야? 필요한 게 있으면 말해.");
+        Canvas.ForceUpdateCanvases();
+        var leftBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(box, left);
+        var rightBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(box, right);
+        var greetingBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(box, greeting.rectTransform);
+        Check(leftBounds.max.x < rightBounds.min.x && Mathf.Approximately(leftBounds.center.y, rightBounds.center.y) &&
+            greetingBounds.min.y > leftBounds.max.y, "Leader greeting appears above two side-by-side choices");
+        Check(box.GetComponent<Image>().color.a is > 0f and < 1f, "Dialogue panel is translucent");
         await NextFrame();
         box.Find(option).GetComponent<Button>().onClick.Invoke();
         await NextFrame();
+    }
+
+    private static void StationSigns(PlayerMovement player)
+    {
+        var start = player.transform.position;
+        try
+        {
+            foreach (var station in Object.FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.None))
+            {
+                var sign = station.transform.Find("Station Sign");
+                Check(sign.GetComponentInChildren<TMP_Text>(true).color == Color.white &&
+                    sign.GetComponentsInChildren<Image>(true).Length == 0, "Station name is white text with no background");
+                player.transform.position = station.GetComponent<BoxCollider2D>().bounds.center;
+                Call(station, "Update");
+                Check(sign.gameObject.activeInHierarchy, "Station sign appears in interaction range");
+                player.transform.position = start + Vector3.up * 100f;
+                Call(station, "Update");
+                Check(!sign.gameObject.activeInHierarchy, "Station sign disappears outside interaction range");
+            }
+        }
+        finally { player.transform.position = start; }
     }
 
     private static async void RunChecks()
@@ -177,6 +206,7 @@ public static class SkillMenuValidation
             Check(!SkillEquipment.TryEquip(-1) && !SkillEquipment.TryEquip(SkillEquipment.SkillCount), "Invalid skill IDs are rejected");
             float scale = Time.timeScale;
             var player = Object.FindFirstObjectByType<PlayerMovement>();
+            StationSigns(player);
             bool enabled = player.enabled;
             var menus = Object.FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             var sceneMenu = menus.First(x => x.IsSkillMenu);

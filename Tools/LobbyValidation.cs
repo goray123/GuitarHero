@@ -38,7 +38,7 @@ public static class LobbyValidation
             var settings = new SerializedObject(zones[i]);
             var area = zones[i].GetComponent<BoxCollider2D>();
             var art = zones[i].GetComponentInChildren<SpriteRenderer>();
-            var sign = zones[i].GetComponentInChildren<TMP_Text>();
+            var sign = zones[i].GetComponentInChildren<TMP_Text>(true);
             string name = settings.FindProperty("interactionName").stringValue;
             Check(area.isTrigger && sign != null && sign.text == name, "Each clickable station has a matching label and does not block movement");
             Check(art != null && art.sprite != null && AssetDatabase.GetAssetPath(art.sprite) == "Assets/Environment/Lobby/WorkshopStations.png" &&

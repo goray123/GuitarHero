@@ -17,6 +17,7 @@ public class LobbyInteraction : MonoBehaviour
     [Tooltip("상호작용 구역 바깥에서도 E키를 사용할 수 있는 거리")]
     [SerializeField, Min(0f)] private float interactionPadding = 0.35f;
     [SerializeField] private Vector2 keyPromptOffset = new Vector2(-1.03f, 0.9f);
+    [SerializeField] private GameObject stationSign;
     [SerializeField] private TextAsset dialogue;
 
     private BoxCollider2D clickArea;
@@ -38,7 +39,9 @@ public class LobbyInteraction : MonoBehaviour
     private void Update()
     {
         bool blocked = EffectorMenu.BlocksWorldInput;
-        bool nearby = HasKeyboardInteraction && IsPlayerNearby && !blocked && IsNearestInteraction();
+        bool inRange = IsPlayerNearby;
+        if (stationSign != null) stationSign.SetActive(inRange);
+        bool nearby = HasKeyboardInteraction && inRange && !blocked && IsNearestInteraction();
         if (keyPrompt != null) keyPrompt.SetActive(nearby);
         if (blocked) return;
         var keyboard = Keyboard.current;
@@ -65,6 +68,7 @@ public class LobbyInteraction : MonoBehaviour
 
     private void OnDisable()
     {
+        if (stationSign != null) stationSign.SetActive(false);
         if (keyPrompt != null) keyPrompt.SetActive(false);
     }
 
