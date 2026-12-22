@@ -52,9 +52,11 @@ public static class LobbyValidation
                 (settings.FindProperty("allowEKey").boolValue || settings.FindProperty("opensSkillMenu").boolValue || settings.FindProperty("opensEffectorMenu").boolValue),
                 "Lobby interactions use nearby E and pointer input");
         }
-        Check(EditorBuildSettings.scenes[0].path == "Assets/Scenes/Lobby.unity" &&
-            EditorBuildSettings.scenes.Any(x => x.enabled && x.path == "Assets/Scenes/Boss01_Arena.unity"),
-            "Build starts in lobby and includes boss arena");
+        var enabledScenes = EditorBuildSettings.scenes.Where(x => x.enabled).ToArray();
+        Check(enabledScenes.Length >= 2 && enabledScenes[0].path == "Assets/Scenes/Opening.unity" &&
+            enabledScenes[1].path == "Assets/Scenes/Lobby.unity" &&
+            enabledScenes.Any(x => x.path == "Assets/Scenes/Boss01_Arena.unity"),
+            "Build starts at the opening and includes the lobby and boss arena");
         var follow = Object.FindFirstObjectByType<CityCameraFollow>();
         var cameraSettings = new SerializedObject(follow);
         Check(cameraSettings.FindProperty("target").objectReferenceValue == player.transform &&
