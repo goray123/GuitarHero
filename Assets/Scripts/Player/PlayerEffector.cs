@@ -57,8 +57,10 @@ public class PlayerEffector : MonoBehaviour
         action.performed += ToggleLabOverdrive;
     }
 
-    private static void ToggleLabOverdrive(InputAction.CallbackContext context) =>
-        LabOverdriveEnabled = !LabOverdriveEnabled;
+    private static void ToggleLabOverdrive(InputAction.CallbackContext context)
+    {
+        if (!BossPauseMenu.IsPaused) LabOverdriveEnabled = !LabOverdriveEnabled;
+    }
 
     // 실제 시작 시에만 호출해 쿨타임 중 입력이나 거절된 시전을 세지 않는다.
     public bool RegisterSkillUse()

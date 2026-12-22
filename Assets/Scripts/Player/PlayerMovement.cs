@@ -195,12 +195,14 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnJump(InputAction.CallbackContext context)
     {
+        if (BossPauseMenu.IsPaused) return;
         if (!isSliding && !IsAttacking && !IsUsingSkill)
             jumpRequested = true;
     }
 
     private void OnSlide(InputAction.CallbackContext context)
     {
+        if (BossPauseMenu.IsPaused) return;
         // 공중에서 누른 입력은 키를 누르고 있는 동안만 보관
         if (!isSliding && !IsUsingSkill)
             slideRequested = true;
@@ -208,6 +210,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnJumpReleased(InputAction.CallbackContext context)
     {
+        if (BossPauseMenu.IsPaused && !isJumping && !jumpRequested) return;
         if (!jumpCutRequested) releasedHoldTime = (float)context.duration;
         jumpCutRequested = true;
     }
@@ -220,6 +223,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnResetSkillCooldowns(InputAction.CallbackContext context)
     {
+        if (BossPauseMenu.IsPaused) return;
         nextSlideTime = 0f;
         if (chordStrike != null) chordStrike.ResetCooldowns();
         if (guitarSpin != null) guitarSpin.ResetCooldown();
@@ -228,7 +232,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (playerActions == null)
+        if (playerActions == null || BossPauseMenu.IsPaused)
             return;
 
         // Input Action으로 좌우 이동 입력 확인

@@ -55,18 +55,18 @@ public class PlayerHitStop : MonoBehaviour
             if (slowing)
             {
                 slowing = false;
-                resumeAt = Time.realtimeSinceStartupAsDouble + duration;
+                resumeAt = BossPauseMenu.Realtime + duration;
                 Time.timeScale = 0f;
                 return;
             }
             // Damage can extend an attack's hitstop without taking a second time-scale lock.
-            if (extend) resumeAt = System.Math.Max(resumeAt, Time.realtimeSinceStartupAsDouble + duration);
+            if (extend) resumeAt = System.Math.Max(resumeAt, BossPauseMenu.Realtime + duration);
             return;
         }
         if (Time.timeScale <= 0f) return;
 
         previousTimeScale = Time.timeScale;
-        resumeAt = Time.realtimeSinceStartupAsDouble + duration;
+        resumeAt = BossPauseMenu.Realtime + duration;
         isStopped = true;
         Time.timeScale = 0f;
     }
@@ -76,7 +76,7 @@ public class PlayerHitStop : MonoBehaviour
         if (isStopped || Time.timeScale <= 0f || duration <= 0f || scale <= 0f || scale >= 1f ||
             float.IsNaN(duration) || float.IsInfinity(duration) || float.IsNaN(scale)) return;
         previousTimeScale = Time.timeScale;
-        resumeAt = Time.realtimeSinceStartupAsDouble + duration;
+        resumeAt = BossPauseMenu.Realtime + duration;
         isStopped = slowing = true;
         Time.timeScale = previousTimeScale * scale;
     }
@@ -89,7 +89,7 @@ public class PlayerHitStop : MonoBehaviour
     private void Update()
     {
         // 게임 시간이 멈춰 있어도 실제 시간으로 복구
-        if (isStopped && Time.realtimeSinceStartupAsDouble >= resumeAt)
+        if (isStopped && !BossPauseMenu.IsPaused && BossPauseMenu.Realtime >= resumeAt)
             RestoreTime();
     }
 

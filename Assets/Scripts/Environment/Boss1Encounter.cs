@@ -53,6 +53,7 @@ public class Boss1Encounter : MonoBehaviour
         {
             playerHealth.Damaged += OnPlayerDamaged;
             playerHealth.Died += OnPlayerDied;
+            gameObject.AddComponent<BossPauseMenu>().Initialize(playerHealth, () => CurrentPhase == Phase.Combat);
         }
         approachCameraBounds = cameraFollow.HorizontalBounds;
         presentation = GetComponent<Boss1EntrancePresentation>();
@@ -69,7 +70,7 @@ public class Boss1Encounter : MonoBehaviour
     {
         if (CurrentPhase != Phase.Combat) return;
         CurrentPhase = Phase.Defeat;
-        double clearTime = Time.realtimeSinceStartupAsDouble - combatStartedAt;
+        double clearTime = BossPauseMenu.Realtime - combatStartedAt;
         BossStars stars = EvaluateStars(clearTime, bossHits, tookMissileHit);
         BossProgress.MarkCleared(gameObject.scene.name, stars);
         StopAllCoroutines();
@@ -161,7 +162,7 @@ public class Boss1Encounter : MonoBehaviour
         Restore(combat, combatEnabled);
         controls = combat = null;
         seenEntrances.Add(boss.DisplayName);
-        combatStartedAt = Time.realtimeSinceStartupAsDouble;
+        combatStartedAt = BossPauseMenu.Realtime;
         bossHits = 0;
         tookMissileHit = false;
         CurrentPhase = Phase.Combat;

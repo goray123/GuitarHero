@@ -116,9 +116,9 @@ public class PlayerGuitarSpin : MonoBehaviour
     }
     private void OnReleased(InputAction.CallbackContext context)
     {
-        if (context.action == spinAction) StopSpin(Time.time);
+        if (context.action == spinAction && !BossPauseMenu.IsPaused) StopSpin(Time.time);
     }
-    private void OnApplicationFocus(bool focused) { if (!focused) StopSpin(Time.time); }
+    private void OnApplicationFocus(bool focused) { if (!focused && !BossPauseMenu.IsPaused) StopSpin(Time.time); }
     private void OnDamaged(AttackHit hit) { if (health.IsDead) StopSpin(Time.time); }
 
     private bool CanBegin(float currentTime) => SkillEquipment.IsEquipped(SkillEquipment.GuitarSpin) &&

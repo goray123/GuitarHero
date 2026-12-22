@@ -223,7 +223,7 @@ public class PlayerAttack : MonoBehaviour
 
     private void OnAttack(InputAction.CallbackContext context)
     {
-        if (IsSliding || IsUsingSkill || attackRequested)
+        if (BossPauseMenu.IsPaused || IsSliding || IsUsingSkill || attackRequested)
             return;
         bool inHitStop = hitStop != null && hitStop.IsStopped;
         // 메뉴 일시정지와 명중 히트스탑을 구분. 예약은 한 번만 보관.
