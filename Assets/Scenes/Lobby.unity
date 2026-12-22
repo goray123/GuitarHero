@@ -986,6 +986,7 @@ MonoBehaviour:
   allowEKey: 0
   interactionPadding: 0.35
   keyPromptOffset: {x: 0, y: 1.52}
+  dialogue: {fileID: 4900000, guid: 89df14f47af9463cbb6f26009032dfa2, type: 3}
 --- !u!1 &397763537
 GameObject:
   m_ObjectHideFlags: 0

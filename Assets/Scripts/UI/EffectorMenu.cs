@@ -76,7 +76,7 @@ public class EffectorMenu : MonoBehaviour
     public static bool IsOpen => instance != null;
     public bool IsSkillMenu => isSkillMenu;
     public bool IsBossMenu => isBossMenu;
-    public static bool BlocksWorldInput => IsOpen || closedFrame == Time.frameCount;
+    public static bool BlocksWorldInput => IsOpen || closedFrame == Time.frameCount || NpcDialogue.BlocksWorldInput;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { instance = null; closedFrame = -1; }
