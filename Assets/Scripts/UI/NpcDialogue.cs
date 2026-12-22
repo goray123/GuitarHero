@@ -41,6 +41,9 @@ public sealed class NpcDialogue : MonoBehaviour
     private int inputFrame;
     private float previousTimeScale;
     private TMP_Text speaker, body, nextLabel;
+    private TMP_Text[] choices;
+    private int selectedChoice;
+    private bool openingSkills;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -49,7 +52,7 @@ public sealed class NpcDialogue : MonoBehaviour
         closedFrame = -1;
     }
 
-    public static bool TryOpen(TextAsset source, PlayerMovement player)
+    public static bool TryOpen(TextAsset source, PlayerMovement player, string npcName, bool offersSkillMenu)
     {
         if (source == null || player == null || EffectorMenu.BlocksWorldInput) return false;
 
@@ -65,9 +68,17 @@ public sealed class NpcDialogue : MonoBehaviour
 
         var root = new GameObject("NPC Dialogue", typeof(RectTransform));
         var dialogue = root.AddComponent<NpcDialogue>();
-        dialogue.Build(font);
+        dialogue.Build(font, offersSkillMenu);
         dialogue.lines = conversation;
-        dialogue.ShowLine();
+        if (offersSkillMenu)
+        {
+            dialogue.speaker.text = npcName;
+            dialogue.body.gameObject.SetActive(false);
+            dialogue.nextLabel.transform.parent.gameObject.SetActive(false);
+            dialogue.FocusChoice(0);
+        }
+        else
+            dialogue.ShowLine();
         dialogue.inputFrame = Time.frameCount;
         current = dialogue;
         dialogue.PausePlayer(player);
@@ -98,11 +109,53 @@ public sealed class NpcDialogue : MonoBehaviour
     {
         var keyboard = Keyboard.current;
         if (keyboard == null || inputFrame == Time.frameCount) return;
+        bool confirm = keyboard.eKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame ||
+                       keyboard.numpadEnterKey.wasPressedThisFrame;
         if (keyboard.escapeKey.wasPressedThisFrame)
             Close();
-        else if (keyboard.fKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame ||
-                 keyboard.numpadEnterKey.wasPressedThisFrame)
+        else if (choices != null && choices[0].gameObject.activeInHierarchy)
+        {
+            if (keyboard.upArrowKey.wasPressedThisFrame) FocusChoice(0);
+            if (keyboard.downArrowKey.wasPressedThisFrame) FocusChoice(1);
+            if (confirm) Choose(selectedChoice);
+        }
+        else if (confirm)
             Advance();
+    }
+
+    private void FocusChoice(int index)
+    {
+        selectedChoice = index;
+        for (int i = 0; i < choices.Length; i++)
+        {
+            choices[i].color = i == index ? PanelColor : TextColor;
+            choices[i].GetComponentInParent<Image>().color = i == index ? AccentColor : new Color32(46, 57, 73, 255);
+        }
+    }
+
+    private void Choose(int index)
+    {
+        if (inputFrame == Time.frameCount) return;
+        inputFrame = Time.frameCount;
+        if (index == 1)
+        {
+            openingSkills = true;
+            return;
+        }
+
+        foreach (var choice in choices)
+            choice.transform.parent.gameObject.SetActive(false);
+        body.gameObject.SetActive(true);
+        nextLabel.transform.parent.gameObject.SetActive(true);
+        ShowLine();
+    }
+
+    private void LateUpdate()
+    {
+        if (!openingSkills) return;
+        // UI 입력 처리가 끝난 뒤 대화의 일시정지를 장비 메뉴에 넘긴다.
+        Close();
+        EffectorMenu.ShowSkills();
     }
 
     private void Advance()
@@ -121,7 +174,7 @@ public sealed class NpcDialogue : MonoBehaviour
         speaker.text = line.speaker;
         speaker.color = line.speaker == "주인공" ? new Color32(143, 218, 221, 255) : AccentColor;
         body.text = line.text;
-        nextLabel.text = lineIndex == lines.Length - 1 ? "마치기  [F]" : "다음  [F]";
+        nextLabel.text = lineIndex == lines.Length - 1 ? "마치기  [E]" : "다음  [E]";
     }
 
     private void Close()
@@ -134,7 +187,7 @@ public sealed class NpcDialogue : MonoBehaviour
     {
         if (current != this) return;
         current = null;
-        closedFrame = Time.frameCount;
+        if (!openingSkills) closedFrame = Time.frameCount;
         Time.timeScale = previousTimeScale;
         foreach (var behaviour in suspended)
             if (behaviour != null) behaviour.enabled = true;
@@ -142,27 +195,7 @@ public sealed class NpcDialogue : MonoBehaviour
         if (ownedEventSystem != null) Destroy(ownedEventSystem);
     }
 
-    public static RectTransform CreatePrompt(Transform parent, Vector2 offset)
-    {
-        var root = new GameObject("Dialogue Prompt", typeof(RectTransform), typeof(Canvas));
-        var rect = (RectTransform)root.transform;
-        rect.SetParent(parent, false);
-        rect.localPosition = offset;
-        rect.localScale = Vector3.one * 0.01f;
-        rect.sizeDelta = new Vector2(96f, 38f);
-        var canvas = root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.overrideSorting = true;
-        canvas.sortingOrder = 30;
-
-        AddPanel("Plate", rect, Vector2.zero, Vector2.one, PanelColor);
-        AddText("F 대화", rect, Resources.Load<TMP_FontAsset>(FontResource), 21f, AccentColor,
-            TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        root.SetActive(false);
-        return rect;
-    }
-
-    private void Build(TMP_FontAsset font)
+    private void Build(TMP_FontAsset font, bool offersSkillMenu)
     {
         var canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -200,12 +233,24 @@ public sealed class NpcDialogue : MonoBehaviour
             new Vector2(-24f, -18f), new Color32(46, 57, 73, 255), TextColor, Close);
         nextLabel = AddButton("", panel, font, Vector2.right, new Vector2(-171f, 13f),
             new Vector2(-24f, 52f), AccentColor, PanelColor, Advance);
+
+        if (offersSkillMenu)
+        {
+            var buttonColor = new Color32(46, 57, 73, 255);
+            choices = new[]
+            {
+                AddButton("로봇들에 대해 듣기", panel, font, Vector2.zero, new Vector2(25f, 77f),
+                    new Vector2(325f, 121f), buttonColor, TextColor, () => Choose(0)),
+                AddButton("연주스킬교체", panel, font, Vector2.zero, new Vector2(25f, 25f),
+                    new Vector2(325f, 69f), buttonColor, TextColor, () => Choose(1))
+            };
+        }
     }
 
     private static TMP_Text AddButton(string label, Transform parent, TMP_FontAsset font, Vector2 anchor,
         Vector2 min, Vector2 max, Color background, Color foreground, UnityEngine.Events.UnityAction clicked)
     {
-        var image = AddPanel(string.IsNullOrEmpty(label) ? "Next Button" : "Close Button", parent, anchor, anchor, background);
+        var image = AddPanel(string.IsNullOrEmpty(label) ? "Next Button" : label, parent, anchor, anchor, background);
         image.rectTransform.offsetMin = min;
         image.rectTransform.offsetMax = max;
         image.raycastTarget = true;

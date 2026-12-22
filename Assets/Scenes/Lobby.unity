@@ -251,7 +251,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC5F0\uC8FC \uC2A4\uD0AC \uAD50\uCCB4"
+  m_text: "\uB9AC\uB354"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: efbc730b355fa614db247798f98d99ca, type: 2}
   m_sharedMaterial: {fileID: 7914778579104071933, guid: efbc730b355fa614db247798f98d99ca, type: 2}
@@ -525,7 +525,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 313c36959558e2349ba5e0e7a1236f29, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyInteraction
-  interactionName: "\uC774\uD399\uD130 \uAD50\uCCB4"
+  interactionName: "\uD398\uB2EC \uAE30\uC0AC"
   sceneToLoad: 
   allowUpArrow: 0
   opensEffectorMenu: 1
@@ -713,7 +713,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC774\uD399\uD130 \uAD50\uCCB4"
+  m_text: "\uD398\uB2EC \uAE30\uC0AC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: efbc730b355fa614db247798f98d99ca, type: 2}
   m_sharedMaterial: {fileID: 7914778579104071933, guid: efbc730b355fa614db247798f98d99ca, type: 2}
@@ -977,7 +977,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 313c36959558e2349ba5e0e7a1236f29, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyInteraction
-  interactionName: "\uC5F0\uC8FC \uC2A4\uD0AC \uAD50\uCCB4"
+  interactionName: "\uB9AC\uB354"
   sceneToLoad: 
   allowUpArrow: 0
   opensEffectorMenu: 0
@@ -2357,7 +2357,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC758\uB8B0 \uAC8C\uC2DC\uD310"
+  m_text: "\uC758\uB8B0\uAC8C\uC2DC\uD310"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: efbc730b355fa614db247798f98d99ca, type: 2}
   m_sharedMaterial: {fileID: 7914778579104071933, guid: efbc730b355fa614db247798f98d99ca, type: 2}
@@ -2591,7 +2591,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 313c36959558e2349ba5e0e7a1236f29, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyInteraction
-  interactionName: "\uC758\uB8B0 \uAC8C\uC2DC\uD310"
+  interactionName: "\uC758\uB8B0\uAC8C\uC2DC\uD310"
   sceneToLoad: Boss01_Arena
   allowUpArrow: 0
   opensEffectorMenu: 0

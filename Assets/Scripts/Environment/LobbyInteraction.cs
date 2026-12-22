@@ -23,7 +23,6 @@ public class LobbyInteraction : MonoBehaviour
     private PlayerMovement player;
     private bool transitioning;
     private GameObject keyPrompt;
-    private RectTransform dialoguePrompt;
     private bool HasKeyboardInteraction => opensEffectorMenu || opensSkillMenu || opensBossMenu || allowEKey || dialogue != null;
     public bool IsPlayerNearby => player != null && clickArea != null &&
         clickArea.bounds.SqrDistance(player.transform.position) <= interactionPadding * interactionPadding;
@@ -32,10 +31,8 @@ public class LobbyInteraction : MonoBehaviour
     {
         clickArea = GetComponent<BoxCollider2D>();
         player = FindFirstObjectByType<PlayerMovement>();
-        if (opensEffectorMenu || opensSkillMenu || opensBossMenu || allowEKey)
+        if (HasKeyboardInteraction)
             keyPrompt = LobbyKeyPrompt.Create(transform, keyPromptOffset);
-        if (dialogue != null)
-            dialoguePrompt = NpcDialogue.CreatePrompt(transform, keyPromptOffset + new Vector2(0.79f, 0f));
     }
 
     private void Update()
@@ -43,15 +40,9 @@ public class LobbyInteraction : MonoBehaviour
         bool blocked = EffectorMenu.BlocksWorldInput;
         bool nearby = HasKeyboardInteraction && IsPlayerNearby && !blocked && IsNearestInteraction();
         if (keyPrompt != null) keyPrompt.SetActive(nearby);
-        if (dialoguePrompt != null) dialoguePrompt.gameObject.SetActive(nearby);
         if (blocked) return;
         var keyboard = Keyboard.current;
-        if (nearby && dialogue != null && keyboard != null && keyboard.fKey.wasPressedThisFrame)
-        {
-            OpenDialogue();
-            return;
-        }
-        if (nearby && keyPrompt != null && keyboard != null && keyboard.eKey.wasPressedThisFrame)
+        if (nearby && keyboard != null && keyboard.eKey.wasPressedThisFrame)
         {
             Interact();
             if (keyPrompt != null) keyPrompt.SetActive(false);
@@ -68,26 +59,12 @@ public class LobbyInteraction : MonoBehaviour
         if (pointer == null || !pointer.press.wasPressedThisFrame) return;
         Camera viewCamera = Camera.main;
         if (viewCamera == null || !viewCamera.pixelRect.Contains(pointer.position.ReadValue())) return;
-        if (nearby && dialoguePrompt != null &&
-            RectTransformUtility.RectangleContainsScreenPoint(dialoguePrompt, pointer.position.ReadValue(), viewCamera))
-        {
-            OpenDialogue();
-            return;
-        }
         Vector2 point = viewCamera.ScreenToWorldPoint(pointer.position.ReadValue());
         if (clickArea.OverlapPoint(point)) Interact();
     }
 
     private void OnDisable()
     {
-        if (keyPrompt != null) keyPrompt.SetActive(false);
-        if (dialoguePrompt != null) dialoguePrompt.gameObject.SetActive(false);
-    }
-
-    private void OpenDialogue()
-    {
-        if (!NpcDialogue.TryOpen(dialogue, player)) return;
-        dialoguePrompt.gameObject.SetActive(false);
         if (keyPrompt != null) keyPrompt.SetActive(false);
     }
 
@@ -106,6 +83,12 @@ public class LobbyInteraction : MonoBehaviour
     public void Interact()
     {
         if (transitioning || EffectorMenu.BlocksWorldInput) return;
+        if (dialogue != null)
+        {
+            if (NpcDialogue.TryOpen(dialogue, player, interactionName, opensSkillMenu) && keyPrompt != null)
+                keyPrompt.SetActive(false);
+            return;
+        }
         if (opensBossMenu) { EffectorMenu.ShowBosses(); return; }
         if (opensSkillMenu) { EffectorMenu.ShowSkills(); return; }
         if (opensEffectorMenu) { EffectorMenu.Show(); return; }

@@ -149,6 +149,20 @@ public static class SkillMenuValidation
     private static void Submit() => ExecuteEvents.Execute(EventSystem.current.currentSelectedGameObject,
         new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
 
+    private static async Task ChooseLeaderOption(LobbyInteraction leader, string option)
+    {
+        leader.Interact();
+        var dialogue = Object.FindFirstObjectByType<NpcDialogue>();
+        Check(dialogue != null && EffectorMenu.BlocksWorldInput && !EffectorMenu.IsOpen,
+            "Leader opens dialogue choices and pauses world input");
+        var box = dialogue.transform.Find("Dialogue Box");
+        Check(box.Find("로봇들에 대해 듣기").GetSiblingIndex() < box.Find("연주스킬교체").GetSiblingIndex(),
+            "Robot briefing is the first choice and skills is the second");
+        await NextFrame();
+        box.Find(option).GetComponent<Button>().onClick.Invoke();
+        await NextFrame();
+    }
+
     private static async void RunChecks()
     {
         var previousSkills = SessionValidation.GetSkills();
@@ -167,7 +181,14 @@ public static class SkillMenuValidation
             var menus = Object.FindObjectsByType<EffectorMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             var sceneMenu = menus.First(x => x.IsSkillMenu);
             var zone = Object.FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.None).First(x => x.name == "연주 스킬 교체 구역");
-            zone.Interact();
+            await ChooseLeaderOption(zone, "로봇들에 대해 듣기");
+            var briefing = Object.FindFirstObjectByType<NpcDialogue>();
+            Check(briefing != null && !EffectorMenu.IsOpen &&
+                briefing.GetComponentsInChildren<TMP_Text>().Any(x => x.text == "다음  [E]"),
+                "First choice starts the robot briefing with E to advance");
+            Call(briefing, "Close");
+            await NextFrame();
+            await ChooseLeaderOption(zone, "연주스킬교체");
             menu = Object.FindObjectsByType<EffectorMenu>(FindObjectsSortMode.None).Single();
             Check(menu == sceneMenu && EffectorMenu.BlocksWorldInput, "NPC opens saved skill menu and blocks the world");
             Check(Time.timeScale == 0 && !player.enabled, "Menu pauses and suspends player controls");
@@ -208,7 +229,7 @@ public static class SkillMenuValidation
             Check(!EffectorMenu.IsOpen && !menu.gameObject.activeSelf && Time.timeScale == scale && player.enabled == enabled,
                 "Close keeps menu in hierarchy and restores pause and controls");
             await NextFrame();
-            zone.Interact();
+            await ChooseLeaderOption(zone, "연주스킬교체");
             Check(menu.gameObject.activeSelf && menu.transform.Find("SkillCount").GetComponent<TMP_Text>().text == "장착 스킬 2 / 2",
                 "Reopening restores both equipped skills");
             menu.Close();
@@ -224,9 +245,11 @@ public static class SkillMenuValidation
             Call(spin, "RequestSpin");
             Check(!Requested(spin) && !(bool)Call(spin, "CanBegin", Time.time), "Unequipped D is rejected at request and activation");
             SkillEquipment.TryEquip(2);
-            var effector = menus.First(x => !x.IsSkillMenu);
-            EffectorMenu.Show();
-            Check(effector.gameObject.activeSelf && !menu.gameObject.activeSelf, "Existing effector entry still opens its own menu");
+            var effector = menus.Single(x => !x.IsSkillMenu && !x.IsBossMenu);
+            var technician = Object.FindObjectsByType<LobbyInteraction>(FindObjectsSortMode.None)
+                .Single(x => x.name == "이펙터 교체 구역");
+            technician.Interact();
+            Check(effector.gameObject.activeSelf && !menu.gameObject.activeSelf, "Pedal technician opens the effector menu");
             Check(EventSystem.current.currentSelectedGameObject.name == "Delay", "Existing effector focus remains intact");
             effector.Close();
             await NextFrame();
