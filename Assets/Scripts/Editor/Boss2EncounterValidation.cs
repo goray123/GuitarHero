@@ -43,15 +43,12 @@ public static class Boss2EncounterValidation
         File.WriteAllText(Report, "");
         EditorSceneManager.OpenScene("Assets/Scenes/Lobby.unity");
         SessionState.SetBool(Pending, true);
-        EditorApplication.EnterPlaymode();
+        OpeningPlayMode.EnterCurrentSceneForValidation();
     }
 
     private static async void Validate()
     {
-        string clearKey = BossProgress.SaveKey(Arena);
-        string starsKey = BossProgress.StarsKey(Arena);
-        int previousClear = PlayerPrefs.GetInt(clearKey, -1);
-        int previousStars = PlayerPrefs.GetInt(starsKey, -1);
+        var restoreProgress = SessionValidation.IsolateBossProgress(Arena);
         bool success = false;
         var inputSettings = InputSystem.settings;
         var priorInputBehavior = inputSettings.editorInputBehaviorInPlayMode;
@@ -61,8 +58,6 @@ public static class Boss2EncounterValidation
         var keyboard = InputSystem.AddDevice<Keyboard>();
         try
         {
-            PlayerPrefs.DeleteKey(clearKey);
-            PlayerPrefs.DeleteKey(starsKey);
             await Until(() => Find<PlayerMovement>() != null);
             EffectorMenu.ShowBosses();
             var menu = Find<EffectorMenu>();
@@ -300,9 +295,7 @@ public static class Boss2EncounterValidation
             InputSystem.RemoveDevice(keyboard);
             inputSettings.editorInputBehaviorInPlayMode = priorInputBehavior;
             inputSettings.backgroundBehavior = priorBackgroundBehavior;
-            RestorePref(clearKey, previousClear);
-            RestorePref(starsKey, previousStars);
-            PlayerPrefs.Save();
+            restoreProgress();
             File.AppendAllText(Report, $"{passed} checks passed{Environment.NewLine}");
             if (Application.isBatchMode) EditorApplication.Exit(success ? 0 : 1);
             else EditorApplication.ExitPlaymode();
@@ -388,12 +381,6 @@ public static class Boss2EncounterValidation
             RenderTexture.ReleaseTemporary(render);
             Object.Destroy(image);
         }
-    }
-
-    private static void RestorePref(string key, int value)
-    {
-        if (value == -1) PlayerPrefs.DeleteKey(key);
-        else PlayerPrefs.SetInt(key, value);
     }
 
     private static void Check(bool condition, string message)

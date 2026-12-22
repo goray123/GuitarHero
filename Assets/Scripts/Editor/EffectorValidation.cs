@@ -48,7 +48,7 @@ public static class EffectorValidation
         if (EditorApplication.isPlaying || UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)
             throw new InvalidOperationException("저장된 로비의 편집 모드에서 실행하세요.");
         SessionState.SetBool(Pending, true);
-        EditorApplication.EnterPlaymode();
+        OpeningPlayMode.EnterCurrentSceneForValidation();
     }
 
     private static Task NextFrame()
@@ -96,10 +96,8 @@ public static class EffectorValidation
     {
         results.Clear();
         created.Clear();
-        bool hadEffector = PlayerPrefs.HasKey("Equipment.Effector");
         string savedEffector = EffectorEquipment.EquippedId;
-        bool hadSkills = PlayerPrefs.HasKey(SkillEquipment.SaveKey);
-        int savedSkills = PlayerPrefs.GetInt(SkillEquipment.SaveKey);
+        var previousSkills = SessionValidation.GetSkills();
         var background = InputSystem.settings.backgroundBehavior;
         var editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
         Keyboard keyboard = null;
@@ -135,7 +133,7 @@ public static class EffectorValidation
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             keyboard = InputSystem.AddDevice<Keyboard>();
-            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 3);
+            SessionValidation.SetSkills(SkillEquipment.ChordStrike, SkillEquipment.AirShot);
             var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab"), new Vector3(1000f, 50f), Quaternion.identity);
             created.Add(player);
             player.GetComponent<PlayerHitStop>().enabled = false;
@@ -323,7 +321,7 @@ public static class EffectorValidation
             Check(existingNotes.Count - startingNoteCount == 9, "Enhanced Air Shot emits nine notes total");
 
             Prime(effect);
-            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 4);
+            SessionValidation.SetSkills(SkillEquipment.GuitarSpin);
             Keys(keyboard, Key.A, Key.UpArrow, Key.RightArrow);
             Call(spin, "UpdateSpin", Time.time);
             Check(spin.IsEnhanced, "Enhanced spin starts in midair");
@@ -361,9 +359,8 @@ public static class EffectorValidation
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
             EffectorEquipment.Unequip();
-            if (hadEffector) PlayerPrefs.SetString("Equipment.Effector", savedEffector); else PlayerPrefs.DeleteKey("Equipment.Effector");
-            if (hadSkills) PlayerPrefs.SetInt(SkillEquipment.SaveKey, savedSkills); else PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
-            PlayerPrefs.Save();
+            SessionValidation.SetEffector(savedEffector);
+            SessionValidation.SetSkills(previousSkills);
             Time.timeScale = previousScale;
             Directory.CreateDirectory("Temp/EffectorValidation");
             File.WriteAllLines("Temp/EffectorValidation/results.txt", results);

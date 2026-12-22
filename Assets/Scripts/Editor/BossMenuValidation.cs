@@ -128,7 +128,7 @@ public static class BossMenuValidation
         if (EditorApplication.isPlaying || SceneManager.GetActiveScene().name != "Lobby" || SceneManager.GetActiveScene().isDirty)
             throw new InvalidOperationException("Start from the saved lobby in Edit mode.");
         SessionState.SetBool(Pending, true);
-        EditorApplication.EnterPlaymode();
+        OpeningPlayMode.EnterCurrentSceneForValidation();
     }
 
     private static Task NextFrame()
@@ -170,9 +170,7 @@ public static class BossMenuValidation
     private static async void RunChecks()
     {
         results.Clear();
-        var keys = new[] { BossProgress.SaveKey(Arena), BossProgress.StarsKey(Arena), BossProgress.SaveKey(Prerequisite) };
-        var hadSave = keys.Select(PlayerPrefs.HasKey).ToArray();
-        var saves = keys.Select(x => PlayerPrefs.GetInt(x)).ToArray();
+        var restoreProgress = SessionValidation.IsolateBossProgress(Arena, Prerequisite);
         var settings = InputSystem.settings;
         var previousEditorInput = settings.editorInputBehaviorInPlayMode;
         var previousBackground = settings.backgroundBehavior;
@@ -185,7 +183,6 @@ public static class BossMenuValidation
         bool success = false;
         try
         {
-            foreach (string key in keys) PlayerPrefs.DeleteKey(key);
             await NextFrame();
             var player = Object.FindFirstObjectByType<PlayerMovement>();
             var body = player.GetComponent<Rigidbody2D>();
@@ -300,7 +297,7 @@ public static class BossMenuValidation
             boss.TryTakeDamage(boss.MaxHealth);
             Check(encounter.CurrentPhase == Boss1Encounter.Phase.Defeat && BossProgress.IsCleared(Arena) &&
                 Object.FindFirstObjectByType<BossClearMenu>() == null && !boss.TryTakeDamage(1f),
-                "Defeat saves progress immediately and delays the result menu");
+                "Defeat records progress immediately and delays the result menu");
             Check(BossProgress.GetStars(Arena) == (BossStars.FastClear | BossStars.LowHits),
                 "Two accepted hits including a missile earn the time and low-hit stars");
 
@@ -334,11 +331,11 @@ public static class BossMenuValidation
             Check(Mathf.Approximately(Time.timeScale, scale), "Leaving the clear menu restores gameplay speed");
             EffectorMenu.ShowBosses();
             menu = Object.FindFirstObjectByType<EffectorMenu>();
-            Check(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0/State").GetComponent<TMP_Text>().text == "클리어", "Returning to lobby displays the saved clear status");
+            Check(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0/State").GetComponent<TMP_Text>().text == "클리어", "Returning to lobby displays the session clear status");
             Check(menu.transform.Find("Details/Objectives").GetComponentsInChildren<BossStarIcon>()
-                .Select(star => star.Earned).SequenceEqual(new[] { true, true, false }), "The boss detail shows the saved objectives");
+                .Select(star => star.Earned).SequenceEqual(new[] { true, true, false }), "The boss detail shows the earned objectives");
             Check(menu.transform.Find("InventoryViewport/InventoryGrid/Boss_0").GetComponentsInChildren<BossStarIcon>()
-                .Select(star => star.Earned).SequenceEqual(new[] { true, true, false }), "The boss card shows the saved stars");
+                .Select(star => star.Earned).SequenceEqual(new[] { true, true, false }), "The boss card shows the earned stars");
             BossProgress.MarkCleared(Arena, BossStars.NoMissileHits);
             BossProgress.MarkCleared(Arena);
             Check(BossProgress.GetStars(Arena) == BossStars.All, "Later clears add stars and preserve earlier goals");
@@ -361,11 +358,7 @@ public static class BossMenuValidation
             settings.editorInputBehaviorInPlayMode = previousEditorInput;
             settings.backgroundBehavior = previousBackground;
             Application.runInBackground = previousRunInBackground;
-            for (int i = 0; i < keys.Length; i++)
-            {
-                if (hadSave[i]) PlayerPrefs.SetInt(keys[i], saves[i]); else PlayerPrefs.DeleteKey(keys[i]);
-            }
-            PlayerPrefs.Save();
+            restoreProgress();
             Directory.CreateDirectory("Temp/BossSelection");
             string report = (success ? "PASS: " : "FAIL: ") + results.Count + " boss selection play checks.\n" + string.Join("\n", results);
             File.WriteAllText("Temp/BossSelection/play-results.txt", report);

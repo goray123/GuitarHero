@@ -123,7 +123,7 @@ public static class SkillMenuValidation
     {
         EditorSceneManager.OpenScene("Assets/Scenes/Lobby.unity");
         SessionState.SetBool(Pending, true);
-        EditorApplication.EnterPlaymode();
+        OpeningPlayMode.EnterCurrentSceneForValidation();
     }
 
     private static Task NextFrame()
@@ -151,17 +151,15 @@ public static class SkillMenuValidation
 
     private static async void RunChecks()
     {
-        bool hadSave = PlayerPrefs.HasKey(SkillEquipment.SaveKey);
-        int saved = PlayerPrefs.GetInt(SkillEquipment.SaveKey);
+        var previousSkills = SessionValidation.GetSkills();
         EffectorMenu menu = null;
         int exit = 0;
         passed = 0;
         try
         {
             await NextFrame();
-            PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
-            Check(SkillEquipment.IsEquipped(0) && SkillEquipment.IsEquipped(1) && !SkillEquipment.IsEquipped(2), "New saves default to A and S");
-            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
+            Check(SkillEquipment.IsEquipped(0) && SkillEquipment.IsEquipped(1) && !SkillEquipment.IsEquipped(2), "New sessions default to A and S");
+            SessionValidation.SetSkills();
             Check(!SkillEquipment.TryEquip(-1) && !SkillEquipment.TryEquip(SkillEquipment.SkillCount), "Invalid skill IDs are rejected");
             float scale = Time.timeScale;
             var player = Object.FindFirstObjectByType<PlayerMovement>();
@@ -204,8 +202,8 @@ public static class SkillMenuValidation
             Check(!SkillEquipment.IsEquipped(0) && SkillEquipment.EquippedCount == 1, "Unequip updates state and removes empty-slot focus");
             Check(EventSystem.current.currentSelectedGameObject.name == "Skill_0", "Removing focused equipped slot returns to its owned pick");
             Submit();
-            Check(SkillEquipment.AtSlot(0) == 2 && SkillEquipment.AtSlot(1) == 0 && PlayerPrefs.GetInt(SkillEquipment.SaveKey) == 13,
-                "Equipment and selection order persist for the next scene and restart");
+            Check(SkillEquipment.AtSlot(0) == 2 && SkillEquipment.AtSlot(1) == 0,
+                "Equipment keeps the current selection order");
             menu.Close();
             Check(!EffectorMenu.IsOpen && !menu.gameObject.activeSelf && Time.timeScale == scale && player.enabled == enabled,
                 "Close keeps menu in hierarchy and restores pause and controls");
@@ -242,9 +240,7 @@ public static class SkillMenuValidation
         finally
         {
             if (menu != null && menu.gameObject.activeSelf) menu.Close();
-            if (hadSave) PlayerPrefs.SetInt(SkillEquipment.SaveKey, saved);
-            else PlayerPrefs.DeleteKey(SkillEquipment.SaveKey);
-            PlayerPrefs.Save();
+            SessionValidation.SetSkills(previousSkills);
             if (Application.isBatchMode) EditorApplication.Exit(exit);
             else EditorApplication.isPlaying = false;
         }
@@ -276,7 +272,7 @@ public static class SkillMenuValidation
                 for (int second = 0; second < SkillEquipment.SkillCount; second++)
                 {
                     if (first == second) continue;
-                    PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
+                    SessionValidation.SetSkills();
                     SkillEquipment.TryEquip(first);
                     SkillEquipment.TryEquip(second);
                     for (int slot = 0; slot < SkillEquipment.Capacity; slot++)
@@ -461,14 +457,11 @@ public static class SkillMenuValidation
             body.linearVelocity = Vector2.zero;
             Physics2D.SyncTransforms();
             Check(player.IsOnGround, "Player is grounded for real input checks");
-            // 기존 저장값은 스킬 ID 순서로 읽습니다.
-            PlayerPrefs.SetInt(SkillEquipment.SaveKey, 5);
-            Check(SkillEquipment.AtSlot(0) == 0 && SkillEquipment.AtSlot(1) == 2, "Existing loadouts remain compatible");
             for (int first = 0; first < SkillEquipment.SkillCount; first++)
                 for (int second = 0; second < SkillEquipment.SkillCount; second++)
                 {
                     if (first == second) continue;
-                    PlayerPrefs.SetInt(SkillEquipment.SaveKey, 0);
+                    SessionValidation.SetSkills();
                     SkillEquipment.TryEquip(first);
                     SkillEquipment.TryEquip(second);
                     Check(SkillEquipment.AtSlot(0) == first && SkillEquipment.AtSlot(1) == second,

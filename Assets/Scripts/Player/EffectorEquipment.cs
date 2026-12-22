@@ -1,14 +1,13 @@
 using System;
 using UnityEngine;
 
-// 단일 슬롯: 씬을 바꾸거나 게임을 다시 열어도 장착 상태를 유지합니다.
+// 장착 상태는 현재 플레이 세션의 씬 사이에서 유지합니다.
 public static class EffectorEquipment
 {
-    private const string SaveKey = "Equipment.Effector";
     public const string EchoPickId = "echo";
     public const string DistortionId = "distortion", OverdriveId = "overdrive", FuzzId = "fuzz";
     public static readonly string[] Ids = { EchoPickId, DistortionId, OverdriveId, FuzzId };
-    public static string EquippedId => PlayerPrefs.GetString(SaveKey, "");
+    public static string EquippedId { get; private set; } = "";
     public static bool HasEchoPick => EquippedId == EchoPickId;
     public static bool HasDistortion => EquippedId == DistortionId;
     public static bool HasOverdrive => EquippedId == OverdriveId;
@@ -43,7 +42,11 @@ public static class EffectorEquipment
         : "공격 후 0.25초 뒤에 잔상이 나타나 다시 공격합니다.\n\n잔상은 원래 공격의 25% 피해를 입힙니다.";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetEvents() => Changed = null;
+    private static void ResetSession()
+    {
+        EquippedId = "";
+        Changed = null;
+    }
 
     public static void EquipEcho() => Set(EchoPickId);
     public static void Equip(string id) { if (Array.IndexOf(Ids, id) >= 0) Set(id); }
@@ -52,8 +55,7 @@ public static class EffectorEquipment
     private static void Set(string id)
     {
         if (EquippedId == id) return;
-        PlayerPrefs.SetString(SaveKey, id);
-        PlayerPrefs.Save();
+        EquippedId = id;
         Changed?.Invoke();
     }
 }

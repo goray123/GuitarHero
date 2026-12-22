@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [System.Flags]
@@ -14,21 +15,19 @@ public enum BossStars
 public static class BossProgress
 {
     public const int StarCount = 3;
+    private static readonly Dictionary<string, BossStars> cleared = new();
 
-    public static string SaveKey(string sceneName) => "Boss.Cleared." + sceneName;
-    public static string StarsKey(string sceneName) => "Boss.Stars." + sceneName;
-    public static bool IsCleared(string sceneName) => PlayerPrefs.GetInt(SaveKey(sceneName), 0) == 1;
-    public static BossStars GetStars(string sceneName) => (BossStars)PlayerPrefs.GetInt(StarsKey(sceneName), 0) & BossStars.All;
+    public static bool IsCleared(string sceneName) => !string.IsNullOrEmpty(sceneName) && cleared.ContainsKey(sceneName);
+    public static BossStars GetStars(string sceneName) =>
+        !string.IsNullOrEmpty(sceneName) && cleared.TryGetValue(sceneName, out var stars) ? stars : BossStars.None;
     public static bool HasStar(BossStars stars, int index) => (stars & (BossStars)(1 << index)) != 0;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSession() => cleared.Clear();
 
     public static void MarkCleared(string sceneName, BossStars stars = BossStars.None)
     {
         if (string.IsNullOrEmpty(sceneName)) return;
-        BossStars previous = GetStars(sceneName);
-        BossStars earned = previous | (stars & BossStars.All);
-        if (earned == previous && IsCleared(sceneName)) return;
-        PlayerPrefs.SetInt(SaveKey(sceneName), 1);
-        if (earned != previous) PlayerPrefs.SetInt(StarsKey(sceneName), (int)earned);
-        PlayerPrefs.Save();
+        cleared[sceneName] = GetStars(sceneName) | (stars & BossStars.All);
     }
 }

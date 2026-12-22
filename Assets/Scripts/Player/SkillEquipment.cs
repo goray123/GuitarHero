@@ -17,12 +17,8 @@ public static class SkillEquipment
 
     public const int ChordStrike = 0, AirShot = 1, GuitarSpin = 2, RockAndRoll = 3;
     public const int Capacity = 2, SkillCount = 4;
-    public const string SaveKey = "Equipment.Skills";
     private static readonly string[] names = { "코드 스트라이크", "에어 샷", "기타 스핀", "락앤롤" };
-    // 기존 저장값의 네 번째 비트가 장착 순서이므로 락앤롤은 다섯 번째 비트에 저장합니다.
-    private const int ReversedOrder = 8;
-    private const int RockAndRollMask = 16;
-    private const int SkillMask = 7 | RockAndRollMask;
+    private static readonly int[] slots = { ChordStrike, AirShot };
     private static readonly string[] icons = { "ChordStrike", "AirShot", "GuitarSpin", "RockAndRoll" };
     private static readonly string[] descriptions =
     {
@@ -32,24 +28,8 @@ public static class SkillEquipment
         "공중에서 기타를 들어 바닥을 내려찍는다. 전방 지면에서 붉은 음표 기둥이 솟아 큰 피해를 준다.\n\n오버드라이브로 강화되면 공격 범위가 넓어진다."
     };
     public static event Action Changed;
-    private static int Loadout
-    {
-        get
-        {
-            int mask = PlayerPrefs.GetInt(SaveKey, 3);
-            return (mask & ~(SkillMask | ReversedOrder)) == 0 && CountSkills(mask & SkillMask) <= Capacity ? mask : 3;
-        }
-    }
-    private static int Mask => Loadout & SkillMask;
-    private static int SkillBit(int skill) => skill == RockAndRoll ? RockAndRollMask : 1 << skill;
-    private static int CountSkills(int mask)
-    {
-        int count = 0;
-        for (; mask != 0; mask &= mask - 1) count++;
-        return count;
-    }
-    public static int EquippedCount => CountSkills(Mask);
-    public static bool IsEquipped(int skill) => skill >= 0 && skill < SkillCount && (Mask & SkillBit(skill)) != 0;
+    public static int EquippedCount => slots[1] >= 0 ? 2 : slots[0] >= 0 ? 1 : 0;
+    public static bool IsEquipped(int skill) => skill >= 0 && Array.IndexOf(slots, skill) >= 0;
     public static string Name(int skill) => names[skill];
     public static string SlotKey(int slot) => slot == 0 ? "A" : "S";
     public static string Key(int skill) => IsEquipped(skill) ? SlotKey(AtSlot(0) == skill ? 0 : 1) : "미장착";
@@ -63,40 +43,32 @@ public static class SkillEquipment
         _ => 0
     };
     public static Sprite Icon(int skill) => Resources.Load<Sprite>("Skills/" + icons[skill]);
-    public static int AtSlot(int slot)
-    {
-        int loadout = Loadout;
-        for (int i = 0; i < SkillCount; i++)
-        {
-            int skill = (loadout & ReversedOrder) != 0 ? SkillCount - 1 - i : i;
-            if ((loadout & SkillBit(skill)) != 0 && slot-- == 0) return skill;
-        }
-        return -1;
-    }
+    public static int AtSlot(int slot) => slot >= 0 && slot < Capacity ? slots[slot] : -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetEvents() => Changed = null;
+    private static void ResetSession()
+    {
+        slots[0] = ChordStrike;
+        slots[1] = AirShot;
+        Changed = null;
+    }
 
     public static bool TryEquip(int skill)
     {
         if (skill < 0 || skill >= SkillCount) return false;
         if (IsEquipped(skill)) return true;
-        if (EquippedCount >= Capacity) return false;
-        int first = AtSlot(0);
-        int mask = Mask | SkillBit(skill);
-        Set(first > skill ? mask | ReversedOrder : mask);
+        int nextSlot = EquippedCount;
+        if (nextSlot >= Capacity) return false;
+        slots[nextSlot] = skill;
+        Changed?.Invoke();
         return true;
     }
 
     public static void Unequip(int skill)
     {
-        if (IsEquipped(skill)) Set(Mask & ~SkillBit(skill));
-    }
-
-    private static void Set(int mask)
-    {
-        PlayerPrefs.SetInt(SaveKey, mask);
-        PlayerPrefs.Save();
+        if (!IsEquipped(skill)) return;
+        if (slots[0] == skill) slots[0] = slots[1];
+        slots[1] = -1;
         Changed?.Invoke();
     }
 }

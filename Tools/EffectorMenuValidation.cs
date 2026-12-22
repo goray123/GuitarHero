@@ -68,7 +68,6 @@ public static class EffectorMenuValidation
     {
         if (!Application.isPlaying || EffectorMenu.IsOpen) throw new Exception("Run in Play mode with the menu closed.");
         passed = 0;
-        bool hadSave = PlayerPrefs.HasKey("Equipment.Effector");
         string saved = EffectorEquipment.EquippedId;
         float scale = Time.timeScale;
         var player = Object.FindFirstObjectByType<PlayerMovement>();
@@ -129,9 +128,6 @@ public static class EffectorMenuValidation
             if (menu != null && menu.gameObject.activeSelf) menu.Close();
             if (Array.IndexOf(EffectorEquipment.Ids, saved) >= 0) EffectorEquipment.Equip(saved);
             else EffectorEquipment.Unequip();
-            if (hadSave) PlayerPrefs.SetString("Equipment.Effector", saved);
-            else PlayerPrefs.DeleteKey("Equipment.Effector");
-            PlayerPrefs.Save();
         }
     }
 }
